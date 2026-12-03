@@ -11,7 +11,7 @@
 // Rooms, items and panels are added issue by issue (see docs/spec.md).
 import * as THREE from 'three'
 import { loadLanguage, t } from './i18n/index.ts'
-import { loadHome, saveHome } from './model/autosave.ts'
+import { HOME_KEY, loadHome, saveHome } from './model/autosave.ts'
 import { blockedDoorIds, clashesOf, clashingItemIds, findClashes, type Clash } from './model/clashes.ts'
 import { dragDistances } from './model/distances.ts'
 import { frameRoom } from './model/focus.ts'
@@ -56,6 +56,11 @@ const viewOnly = isViewOnly(currentDevice())
 
 const store = createStore(loadHome(newSampleHome))
 store.subscribe(saveHome)
+// Another tab saved the home: reload, so this tab never saves its older copy over it.
+// The event only fires in the other tabs, never in the one that saved.
+window.addEventListener('storage', (event) => {
+  if (event.key === HOME_KEY) location.reload()
+})
 // For end-to-end tests and the browser console.
 declare global {
   interface Window {

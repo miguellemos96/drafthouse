@@ -78,6 +78,7 @@ Placing and moving items:
 ### Saving
 
 - The home is saved in the browser automatically after each change.
+- When another open tab saves the home, this tab reloads to show the newest home, so no tab saves an older copy over it. The reload clears that tab's undo history.
 - **Undo and redo** cover every change in the current session.
 - **Export** downloads the home as a `.drafthouse.json` file, and **Import** opens one. The file has a `formatVersion` number, so older files can be migrated later.
 
