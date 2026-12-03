@@ -95,3 +95,38 @@ test('with snap on, E turns the selected table by 15°', async ({ page }) => {
   await page.keyboard.press('e')
   expect((await table(page)).rotation).toBe(20)
 })
+
+test('S in a focused dropdown chooses an option and leaves Snap alone', async ({ page }) => {
+  await ready(page)
+  const snap = page.getByRole('button', { name: 'Snap' })
+  await expect(snap).toHaveAttribute('aria-pressed', 'false')
+
+  await page.getByRole('button', { name: 'Add item' }).click()
+  const type = page.locator('#item-form').getByLabel('Type')
+  await expect(type).toHaveValue('box')
+  await type.focus()
+  await page.keyboard.press('s')
+  await expect(type).toHaveValue('sofa')
+  await expect(snap).toHaveAttribute('aria-pressed', 'false')
+
+  // With nothing focused, S still toggles Snap.
+  await page.locator('#item-form').getByRole('button', { name: 'Cancel' }).click()
+  await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur())
+  await page.keyboard.press('s')
+  await expect(snap).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('Ctrl+Z still undoes a floor change while the floor dropdown has focus', async ({ page }) => {
+  await ready(page)
+  await topView(page)
+  const at = await screen(page, 60, 0, 270)
+  await page.mouse.click(at.x, at.y)
+  const floor = page.locator('#room-panel-floor')
+  await expect(floor).toHaveValue('wood')
+  await floor.focus()
+  await floor.selectOption('tile')
+  await expect(floor).toHaveValue('tile')
+  await expect(floor).toBeFocused()
+  await page.keyboard.press('Control+z')
+  await expect(floor).toHaveValue('wood')
+})

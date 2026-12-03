@@ -24,7 +24,8 @@ export function mountSnapToggle(parent: HTMLElement): SnapToggle {
 
   button.addEventListener('click', toggle)
   document.addEventListener('keydown', (event) => {
-    if (event.defaultPrevented || isTypingTarget(event.target) || event.ctrlKey || event.metaKey || event.altKey) return
+    // A focused dropdown keeps its own letter keys, which jump to a matching option.
+    if (event.defaultPrevented || isTypingTarget(event.target) || event.target instanceof HTMLSelectElement || event.ctrlKey || event.metaKey || event.altKey) return
     if (event.key.toLowerCase() !== 's') return
     event.preventDefault()
     toggle()
