@@ -293,14 +293,20 @@ export const safeFetch = async (url: URL, deps: FetchDeps, limits: Limits = LIMI
  */
 export const createRateLimiter = (limit = 20, windowMs = 10 * 60_000, now: () => number = Date.now) => {
   const hits = new Map<string, number[]>()
-  return (key: string): boolean => {
+  const allow = (key: string): boolean => {
     const t = now()
     if (hits.size > 10_000) {
       for (const [k, times] of hits) if (times[times.length - 1] <= t - windowMs) hits.delete(k)
     }
     const recent = (hits.get(key) ?? []).filter((time) => time > t - windowMs)
-    recent.push(t)
-    hits.set(key, recent)
-    return recent.length <= limit
+    // A refused request is not recorded, so a list never holds more than `limit` times.
+    const allowed = recent.length < limit
+    if (allowed) recent.push(t)
+    if (recent.length > 0) hits.set(key, recent)
+    else hits.delete(key)
+    return allowed
   }
+  /** How many request times are stored for `key`, for tests. */
+  const size = (key: string): number => hits.get(key)?.length ?? 0
+  return Object.assign(allow, { size })
 }

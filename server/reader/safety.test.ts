@@ -247,4 +247,25 @@ describe('createRateLimiter', () => {
     now += 10 * 60_000 + 1
     expect(allow('a')).toBe(true)
   })
+
+  it('does not record refused requests: 10,000 calls from one IP store at most 20 times', () => {
+    const t = 0
+    const allow = createRateLimiter(20, 600_000, () => t)
+    const results = Array.from({ length: 10_000 }, () => allow('1.2.3.4'))
+    expect(results.slice(0, 20).every(Boolean)).toBe(true)
+    expect(results.slice(20).some(Boolean)).toBe(false)
+    expect(allow.size('1.2.3.4')).toBeLessThanOrEqual(20)
+  })
+
+  it('counts only allowed requests towards the window', () => {
+    let now = 0
+    const allow = createRateLimiter(2, 60_000, () => now)
+    expect(allow('a')).toBe(true)
+    now = 10_000
+    expect(allow('a')).toBe(true)
+    now = 20_000
+    expect(allow('a')).toBe(false)
+    now = 61_000
+    expect(allow('a')).toBe(true)
+  })
 })
