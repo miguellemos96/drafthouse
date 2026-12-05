@@ -45,11 +45,14 @@ const savedPanel = (page: Page): Promise<Item> =>
     return home.versions.find((v) => v.id === home.currentVersionId)!.items.find((i) => i.id === 'panel')!
   })
 
-/** In the top view, drags the panel by its top (80 cm up) from one point to another, so it moves by about the difference. */
+/** In the top view, drags the panel by its top (80 cm up) so it moves by the difference between two floor points. */
 const drag = async (page: Page, from: { x: number; z: number }, to: { x: number; z: number }) => {
   await frames(page)
+  // Grabbed by its top, but the drag is measured on the floor, so the pointer moves by the floor points' screen distance.
   const start = await screen(page, from.x, 80, from.z)
-  const end = await screen(page, to.x, 80, to.z)
+  const floorFrom = await screen(page, from.x, 0, from.z)
+  const floorTo = await screen(page, to.x, 0, to.z)
+  const end = { x: start.x + floorTo.x - floorFrom.x, y: start.y + floorTo.y - floorFrom.y }
   await page.mouse.move(start.x, start.y)
   await page.mouse.down()
   await page.mouse.move(end.x, end.y, { steps: 10 })
@@ -62,27 +65,27 @@ test('a wall panel is dragged onto a wall, along it, and onto the next wall; its
   // In the orbit view the sofa hides the panel, so the drags are done looking straight down.
   await page.getByRole('button', { name: 'Top view' }).click()
 
-  // Dragged near the wall at x = 0: back at x = 0, centre x = 2, facing +x.
+  // Dragged near the wall at x = 0: back on the drawn face at x = 5, centre x = 7, facing +x.
   await drag(page, { x: 40, z: 150 }, { x: 10, z: 150 })
   let panel = await savedPanel(page)
-  expect(panel.position.x).toBe(2)
+  expect(panel.position.x).toBe(7)
   expect(panel.position.z).toBeCloseTo(150, -1)
   expect(panel.rotation).toBe(90)
   expect(await changes(page)).toBe(1)
   await page.screenshot({ path: 'test-results/wall-panel-first-wall.png' })
 
-  // Along the wall to z = 250: it stays flush, at x = 2.
-  await drag(page, { x: 2, z: panel.position.z }, { x: 2, z: panel.position.z + 100 })
+  // Along the wall to z = 250: it stays flush, at x = 7.
+  await drag(page, { x: 7, z: panel.position.z }, { x: 7, z: panel.position.z + 100 })
   panel = await savedPanel(page)
-  expect(panel.position.x).toBe(2)
+  expect(panel.position.x).toBe(7)
   expect(panel.position.z).toBeCloseTo(250, -1)
   expect(panel.rotation).toBe(90)
   expect(await changes(page)).toBe(2)
 
-  // Near the wall at z = 300: flush to that wall, facing -z.
-  await drag(page, { x: 2, z: panel.position.z }, { x: 100, z: 290 })
+  // Near the wall at z = 300: flush to that wall's drawn face at z = 295, facing -z.
+  await drag(page, { x: 7, z: panel.position.z }, { x: 100, z: 290 })
   panel = await savedPanel(page)
-  expect(panel.position.z).toBe(298)
+  expect(panel.position.z).toBe(293)
   expect(panel.position.x).toBeGreaterThan(60)
   expect(panel.rotation).toBe(180)
   expect(await changes(page)).toBe(3)
@@ -96,7 +99,7 @@ test('a wall panel is dragged onto a wall, along it, and onto the next wall; its
   await expect(elevation).toHaveValue('170')
   expect((await savedPanel(page)).elevation).toBe(170)
   expect(await changes(page)).toBe(4)
-  await page.getByRole('button', { name: 'Top view' }).click() // back to the orbit view for the screenshot
+  await page.getByRole('button', { name: '3D view' }).click() // back to the orbit view for the screenshot
   await frames(page)
   await page.screenshot({ path: 'test-results/wall-panel-next-wall.png' })
 

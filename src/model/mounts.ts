@@ -1,11 +1,11 @@
 // Mounts: where wall and ceiling items go. See "Mount" under "Placing and moving items" and
 // "Assumptions to check" in docs/spec.md. Items never float: a wall item's back is flat against
 // a wall's inner face, a ceiling item's top is at its room's height, and a floor item stands on the floor.
-// Walls are lines with no thickness, so a wall's inner face is the wall line itself.
+// A wall's inner face is the face drawn in the scene: half the wall thickness from the wall line.
 import type { FloorPoint, Item, Mount, Size } from './item.ts'
 import { normaliseAngle } from './move.ts'
 import { roomAt } from './newItem.ts'
-import { wallHeight, wallsOf, type Plan, type Point, type Wall } from './plan.ts'
+import { WALL_THICKNESS, wallHeight, wallsOf, type Plan, type Point, type Wall } from './plan.ts'
 
 /** Where an item moved onto a wall from the floor goes up to, in cm. */
 export const WALL_MOUNT_ELEVATION = 120
@@ -43,8 +43,8 @@ const insideRoomOf = (plan: Plan, wall: Wall, point: FloorPoint): boolean => {
 }
 
 /**
- * Where an item goes flush to a wall, for a floor point near it: its back on the wall line, its centre
- * half its depth into the room, and its front (+Z in item space) facing into the room. The point slides
+ * Where an item goes flush to a wall, for a floor point near it: its back on the wall's drawn face (half
+ * the wall thickness from the wall line), its centre half its depth further into the room, and its front (+Z in item space) facing into the room. The point slides
  * the item along the wall, which keeps the whole width between the wall's ends (an item wider than the
  * wall is centred on it). For a wall between two rooms, the item faces the room the point is on.
  */
@@ -65,8 +65,9 @@ export const flushToWall = (plan: Plan, wall: Wall, point: FloorPoint, size: Siz
   const sign = sides.find((s) => insideRoomOf(plan, wall, { x: middle.x + s * PROBE * left.x, z: middle.z + s * PROBE * left.z })) ?? sides[0]
   const normal = { x: sign * left.x, z: sign * left.z }
 
+  const offset = (WALL_THICKNESS + size.depth) / 2
   return {
-    position: { x: tidy(foot.x + (normal.x * size.depth) / 2), z: tidy(foot.z + (normal.z * size.depth) / 2) },
+    position: { x: tidy(foot.x + normal.x * offset), z: tidy(foot.z + normal.z * offset) },
     // Item space +Z turned by the rotation points along (sin, cos); see toHome in placement.ts.
     rotation: tidy(normaliseAngle((Math.atan2(normal.x, normal.z) * 180) / Math.PI)),
   }

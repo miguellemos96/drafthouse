@@ -51,29 +51,29 @@ describe('nearestWall', () => {
 })
 
 describe('flushToWall', () => {
-  it('puts the back on the wall line and turns the front into the room', () => {
-    expect(flushToWall(plan, wallAt(0, 0, 0, 300), { x: 10, z: 150 }, panel().size)).toEqual({ position: { x: 2, z: 150 }, rotation: 90 })
-    expect(flushToWall(plan, wallAt(0, 300, 400, 300), { x: 100, z: 290 }, panel().size)).toEqual({ position: { x: 100, z: 298 }, rotation: 180 })
-    expect(flushToWall(plan, wallAt(400, 0, 700, 0), { x: 500, z: 20 }, panel().size)).toEqual({ position: { x: 500, z: 2 }, rotation: 0 })
-    expect(flushToWall(plan, wallAt(700, 0, 700, 300), { x: 690, z: 100 }, panel().size)).toEqual({ position: { x: 698, z: 100 }, rotation: 270 })
+  it('puts the back on the wall’s drawn face and turns the front into the room', () => {
+    expect(flushToWall(plan, wallAt(0, 0, 0, 300), { x: 10, z: 150 }, panel().size)).toEqual({ position: { x: 7, z: 150 }, rotation: 90 })
+    expect(flushToWall(plan, wallAt(0, 300, 400, 300), { x: 100, z: 290 }, panel().size)).toEqual({ position: { x: 100, z: 293 }, rotation: 180 })
+    expect(flushToWall(plan, wallAt(400, 0, 700, 0), { x: 500, z: 20 }, panel().size)).toEqual({ position: { x: 500, z: 7 }, rotation: 0 })
+    expect(flushToWall(plan, wallAt(700, 0, 700, 300), { x: 690, z: 100 }, panel().size)).toEqual({ position: { x: 693, z: 100 }, rotation: 270 })
   })
 
   it('faces into the room even from outside it', () => {
-    expect(flushToWall(plan, wallAt(0, 0, 0, 300), { x: -30, z: 150 }, panel().size)).toEqual({ position: { x: 2, z: 150 }, rotation: 90 })
-    expect(flushToWall(plan, wallAt(0, 0, 0, 300), { x: 0, z: 150 }, panel().size)).toEqual({ position: { x: 2, z: 150 }, rotation: 90 })
+    expect(flushToWall(plan, wallAt(0, 0, 0, 300), { x: -30, z: 150 }, panel().size)).toEqual({ position: { x: 7, z: 150 }, rotation: 90 })
+    expect(flushToWall(plan, wallAt(0, 0, 0, 300), { x: 0, z: 150 }, panel().size)).toEqual({ position: { x: 7, z: 150 }, rotation: 90 })
   })
 
   it('faces the side the point is on, for a wall between two rooms', () => {
     const shared = wallAt(400, 0, 400, 300)
-    expect(flushToWall(plan, shared, { x: 390, z: 150 }, panel().size)).toEqual({ position: { x: 398, z: 150 }, rotation: 270 })
-    expect(flushToWall(plan, shared, { x: 410, z: 150 }, panel().size)).toEqual({ position: { x: 402, z: 150 }, rotation: 90 })
+    expect(flushToWall(plan, shared, { x: 390, z: 150 }, panel().size)).toEqual({ position: { x: 393, z: 150 }, rotation: 270 })
+    expect(flushToWall(plan, shared, { x: 410, z: 150 }, panel().size)).toEqual({ position: { x: 407, z: 150 }, rotation: 90 })
   })
 
   it('keeps the item within the wall’s ends', () => {
-    expect(flushToWall(plan, wallAt(0, 0, 0, 300), { x: 5, z: 295 }, panel().size).position).toEqual({ x: 2, z: 270 })
-    expect(flushToWall(plan, wallAt(0, 0, 0, 300), { x: 5, z: -40 }, panel().size).position).toEqual({ x: 2, z: 30 })
+    expect(flushToWall(plan, wallAt(0, 0, 0, 300), { x: 5, z: 295 }, panel().size).position).toEqual({ x: 7, z: 270 })
+    expect(flushToWall(plan, wallAt(0, 0, 0, 300), { x: 5, z: -40 }, panel().size).position).toEqual({ x: 7, z: 30 })
     // Wider than the wall: centred on it.
-    expect(flushToWall(plan, wallAt(0, 0, 0, 300), { x: 5, z: 10 }, { width: 400, depth: 4, height: 80 }).position).toEqual({ x: 2, z: 150 })
+    expect(flushToWall(plan, wallAt(0, 0, 0, 300), { x: 5, z: 10 }, { width: 400, depth: 4, height: 80 }).position).toEqual({ x: 7, z: 150 })
   })
 })
 
@@ -106,11 +106,11 @@ describe('ceilingElevation', () => {
 describe('placeOnMount', () => {
   it('slides a wall item along a wall and moves it to the next wall', () => {
     const first = placeOnMount(plan, panel(), { x: 10, z: 150 })
-    expect(first).toMatchObject({ position: { x: 2, z: 150 }, rotation: 90, elevation: 120 })
-    const along = placeOnMount(plan, first, { x: 2, z: 250 })
-    expect(along).toMatchObject({ position: { x: 2, z: 250 }, rotation: 90 })
+    expect(first).toMatchObject({ position: { x: 7, z: 150 }, rotation: 90, elevation: 120 })
+    const along = placeOnMount(plan, first, { x: 7, z: 250 })
+    expect(along).toMatchObject({ position: { x: 7, z: 250 }, rotation: 90 })
     const next = placeOnMount(plan, along, { x: 100, z: 290 })
-    expect(next).toMatchObject({ position: { x: 100, z: 298 }, rotation: 180 })
+    expect(next).toMatchObject({ position: { x: 100, z: 293 }, rotation: 180 })
   })
 
   it('clamps a wall item’s elevation to its wall', () => {
@@ -135,7 +135,7 @@ describe('placeOnMount', () => {
 describe('changeMount', () => {
   it('floor to wall: the nearest wall, at 120 cm', () => {
     const moved = changeMount(plan, panel({ mount: 'floor', elevation: 0, position: { x: 30, z: 150 } }), 'wall')
-    expect(moved).toMatchObject({ mount: 'wall', position: { x: 2, z: 150 }, rotation: 90, elevation: WALL_MOUNT_ELEVATION })
+    expect(moved).toMatchObject({ mount: 'wall', position: { x: 7, z: 150 }, rotation: 90, elevation: WALL_MOUNT_ELEVATION })
     expect(WALL_MOUNT_ELEVATION).toBe(120)
   })
 
@@ -144,7 +144,7 @@ describe('changeMount', () => {
   })
 
   it('wall to floor: elevation 0', () => {
-    expect(changeMount(plan, panel({ position: { x: 2, z: 150 }, rotation: 90 }), 'floor')).toMatchObject({ mount: 'floor', elevation: 0, position: { x: 2, z: 150 }, rotation: 90 })
+    expect(changeMount(plan, panel({ position: { x: 7, z: 150 }, rotation: 90 }), 'floor')).toMatchObject({ mount: 'floor', elevation: 0, position: { x: 7, z: 150 }, rotation: 90 })
   })
 
   it('to ceiling: the top at the room height', () => {
