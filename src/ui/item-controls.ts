@@ -8,6 +8,7 @@ import * as THREE from 'three'
 import { duplicateItem } from '../model/editItem.ts'
 import { addItem, currentVersion, removeItem, updateItem } from '../model/home.ts'
 import type { FloorPoint, Item } from '../model/item.ts'
+import { placeOnMount } from '../model/mounts.ts'
 import { dragPosition, pointerAngle, rotateByHandle, stepRotation } from '../model/move.ts'
 import { itemPlacement } from '../model/placement.ts'
 import { wallsOf, type Room } from '../model/plan.ts'
@@ -210,14 +211,17 @@ export const mountItemControls = ({
     const snapping = snap() && !event.altKey
     let shown: Guide[] = []
     if (gesture.kind === 'move') {
+      const plan = store.get().plan
       const raw = dragPosition(item.position, gesture.pointerStart, point)
-      if (snapping) {
-        const snapped = snapPosition(item, raw, items(), wallsOf(store.get().plan))
-        gesture.preview = { ...item, position: snapped.position }
+      let position = raw
+      // A wall item slides flush along the nearest wall, so it doesn't snap; other items snap as before.
+      if (snapping && item.mount !== 'wall') {
+        const snapped = snapPosition(item, raw, items(), wallsOf(plan))
+        position = snapped.position
         shown = [snapped.x, snapped.z].flatMap((target) => (target.kind === 'grid' ? [] : [target.guide]))
-      } else {
-        gesture.preview = { ...item, position: raw }
       }
+      // The item follows the pointer on its mount: a wall item sits on the nearest wall, a ceiling item hangs from its room's ceiling.
+      gesture.preview = placeOnMount(plan, item, position)
       onDrag?.(gesture.preview)
     } else {
       const angle = rotateByHandle(item.rotation, gesture.pointerStartAngle, pointerAngle(item.position, point))
@@ -244,8 +248,8 @@ export const mountItemControls = ({
       return
     }
     const { item, preview: moved } = ended
-    if (moved.position.x === item.position.x && moved.position.z === item.position.z && moved.rotation === item.rotation) return
-    store.set(updateItem(store.get(), item.id, { position: moved.position, rotation: moved.rotation }))
+    if (moved.position.x === item.position.x && moved.position.z === item.position.z && moved.rotation === item.rotation && moved.elevation === item.elevation) return
+    store.set(updateItem(store.get(), item.id, { position: moved.position, rotation: moved.rotation, elevation: moved.elevation }))
   }
 
   /** A cancelled drag puts the item back where it was and changes nothing. */

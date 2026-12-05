@@ -159,4 +159,9 @@ export const es: Strings = {
   'opening.error.overlap': 'Se solaparía con otra puerta o ventana.',
   'opening.error.too-tall': 'La altura del alféizar más el alto no puede superar la altura de la pared, {max} cm.',
   'opening.error.door-sill': 'Una puerta tiene altura de alféizar 0.',
+  'item.panel.mount': 'Montaje',
+  'item.panel.elevation': 'Altura en la pared (cm)',
+  'item.mount.floor': 'Suelo',
+  'item.mount.wall': 'Pared',
+  'item.mount.ceiling': 'Techo',
 }
