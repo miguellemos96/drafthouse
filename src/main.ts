@@ -280,7 +280,7 @@ const itemControls: ItemControls = mountItemControls({
   onFocusRoom: focusRoom,
   paused: () => tapeMeasure.active() || drawing(),
   // A move or turn in progress: the clashes follow the item before it reaches the store.
-  onPreview: (item) => showClashes(store.get().plan, currentVersion(store.get()).items.map((other) => (other.id === item.id ? item : other))),
+  onPreview: (items) => showClashes(store.get().plan, items),
   onDrag: (item) => {
     if (!item) return measures.showDrag([])
     const home = store.get()
