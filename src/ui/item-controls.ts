@@ -4,15 +4,18 @@
 // Duplicate (Ctrl+D or ⌘D) and Delete (Delete or Backspace) act on the selected item, each as one change.
 // While an item is dragged, `onDrag` follows it, so the distances to the walls and the nearest item can show.
 // `onPreview` follows every live step of a move or turn, so clash warnings can update before the store does.
+// A floor or on-item item dragged over another item it fits on stands on its top (src/model/stacking.ts),
+// and moving, turning or deleting an item carries what stands on it, in the same one change.
 import * as THREE from 'three'
 import { duplicateItem } from '../model/editItem.ts'
-import { addItem, currentVersion, removeItem, updateItem } from '../model/home.ts'
+import { addItem, currentVersion, setItems } from '../model/home.ts'
 import type { FloorPoint, Item } from '../model/item.ts'
 import { placeOnMount } from '../model/mounts.ts'
 import { dragPosition, pointerAngle, rotateByHandle, stepRotation } from '../model/move.ts'
 import { itemPlacement } from '../model/placement.ts'
 import { wallsOf, type Room } from '../model/plan.ts'
 import { snapPosition, snapRotation, snapStepRotation, type Guide } from '../model/snap.ts'
+import { dropAt, moveWithStack, removeWithStack, stackAbove } from '../model/stacking.ts'
 import type { Store } from '../model/store.ts'
 import type { HomeView } from '../scene/home.ts'
 import type { SnapGuidesView } from '../scene/snap-guides.ts'
@@ -48,8 +51,8 @@ export type ItemControlsOptions = {
   onSelectRoom?: (room: Room | null) => void
   /** Called with the item where it is now on each step of a drag, and with null when the drag ends. */
   onDrag?: (item: Item | null) => void
-  /** Called with the item where it shows on each live step of a move or turn, and where it went back to after a cancel. */
-  onPreview?: (item: Item) => void
+  /** Called with all the items as they show on each live step of a move or turn, and as they went back to after a cancel. */
+  onPreview?: (items: Item[]) => void
   /** Called with the room whose floor is double-clicked, to focus the camera on it. */
   onFocusRoom?: (room: Room) => void
   /** While this returns true, the pointer neither selects nor moves items (another tool has it). */
@@ -162,16 +165,20 @@ export const mountItemControls = ({
     show(null)
   }
 
-  /** Shows an item where it would be after the gesture, without touching the store. */
+  /** Shows an item, and what stands on it, where they would be after the gesture, without touching the store. */
   const preview = (item: Item) => {
-    const group = groupOf(item.id)
-    if (group) {
-      const { origin, angle } = itemPlacement(item)
+    const before = findItem(item.id)
+    const all = moveWithStack(items(), item)
+    const shown = new Set([item.id, ...(before ? stackAbove(items(), before).map((other) => other.id) : [])])
+    for (const each of all) {
+      const group = shown.has(each.id) ? groupOf(each.id) : undefined
+      if (!group) continue
+      const { origin, angle } = itemPlacement(each)
       group.position.set(origin.x, origin.y, origin.z)
       group.rotation.y = angle
     }
     selection.show(item)
-    onPreview?.(item)
+    onPreview?.(all)
   }
 
   const onPointerDown = (event: PointerEvent) => {
@@ -220,8 +227,10 @@ export const mountItemControls = ({
         position = snapped.position
         shown = [snapped.x, snapped.z].flatMap((target) => (target.kind === 'grid' ? [] : [target.guide]))
       }
-      // The item follows the pointer on its mount: a wall item sits on the nearest wall, a ceiling item hangs from its room's ceiling.
-      gesture.preview = placeOnMount(plan, item, position)
+      // The item follows the pointer on its mount: a wall item sits on the nearest wall, a ceiling item hangs from its room's ceiling,
+      // and a floor item stands on the floor or on the item under it.
+      const onFloorOrItem = item.mount === 'floor' || item.mount === 'on-item'
+      gesture.preview = onFloorOrItem ? dropAt(items(), item, position) : placeOnMount(plan, item, position)
       onDrag?.(gesture.preview)
     } else {
       const angle = rotateByHandle(item.rotation, gesture.pointerStartAngle, pointerAngle(item.position, point))
@@ -248,8 +257,9 @@ export const mountItemControls = ({
       return
     }
     const { item, preview: moved } = ended
-    if (moved.position.x === item.position.x && moved.position.z === item.position.z && moved.rotation === item.rotation && moved.elevation === item.elevation) return
-    store.set(updateItem(store.get(), item.id, { position: moved.position, rotation: moved.rotation, elevation: moved.elevation }))
+    const same = moved.position.x === item.position.x && moved.position.z === item.position.z && moved.rotation === item.rotation
+    if (same && moved.elevation === item.elevation && moved.mount === item.mount) return
+    store.set(setItems(store.get(), moveWithStack(items(), moved)))
   }
 
   /** A cancelled drag puts the item back where it was and changes nothing. */
@@ -276,7 +286,7 @@ export const mountItemControls = ({
     const item = findItem(selected)
     if (!item || gesture) return
     selected = null
-    store.set(removeItem(store.get(), item.id))
+    store.set(setItems(store.get(), removeWithStack(items(), item.id)))
   }
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -302,7 +312,8 @@ export const mountItemControls = ({
     const item = findItem(selected)
     if (!steps || !item || gesture) return
     event.preventDefault()
-    store.set(updateItem(store.get(), item.id, { rotation: snap() ? snapStepRotation(item.rotation, steps) : stepRotation(item.rotation, steps) }))
+    const rotation = snap() ? snapStepRotation(item.rotation, steps) : stepRotation(item.rotation, steps)
+    store.set(setItems(store.get(), moveWithStack(items(), { ...item, rotation })))
   }
 
   /** A double click on a room's floor focuses the camera on that room, in every mode. */
