@@ -159,4 +159,9 @@ export const pt: Strings = {
   'opening.error.overlap': 'Iria sobrepor-se a outra porta ou janela.',
   'opening.error.too-tall': 'A altura do peitoril mais a altura não pode passar a altura da parede, {max} cm.',
   'opening.error.door-sill': 'Uma porta tem altura do peitoril 0.',
+  'item.panel.mount': 'Montagem',
+  'item.panel.elevation': 'Altura na parede (cm)',
+  'item.mount.floor': 'Chão',
+  'item.mount.wall': 'Parede',
+  'item.mount.ceiling': 'Teto',
 }

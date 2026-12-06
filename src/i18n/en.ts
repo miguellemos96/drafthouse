@@ -159,6 +159,11 @@ export const en = {
   'opening.error.overlap': 'It would overlap another door or window.',
   'opening.error.too-tall': 'Sill height plus height must be at most the wall height, {max} cm.',
   'opening.error.door-sill': 'A door has a sill height of 0.',
+  'item.panel.mount': 'Mount',
+  'item.panel.elevation': 'Height on the wall (cm)',
+  'item.mount.floor': 'Floor',
+  'item.mount.wall': 'Wall',
+  'item.mount.ceiling': 'Ceiling',
 }
 
 export type StringKey = keyof typeof en
