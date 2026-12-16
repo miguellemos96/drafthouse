@@ -73,7 +73,7 @@ A measured item is built from its real measurements, so it stands in the plan at
   - straight
   - chaise longue, left or right
   - corner, left or right
-- **Left and right** are as you face the sofa from the front. The form shows each layout as a small top-view picture, so nobody has to guess.
+- **Left and right** are as you face the sofa from the front. The form shows each layout as a small top-view picture, so nobody has to guess. The chaise or the second side has the arm on its outer end; the other end has the other arm.
 - **Sofa measurements**, all in cm. These are the ones IKEA's measurement drawings give:
 
   | Measurement | Straight | Chaise longue | Corner | Default |
@@ -85,7 +85,7 @@ A measured item is built from its real measurements, so it stands in the plan at
   | Seat depth | yes | yes | yes | depth minus the back |
   | Arm width | yes | yes | yes | 20, at most 15% of the width |
   | Arm height | yes | yes | yes | 62, at most 75% of the height |
-  | Chaise width | | yes | | 90, at most half the width |
+  | Chaise width, including its arm | | yes | | 90, at most half the width |
   | Chaise depth: front of the chaise to the back of the sofa | | yes | | 160 |
   | Corner length: the second side, back corner to its far arm | | | yes | 200 |
 
