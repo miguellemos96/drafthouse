@@ -7,12 +7,13 @@
 // In both modes it lists what the item clashes with ("Overlaps Sofa", "Blocks the door"); see src/model/clashes.ts.
 import { t } from '../i18n/index.ts'
 import { isValidSize, resizeItem } from '../model/editItem.ts'
-import { updateItem } from '../model/home.ts'
+import { currentVersion, setItems, updateItem } from '../model/home.ts'
 import type { ItemClash } from '../model/clashes.ts'
 import type { Item, Mount } from '../model/item.ts'
 import { safeHttpUrl } from '../model/linkProduct.ts'
 import { changeMount, placeOnMount } from '../model/mounts.ts'
 import { ITEM_SIZE_LIMITS, SIZE_FIELDS, type SizeField } from '../model/newItem.ts'
+import { moveWithStack } from '../model/stacking.ts'
 import type { Store } from '../model/store.ts'
 import { isMacPlatform } from './shortcuts.ts'
 
@@ -148,10 +149,15 @@ export function mountItemPanel(
     if (current) store.set(updateItem(store.get(), current.id, changes))
   }
 
-  /** Saves an edited item, re-placed by its mount's rule (a resized wall item stays flush and on its wall). */
+  /**
+   * Saves an edited item, re-placed by its mount's rule (a resized wall item stays flush and on its wall).
+   * What stands on it is carried along, so a taller table raises the lamp on it.
+   */
   const saveItem = (edited: Item) => {
-    const { position, rotation, elevation, mount, size } = placeOnMount(store.get().plan, edited)
-    save({ position, rotation, elevation, mount, size })
+    if (!current) return
+    const home = store.get()
+    const { position, rotation, elevation, mount, size } = placeOnMount(home.plan, edited)
+    store.set(setItems(home, moveWithStack(currentVersion(home).items, { ...current, position, rotation, elevation, mount, size })))
   }
 
   /** Runs `commit` on change, and on Enter (which some browsers don't count as a change). */

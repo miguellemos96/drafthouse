@@ -44,6 +44,9 @@ export const addItem = (home: Home, item: Item): Home => withItems(home, (items)
 export const updateItem = (home: Home, id: string, changes: Partial<Omit<Item, 'id'>>): Home =>
   withItems(home, (items) => items.map((item) => (item.id === id ? { ...item, ...changes } : item)))
 
+/** The home with the current version's items replaced, for a change that moves several at once. */
+export const setItems = (home: Home, items: Item[]): Home => withItems(home, () => items)
+
 export const removeItem = (home: Home, id: string): Home => withItems(home, (items) => items.filter((item) => item.id !== id))
 
 export const setPlan = (home: Home, plan: Plan): Home => ({ ...home, plan })
