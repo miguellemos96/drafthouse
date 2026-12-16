@@ -13,9 +13,12 @@ It is a personal, non-commercial project. There are no accounts and no AI. Every
 | **Room** | A closed polygon with a name, a wall height, a floor material and colour, and a colour per wall. |
 | **Wall** | One edge of a room polygon. A wall shared by two rooms is one wall. |
 | **Opening** | A door or window on a wall: its position along the wall, width, height and sill height. A door also has a swing side and direction. |
-| **Item** | Anything placed in the home: existing furniture or a product. It has a template, a size (width × depth × height), a colour, a position, a rotation (any angle), a mount (floor, wall, ceiling or on top of another item) and an optional product link. |
-| **Template** | A shape recipe for one item type, such as sofa or toilet. It turns a size into a list of simple 3D parts (boxes and cylinders). |
-| **Product** | What the link reader extracts from a page: name, size, price, currency, main colour and photo URL. Each field is optional. |
+| **Item** | Anything placed in the home: existing furniture or a product. It has a template, a size (width × depth × height), a colour, a position, a rotation (any angle), a mount (floor, wall, ceiling or on top of another item) and an optional product link. A measured item also has a layout and measurements. |
+| **Template** | A shape recipe for one item type, such as sofa or toilet. It turns a size, and for a measured template its layout and measurements, into a list of simple 3D parts (boxes and cylinders). |
+| **Layout** | The arrangement of a measured item, such as a straight sofa or a sofa with a chaise longue on the left. |
+| **Measurement** | A named size of one part of a measured item, such as seat height or arm width, in cm. Each has a default worked out from the item's size. |
+| **Footprint** | The shape an item covers on the floor: one rectangle, or several for an L-shaped item. Clash warnings, snapping and distances use it. |
+| **Product** | What the link reader extracts from a page: name, size, measurements, layout guess, price, currency, main colour, photo URL and measurement drawing URL. Each field is optional. |
 | **Version** | A named copy of the items and finishes in a home, for example "As it is" or "Plan A". The rooms and openings are shared by all versions in v1. |
 
 ## What v1 does
@@ -60,6 +63,39 @@ Placing and moving items:
 - **Overlaps are allowed but flagged:** clashing items turn red. So does a door whose swing arc is blocked.
 - **Measuring:** while you drag an item, the distances to the nearest wall in each direction and to the nearest item are shown. A tape-measure tool measures between any two points.
 - You can duplicate, delete, rename and recolour items, and change their size.
+
+### Measured furniture
+
+A measured item is built from its real measurements, so it stands in the plan at the product's true size and shape, not as a box with guessed proportions. Sofas are the first measured template; other templates can become measured one at a time.
+
+- **No AI.** The shape comes from a recipe and the numbers you confirm. Nothing is generated from photos.
+- **Sofa layouts:**
+  - straight
+  - chaise longue, left or right
+  - corner, left or right
+- **Left and right** are as you face the sofa from the front. The form shows each layout as a small top-view picture, so nobody has to guess.
+- **Sofa measurements**, all in cm. These are the ones IKEA's measurement drawings give:
+
+  | Measurement | Straight | Chaise longue | Corner | Default |
+  |---|---|---|---|---|
+  | Width: the whole front, arm to arm | yes | yes | yes | the size's width |
+  | Depth: front to back of the seating part | yes | yes | yes | the size's depth |
+  | Height: to the top of the back | yes | yes | yes | the size's height |
+  | Seat height | yes | yes | yes | 45, at most half the height |
+  | Seat depth | yes | yes | yes | depth minus the back |
+  | Arm width | yes | yes | yes | 20, at most 15% of the width |
+  | Arm height | yes | yes | yes | 62, at most 75% of the height |
+  | Chaise width | | yes | | 90, at most half the width |
+  | Chaise depth: front of the chaise to the back of the sofa | | yes | | 160 |
+  | Corner length: the second side, back corner to its far arm | | | yes | 200 |
+
+  The back's thickness is the depth minus the seat depth. A corner sofa's second side has the same depth as the first.
+- **Limits:** every measurement is a whole or decimal number of cm, greater than 0. It must fit the rest: the seat height is below the height, the seat depth is less than the depth, the two arms are narrower than the width, the chaise is narrower than the width and deeper than the depth, and the corner length is longer than the depth. The form says which one is wrong and blocks Add until it's fixed.
+- **Size and measurements:** the item's size is the box around the whole shape. For a chaise longue it's width × chaise depth × height, and for a corner sofa width × corner length × height. The size always follows from the measurements: a measured item has no separate width, depth and height fields, only its measurements, so each number has one place to change.
+- **The form:** choosing a measured template shows the layout pictures, a labelled drawing of which measurement is which, and a field for each measurement. Each field starts at its default. The form's confirm step covers the layout and the measurements too.
+- **The item panel** shows the same fields and layout pictures for a placed item. Each edit is one undo step.
+- **The footprint** of an L-shaped sofa is two rectangles: the main seat and the chaise or second side. Clash warnings, snapping to edges, the distances while dragging, stacking and the selection outline all follow it. Nothing clashes with the empty corner of the L.
+- **Saving:** measured items move the save file to format version 2. The migration from version 1 changes nothing: an item without a layout or measurements is drawn from its size as before. A version 1 app refuses a version 2 file with the usual "newer version" message.
 
 ### Adding a product from a link
 
@@ -112,7 +148,10 @@ In this order, where an earlier source wins for each field:
 
    When the order of a bare `AxBxC` is unclear, the reader returns the numbers but doesn't assign them to width, depth and height. The user confirms the assignment in the form.
 4. **Template guess:** keywords in the name (for example "sofá", "sofa", "couch" → sofa), in the three languages. It is only a suggestion in the form.
+   - **Layout guess:** for a sofa, words in the name such as "chaise longue" or "corner" ("chaise longue", "canto", "esquina", "rinconera", "L-shaped") suggest the layout. A side named in the text ("left", "esquerda", "izquierda", "right", "direita", "derecha") suggests the side. The form shows the guess for you to confirm.
+   - **Named measurements:** labelled values in the page text, such as "Seat height: 45 cm", "Profundidade do assento: 60 cm", "Ancho del brazo: 24 cm" or "Chaise longue length: 163 cm", become the matching measurements. Only labels the reader knows count; anything else is ignored as before.
 5. **Main colour:** the server downloads the photo, computes its main colour, returns only that hex value and discards the image. No shop images are ever stored.
+6. **Measurement drawing:** when the page has a drawing of the product's measurements (IKEA's end in `_s5`), the reader returns its URL. The form shows it beside the measurement fields, loaded directly from the shop like the photo thumbnail, so you can read the numbers off it while you type. The reader never reads the numbers in the drawing.
 
 ### Safety rules
 
@@ -132,7 +171,7 @@ IKEA, Leroy Merlin and Amazon (.es). Tests use small fixture files in `server/re
 - **Front end:** TypeScript, Vite and Three.js, with plain DOM for the panels and no UI framework.
 - **Server:** Node 24 running TypeScript directly, with no build step. It serves the built site and `/api/read-link`.
 - **Code layout:**
-  - `src/model/` is pure logic with no DOM and no Three.js: plan geometry, rooms and walls, openings, items, templates (size → parts), mounts and stacking, snapping, clash detection, distances, versions, prices and the save file format with its migrations. Almost all unit tests live here.
+  - `src/model/` is pure logic with no DOM and no Three.js: plan geometry, rooms and walls, openings, items, templates (size, layout and measurements → parts), footprints, mounts and stacking, snapping, clash detection, distances, versions, prices and the save file format with its migrations. Almost all unit tests live here.
   - `src/scene/` draws what the model says with Three.js. It holds no rules of its own.
   - `src/ui/` holds the panels, forms and input handling.
   - `src/i18n/` holds the en, es and pt strings, with a test that every key exists in all three.
