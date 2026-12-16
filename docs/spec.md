@@ -81,15 +81,15 @@ A measured item is built from its real measurements, so it stands in the plan at
   | Width: the whole front, arm to arm | yes | yes | yes | the size's width |
   | Depth: front to back of the seating part | yes | yes | yes | the size's depth |
   | Height: to the top of the back | yes | yes | yes | the size's height |
-  | Seat height | yes | yes | yes | 45, at most half the height |
-  | Seat depth | yes | yes | yes | depth minus the back |
+  | Seat height | yes | yes | yes | 42, at most half the height |
+  | Seat depth | yes | yes | yes | the depth minus a back of 20, at most a quarter of the depth |
   | Arm width | yes | yes | yes | 20, at most 15% of the width |
   | Arm height | yes | yes | yes | 62, at most 75% of the height |
   | Chaise width, including its arm | | yes | | 90, at most half the width |
   | Chaise depth: front of the chaise to the back of the sofa | | yes | | 160 |
   | Corner length: the second side, back corner to its far arm | | | yes | 200 |
 
-  The back's thickness is the depth minus the seat depth. A corner sofa's second side has the same depth as the first.
+  The back's thickness is the depth minus the seat depth. A corner sofa's second side has the same depth as the first. The defaults are the proportions sofas are drawn with today, so a sofa saved before measurements looks the same.
 - **Limits:** every measurement is a whole or decimal number of cm, greater than 0. It must fit the rest: the seat height is below the height, the seat depth is less than the depth, the two arms are narrower than the width, the chaise is narrower than the width and deeper than the depth, and the corner length is longer than the depth. The form says which one is wrong and blocks Add until it's fixed.
 - **Size and measurements:** the item's size is the box around the whole shape. For a chaise longue it's width × chaise depth × height, and for a corner sofa width × corner length × height. The size always follows from the measurements: a measured item has no separate width, depth and height fields, only its measurements, so each number has one place to change.
 - **The form:** choosing a measured template shows the layout pictures, a labelled drawing of which measurement is which, and a field for each measurement. Each field starts at its default. The form's confirm step covers the layout and the measurements too.
