@@ -5,7 +5,7 @@ import type { Finishes } from './finishes.ts'
 import type { Item } from './item.ts'
 import type { Plan } from './plan.ts'
 
-export const FORMAT_VERSION = 1
+export const FORMAT_VERSION = 2
 
 /** `finishes` is missing in homes saved before finishes; read them with the helpers in finishes.ts. */
 export type Version = { id: string; name: string; items: Item[]; finishes?: Finishes }

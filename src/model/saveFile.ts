@@ -1,10 +1,14 @@
 // The save file: a Home as JSON text, with a `formatVersion` so older files can be migrated.
 // See "Saving" in docs/spec.md. Doors and windows (`plan.openings`) came without a format bump: a file
 // without them is a home with no openings, so there is nothing to migrate.
+// Version 2 added measured items (`layout` and `measurements` on items). Both are optional, so a version 1
+// file is already a valid version 2 file.
 import { FORMAT_VERSION, type Home } from './home.ts'
 import { FLOOR_MATERIALS, type FloorMaterial } from './finishes.ts'
 import type { Mount } from './item.ts'
 import { createRoom } from './plan.ts'
+import { templateFor } from './placement.ts'
+import { resolveMeasured } from './templates.ts'
 
 export type FileError = 'not-json' | 'not-a-home' | 'newer-version'
 
@@ -16,10 +20,13 @@ type Data = Record<string, unknown>
 export type Migration = (file: Data) => Data
 
 /**
- * Keyed by the format a migration starts from: `MIGRATIONS[1]` would turn a version 1 file into
+ * Keyed by the format a migration starts from: `MIGRATIONS[1]` turns a version 1 file into
  * version 2. When FORMAT_VERSION goes up, add the migration from the previous version here.
  */
-export const MIGRATIONS: Record<number, Migration> = {}
+export const MIGRATIONS: Record<number, Migration> = {
+  // Measured items: an item without a layout or measurements is drawn from its size as before.
+  1: (file) => file,
+}
 
 export const toFile = (home: Home): string => JSON.stringify(home, null, 2)
 
@@ -93,6 +100,15 @@ const isProduct = (product: unknown) =>
   optional(product.currency, isString) &&
   optional(product.photoUrl, isString)
 
+const isMeasurements = (value: unknown) => isObject(value) && Object.values(value).every(isNumber)
+
+// A measured item needs a layout its template knows and measurements within the limits.
+const hasValidMeasurements = (item: Data) => {
+  if (!optional(item.layout, isString) || (item.measurements !== undefined && !isMeasurements(item.measurements))) return false
+  const resolved = resolveMeasured(templateFor(item.templateId as string), item as Parameters<typeof resolveMeasured>[1])
+  return resolved === null || resolved.problems.length === 0
+}
+
 const isItem = (item: unknown) =>
   isObject(item) &&
   isString(item.id) &&
@@ -104,7 +120,8 @@ const isItem = (item: unknown) =>
   isNumber(item.elevation) &&
   isNumber(item.rotation) &&
   MOUNTS.includes(item.mount as Mount) &&
-  (item.product === undefined || isProduct(item.product))
+  (item.product === undefined || isProduct(item.product)) &&
+  hasValidMeasurements(item)
 
 const isStringRecord = (value: unknown) => isObject(value) && Object.values(value).every(isString)
 

@@ -34,7 +34,7 @@ afterEach(() => useLanguage('en'))
 describe('newHome', () => {
   it('has an empty plan and one version named "As it is"', () => {
     const home = newHome()
-    expect(home.formatVersion).toBe(1)
+    expect(home.formatVersion).toBe(2)
     expect(home.plan).toEqual({ rooms: [] })
     expect(home.versions).toHaveLength(1)
     expect(home.versions[0]).toEqual({ id: home.currentVersionId, name: t('version.asItIs'), items: [] })

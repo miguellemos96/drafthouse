@@ -4,6 +4,7 @@
 // size, so tiny or odd sizes still give positive parts that fit.
 
 import type { Mount, Size } from './item.ts'
+import { sofaMeasured } from './sofas.ts'
 
 export interface Part {
   /**
@@ -19,11 +20,59 @@ export interface Part {
   shade?: number
 }
 
+/** Named sizes of a measured item's parts, in cm, such as `seatHeight`. See "Measurement" in docs/spec.md. */
+export type Measurements = Record<string, number>
+
+/**
+ * The recipe of a measured template: its layouts and measurements. Every function that takes a layout
+ * expects one of `layouts`.
+ */
+export interface MeasuredTemplate {
+  /** The first one is the default, used when an item has measurements but no layout. */
+  layouts: readonly string[]
+  /** The measurements a layout uses, in the order the form shows them. */
+  measurementNames: (layout: string) => string[]
+  /** Each measurement's default, worked out from the item's size. */
+  defaults: (size: Size, layout: string) => Measurements
+  /** The names of the measurements that break the limits. Empty when all is well. */
+  problems: (layout: string, measurements: Measurements) => string[]
+  /** The item's size: the box around the whole shape. */
+  size: (layout: string, measurements: Measurements) => Size
+  /** The parts, for measurements without problems. */
+  parts: (layout: string, measurements: Measurements) => Part[]
+}
+
 export interface Template {
   defaultSize: Size
   defaultMount: Mount
   /** The parts for this size. Only the lamp looks at the mount: a ceiling lamp hangs down. */
   parts: (size: Size, mount?: Mount) => Part[]
+  /** Present on a measured template. An item without a layout or measurements is still drawn by `parts`. */
+  measured?: MeasuredTemplate
+}
+
+/** What a measured item is built from: its layout, and every measurement, with defaults for the missing ones. */
+export interface Resolved {
+  layout: string
+  measurements: Measurements
+  /** The measurements that break the limits; an unknown layout is listed as `layout`. */
+  problems: string[]
+}
+
+/**
+ * Fills in a measured item's layout and measurements. Returns null when the item has neither, or its
+ * template isn't measured: such an item is drawn from its size alone.
+ */
+export function resolveMeasured(
+  template: Template,
+  item: { size: Size; layout?: string; measurements?: Measurements },
+): Resolved | null {
+  const { measured } = template
+  if (!measured || (item.layout === undefined && item.measurements === undefined)) return null
+  const layout = item.layout ?? measured.layouts[0]
+  if (!measured.layouts.includes(layout)) return { layout, measurements: {}, problems: ['layout'] }
+  const measurements = { ...measured.defaults(item.size, layout), ...item.measurements }
+  return { layout, measurements, problems: measured.problems(layout, measurements) }
 }
 
 const LEG_SHADE = -0.3
@@ -126,6 +175,7 @@ export const templates = {
     defaultSize: { width: 210, depth: 95, height: 83 },
     defaultMount: 'floor',
     parts: upholstered,
+    measured: sofaMeasured,
   },
   armchair: {
     defaultSize: { width: 80, depth: 85, height: 80 },

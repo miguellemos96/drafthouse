@@ -34,6 +34,10 @@ export interface Item {
   rotation: number
   mount: Mount
   product?: Product
+  /** A measured item's layout, such as `chaise-left`. See "Measured furniture" in docs/spec.md. */
+  layout?: string
+  /** A measured item's measurements in cm, by name, such as `seatHeight`. Missing ones take their default. */
+  measurements?: Record<string, number>
 }
 
 export interface FloorPoint {

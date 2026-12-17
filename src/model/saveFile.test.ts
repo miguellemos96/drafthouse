@@ -72,15 +72,57 @@ describe('toFile and fromFile', () => {
   })
 })
 
-describe('migrations', () => {
-  it('has none yet: format 1 is the current format', () => {
-    expect(MIGRATIONS).toEqual({})
+const kivik = {
+  layout: 'chaise-left',
+  measurements: { width: 280, depth: 95, height: 83, seatHeight: 45, seatDepth: 60, armWidth: 24, armHeight: 62, chaiseWidth: 90, chaiseDepth: 163 },
+}
+
+const withKivik = (): Home => {
+  const home = furnished()
+  const sofa = home.versions[0].items[0]
+  return addItem(home, { ...sofa, id: 'kivik', name: 'KIVIK', size: { width: 280, depth: 163, height: 83 }, ...kivik })
+}
+
+describe('measured items (format 2)', () => {
+  it('export then import keeps the layout and measurements', () => {
+    const home = withKivik()
+    expect(fromFile(toFile(home))).toEqual({ ok: true, home })
   })
 
-  it('shows where version 2 would go: MIGRATIONS[1] turns a version 1 file into version 2', () => {
-    // When the format changes, FORMAT_VERSION becomes 2 and this migration moves into MIGRATIONS.
+  it('refuses a sofa whose layout is unknown or whose measurements break the limits', () => {
+    const good = JSON.parse(toFile(withKivik()))
+    const withItem = (change: object) => ({
+      ...good,
+      versions: [{ ...good.versions[0], items: [good.versions[0].items[0], { ...good.versions[0].items[1], ...change }] }],
+    })
+    const broken = [
+      withItem({ layout: 'round' }),
+      withItem({ layout: 7 }),
+      withItem({ measurements: { ...kivik.measurements, seatHeight: 90 } }),
+      withItem({ measurements: { ...kivik.measurements, chaiseWidth: 300 } }),
+      withItem({ measurements: { ...kivik.measurements, armWidth: 'wide' } }),
+      withItem({ measurements: [1, 2] }),
+    ]
+    for (const file of broken) expect(fromFile(JSON.stringify(file))).toEqual({ ok: false, error: 'not-a-home' })
+  })
+})
+
+describe('migrations', () => {
+  it('MIGRATIONS[1] changes nothing: a version 1 file opens as version 2 with every item unchanged', () => {
+    const v2 = JSON.parse(toFile(furnished()))
+    const v1 = { ...v2, formatVersion: 1 }
+    expect(MIGRATIONS[1](v1)).toEqual(v1)
+    expect(fromFile(JSON.stringify(v1))).toEqual({ ok: true, home: v2 })
+  })
+
+  it('refuses a version 3 file as newer', () => {
+    const v3 = { ...JSON.parse(toFile(furnished())), formatVersion: 3 }
+    expect(fromFile(JSON.stringify(v3))).toEqual({ ok: false, error: 'newer-version' })
+  })
+
+  it('migrate runs MIGRATIONS[1] to turn a version 1 file into version 2', () => {
     const toVersion2: Migration = (file) => ({ ...file, finishes: [] })
-    const v1 = JSON.parse(toFile(furnished()))
+    const v1 = { ...JSON.parse(toFile(furnished())), formatVersion: 1 }
     const result = migrate(v1, { 1: toVersion2 }, 2)
     expect(result).toEqual({ ok: true, file: { ...v1, formatVersion: 2, finishes: [] } })
     expect(migrate({ formatVersion: 3 }, { 1: toVersion2 }, 2)).toEqual({ ok: false, error: 'newer-version' })
@@ -88,7 +130,7 @@ describe('migrations', () => {
 
   it('leaves a current file as it is', () => {
     const v1 = JSON.parse(toFile(furnished()))
-    expect(migrate(v1, MIGRATIONS, 1)).toEqual({ ok: true, file: v1 })
+    expect(migrate(v1, MIGRATIONS, 2)).toEqual({ ok: true, file: v1 })
   })
 })
 

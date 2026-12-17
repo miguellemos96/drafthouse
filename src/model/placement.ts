@@ -1,7 +1,7 @@
 // Where an item's parts end up in the home, and how they are coloured.
 // Item space is described in item.ts; the home uses scene coordinates (plan x → x, plan z → z, +Y up).
 import type { Item } from './item.ts'
-import { templates, type Part, type Template } from './templates.ts'
+import { resolveMeasured, templates, type Part, type Template } from './templates.ts'
 
 export interface Point3 {
   x: number
@@ -13,8 +13,16 @@ export interface Point3 {
 export const templateFor = (templateId: string): Template =>
   Object.hasOwn(templates, templateId) ? templates[templateId as keyof typeof templates] : templates.box
 
-/** The parts of an item, in item space. */
-export const partsOf = (item: Item): Part[] => templateFor(item.templateId).parts(item.size, item.mount)
+/**
+ * The parts of an item, in item space. A measured item is built from its layout and measurements; an item
+ * without them, or whose measurements break the limits, is drawn from its size as before.
+ */
+export const partsOf = (item: Item): Part[] => {
+  const template = templateFor(item.templateId)
+  const resolved = resolveMeasured(template, item)
+  if (template.measured && resolved && resolved.problems.length === 0) return template.measured.parts(resolved.layout, resolved.measurements)
+  return template.parts(item.size, item.mount)
+}
 
 /** The item's base origin in the home and its turn about +Y in radians (Three.js `rotation.y`). */
 export const itemPlacement = (item: Item): { origin: Point3; angle: number } => ({
