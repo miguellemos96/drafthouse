@@ -2,7 +2,7 @@
 
 A website for planning a home remodel in 3D: draw your rooms, add doors, windows and furniture, paste product links, and move the products around at their real size. Read `docs/spec.md` before working an issue: it has the glossary and the decisions behind every feature.
 
-This repo is built by a personal software factory: scheduled Claude Code sessions work `ready-for-agent` issues into PRs, a separate session verifies each PR, and the human merges.
+This repo is built by a personal software factory: scheduled Claude Code sessions work `ready-for-agent` issues into PRs, a separate session verifies each PR, and GitHub merges it once CI and the verifier both pass (`.github/workflows/merge.yml`). Factory sessions never merge.
 
 ## Commands
 

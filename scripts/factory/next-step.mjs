@@ -5,6 +5,7 @@
 // Usage:
 //   node scripts/factory/next-step.mjs            next step as JSON
 //   node scripts/factory/next-step.mjs --dry-run  human-readable queue view
+//   node scripts/factory/next-step.mjs --any-hour next step as if inside the night window (guard-bash uses this)
 //   node scripts/factory/next-step.mjs --lock-changed   "yes" if package-lock.json changed since the last successful npm ci
 //   node scripts/factory/next-step.mjs --lock-installed npm ci succeeded: remember this package-lock.json
 //
@@ -94,7 +95,7 @@ const checksGreen = (pr) => {
 /** Finish before starting: resolve conflicts, then verify, then fix, then new work. */
 export const pickStep = ({ now, config, stop, prs, issues, me }) => {
   if (stop) return { step: 'idle', reason: 'stop file' }
-  if (!inWindow(now, config.start, config.cutoff)) return { step: 'idle', reason: 'outside hours' }
+  if (!config.anyHour && !inWindow(now, config.start, config.cutoff)) return { step: 'idle', reason: 'outside hours' }
 
   const factoryPrs = prs.filter((p) => p.headRefName.startsWith(config.branchPrefix) && !p.isDraft)
   const issueOf = (pr) => pr.closingIssuesReferences?.[0]?.number
@@ -150,6 +151,8 @@ const main = () => {
   if (process.argv.includes('--lock-installed')) return lockInstalled()
 
   const config = loadConfig()
+  // guard-bash asks whether this is a verify step, also during day runs that use their own all-day config.
+  if (process.argv.includes('--any-hour')) config.anyHour = true
   const me = execFileSync('gh', ['api', 'user', '--jq', '.login'], { encoding: 'utf8' }).trim()
   const prs = gh('pr', 'list', '--state', 'open', '--author', '@me', '--json',
     'url,number,headRefName,isDraft,mergeable,statusCheckRollup,comments,closingIssuesReferences')

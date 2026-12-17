@@ -3,12 +3,23 @@ import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fileURLToPath } from 'node:url'
+import { mkdtempSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 
 const HOOK = fileURLToPath(new URL('./guard-bash.mjs', import.meta.url))
-const run = (command, extra = {}) =>
-  spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ tool_input: { command, ...extra } }), encoding: 'utf8' })
-const blocked = (command, extra) => assert.equal(run(command, extra).status, 2, `should block: ${command}`)
-const allowed = (command, extra) => assert.equal(run(command, extra).status, 0, `should allow: ${command}`)
+const run = (command, extra = {}, env = {}) =>
+  spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ tool_input: { command, ...extra } }), encoding: 'utf8', env: { ...process.env, ...env } })
+const blocked = (command, extra, env) => assert.equal(run(command, extra, env).status, 2, `should block: ${command}`)
+const allowed = (command, extra, env) => assert.equal(run(command, extra, env).status, 0, `should allow: ${command}`)
+
+// Stand-ins for next-step.mjs, so the status rule is tested without GitHub.
+const STUBS = mkdtempSync(join(tmpdir(), 'guard-'))
+const stub = (body) => {
+  const path = join(STUBS, `${Math.random().toString(36).slice(2)}.mjs`)
+  writeFileSync(path, body)
+  return { FACTORY_NEXT_STEP: path }
+}
 
 test('pushes to main, force pushes and merges are blocked', () => {
   blocked('git push origin main')
@@ -49,4 +60,14 @@ test('builds, tests, e2e runs and text that mentions vite are allowed', () => {
   allowed('grep -rn vite package.json')
   allowed('gh pr comment 3 --body "ran npx vite preview by hand"')
   allowed('npm test 2>&1')
+})
+
+test('only a verify step may post a status, because a green verifier status merges the PR', () => {
+  const post = 'gh api -X POST repos/o/r/statuses/abc123 -f context=verifier -f state=success -f description="PASS"'
+  allowed(post, {}, stub('console.log(JSON.stringify({ step: "verify", pr: "u" }))'))
+  blocked(post, {}, stub('console.log(JSON.stringify({ step: "work", issue: 3 }))'))
+  blocked(post, {}, stub('console.log(JSON.stringify({ step: "fix", pr: "u" }))'))
+  blocked(post, {}, stub('process.exit(1)'))
+  blocked(`npm test && ${post}`, {}, stub('console.log(JSON.stringify({ step: "idle" }))'))
+  allowed('gh api user --jq .login', {}, stub('process.exit(1)'))
 })

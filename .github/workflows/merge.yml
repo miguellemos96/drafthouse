@@ -1,0 +1,35 @@
+name: merge
+
+# Merges a factory PR once its head commit has both a green `check` (ci.yml) and a green `verifier`
+# status, whichever arrives last. The factory itself can't merge (guard-bash refuses `gh pr merge`);
+# GitHub does it here. A new push needs both again, because both are tied to the commit.
+on:
+  status:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  merge:
+    if: >-
+      (github.event_name == 'status' && github.event.context == 'verifier' && github.event.state == 'success') ||
+      (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REPO: ${{ github.repository }}
+      SHA: ${{ github.event.sha || github.event.workflow_run.head_sha }}
+    steps:
+      - name: Merge when CI and the verifier both passed this commit
+        run: |
+          verifier=$(gh api "repos/$REPO/commits/$SHA/status" --jq '[.statuses[] | select(.context == "verifier")][0].state // ""')
+          check=$(gh api "repos/$REPO/commits/$SHA/check-runs" --jq '[.check_runs[] | select(.name == "check")][0].conclusion // ""')
+          echo "verifier=$verifier check=$check"
+          if [ "$verifier" != success ] || [ "$check" != success ]; then exit 0; fi
+          pr=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.state == "open" and (.head.ref | startswith("factory/")))][0].number // ""')
+          if [ -z "$pr" ]; then echo "no open factory PR at $SHA"; exit 0; fi
+          gh pr merge "$pr" --repo "$REPO" --squash --delete-branch --match-head-commit "$SHA"

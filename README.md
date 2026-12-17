@@ -19,7 +19,7 @@ DraftHouse runs on Render Free as one web service, described in [render.yaml](re
 
 ## The factory
 
-Issues labeled `ready-for-agent` are worked by scheduled Claude Code sessions into PRs. A separate session verifies each PR and posts a `verifier` status. You merge.
+Issues labeled `ready-for-agent` are worked by scheduled Claude Code sessions into PRs. A separate session verifies each PR and posts a `verifier` status. When a factory PR's latest commit has both a green `check` and a green `verifier`, [merge.yml](.github/workflows/merge.yml) squash-merges it, so the next tick can start on whatever that PR unblocked. A PASS is a merge: to hold a factory PR back, mark it as a draft before the verifier runs; the factory skips drafts.
 
 | Piece | Where |
 |---|---|
@@ -28,11 +28,12 @@ Issues labeled `ready-for-agent` are worked by scheduled Claude Code sessions in
 | One scheduled run: pick a step, do it, log it | `.claude/skills/factory-tick/` |
 | Decide the next step from GitHub state | `scripts/factory/next-step.mjs` |
 | Allow/deny list and guard hook | `.claude/settings.json`, `.claude/hooks/` |
+| Merge a PR once CI and the verifier pass | `.github/workflows/merge.yml` |
 | Labels | [docs/labels.md](docs/labels.md) |
 
 Issues that say "Blocked by #N" get `ready-for-agent` only after #N is merged; the factory works the oldest ready issue first and doesn't know about blockers.
 
-**Known gap:** one settings file serves every role, so the worker could post the `verifier` status. That's fine while you merge every PR yourself. Close it before turning on auto-merge.
+**Who can post the `verifier` status:** one settings file serves every role, so guard-bash refuses `gh api …statuses…` unless `next-step.mjs --any-hour` says this tick is a verify step. That stops a worker from approving its own PR by mistake or because an issue comment told it to. It isn't a wall: the worker can still edit files in its own checkout, the hook included, before posting. Full separation would need the verifier to post under a different GitHub account.
 
 **Stop it:** create `%USERPROFILE%\.factory\STOP`, or pause the routine.
 
