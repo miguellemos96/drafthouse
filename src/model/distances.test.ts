@@ -131,3 +131,44 @@ describe('tape measure', () => {
     expect(pointDistance({ x: 0, y: 0, z: 0 }, { x: 20, y: 30, z: 60 })).toBe(70)
   })
 })
+
+describe('an L-shaped sofa', () => {
+  // The KIVIK sofa, chaise-left, at (200, 100): the main seat x 60…340, z 18.5…113.5 and the chaise x 60…150, z 18.5…181.5.
+  const kivik = box({
+    id: 'kivik',
+    templateId: 'sofa',
+    size: { width: 280, depth: 163, height: 83 },
+    position: { x: 200, z: 100 },
+    layout: 'chaise-left',
+    measurements: { width: 280, depth: 95, height: 83, seatHeight: 45, seatDepth: 60, armWidth: 24, armHeight: 62, chaiseWidth: 90, chaiseDepth: 163 },
+  })
+  const wall = (x0: number, x1: number, z: number) => ({ a: { x: x0, y: z }, b: { x: x1, y: z }, rooms: [] })
+  const front = (item: Item, ws: typeof walls) => wallDistances(item, ws).find((line) => line.side === 'front')!
+
+  it('measures a wall in front of the chaise from the chaise’s front edge', () => {
+    const line = front(kivik, [wall(60, 150, 250)])
+    expect(line.distance).toBeCloseTo(68.5)
+    expect(line.from.z).toBeCloseTo(181.5)
+  })
+
+  it('measures a wall in front of the main seat only from the main seat’s front edge', () => {
+    const line = front(kivik, [wall(200, 340, 250)])
+    expect(line.distance).toBeCloseTo(136.5)
+    expect(line.from.z).toBeCloseTo(113.5)
+  })
+
+  it('a wall across the whole front is nearest the chaise', () => {
+    const line = front(kivik, walls)
+    expect(line.distance).toBeCloseTo(118.5)
+    expect(line.from.z).toBeCloseTo(181.5)
+    expect(line.from.x).toBeLessThanOrEqual(150)
+  })
+
+  it('measures an armchair in the empty corner from the main seat’s front, not the box around the sofa', () => {
+    const armchair = box({ id: 'armchair', templateId: 'armchair', size: { width: 80, depth: 80, height: 80 }, position: { x: 290, z: 180 } })
+    const nearest = nearestItem(armchair, [kivik, armchair])!
+    expect(nearest.itemId).toBe('kivik')
+    expect(nearest.distance).toBeCloseTo(26.5)
+    expect(dragDistances(kivik, walls, [kivik, armchair]).item!.distance).toBeCloseTo(26.5)
+  })
+})

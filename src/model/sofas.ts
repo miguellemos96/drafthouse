@@ -3,7 +3,7 @@
 // "left" (as you face the sofa) is the -X side.
 // Only type imports from templates.ts: templates.ts imports this module, and a value import back would be a cycle.
 
-import type { Size } from './item.ts'
+import type { FloorRect, Size } from './item.ts'
 import type { MeasuredTemplate, Measurements, Part } from './templates.ts'
 
 export const SOFA_LAYOUTS = ['straight', 'chaise-left', 'chaise-right', 'corner-left', 'corner-right'] as const
@@ -131,6 +131,27 @@ export function sofaParts(layout: string, m: Measurements): Part[] {
   return layout.endsWith('right') ? parts.map(mirrorX) : parts
 }
 
+/**
+ * The rectangles a sofa covers on the floor, in item space: the whole box for a straight sofa; for a chaise
+ * or a corner, the main seat (width × depth, at the back) and the chaise or second side, which runs from the
+ * back to the front on its side. The two overlap at the back, and the empty corner of the L is in neither.
+ */
+export function sofaFootprint(layout: string, m: Measurements): FloorRect[] {
+  const kind = kindOf(layout)
+  const { width: w, depth: d } = m
+  const length = sofaSize(layout, m).depth
+  const rear = -length / 2
+  const front = length / 2
+  if (kind === 'straight') return [{ x0: -w / 2, x1: w / 2, z0: rear, z1: front }]
+  const sideWidth = kind === 'chaise' ? m.chaiseWidth : Math.min(d, w)
+  const rects: FloorRect[] = [
+    { x0: -w / 2, x1: w / 2, z0: rear, z1: rear + d },
+    { x0: -w / 2, x1: -w / 2 + sideWidth, z0: rear, z1: front },
+  ]
+  // + 0: no -0 from mirroring a centred edge.
+  return layout.endsWith('right') ? rects.map((r) => ({ ...r, x0: -r.x1 + 0, x1: -r.x0 + 0 })) : rects
+}
+
 export const sofaMeasured: MeasuredTemplate = {
   layouts: SOFA_LAYOUTS,
   measurementNames: sofaMeasurementNames,
@@ -138,4 +159,5 @@ export const sofaMeasured: MeasuredTemplate = {
   problems: sofaProblems,
   size: sofaSize,
   parts: sofaParts,
+  footprint: sofaFootprint,
 }

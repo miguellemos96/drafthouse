@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { blockedDoorIds, clashesOf, clashingItemIds, findClashes, itemsClash, overlapDepth } from './clashes.ts'
 import type { Item } from './item.ts'
 import type { Door, Window } from './openings.ts'
-import { createRectRoom, type Plan } from './plan.ts'
+import { createRectRoom, createRoom, type Plan } from './plan.ts'
 
 // A 400 × 300 room: walls at x = 0, x = 400, z = 0 and z = 300.
 const room = createRectRoom({ id: 'r', name: 'Room', width: 400, length: 300, height: 250 })
@@ -131,5 +131,45 @@ describe('overlapDepth', () => {
     const square = (x: number) => [{ x, z: 0 }, { x: x + 10, z: 0 }, { x: x + 10, z: 10 }, { x, z: 10 }]
     expect(overlapDepth(square(0), square(7))).toBeCloseTo(3)
     expect(overlapDepth(square(0), square(12))).toBeLessThan(0)
+  })
+})
+
+describe('an L-shaped sofa', () => {
+  // The KIVIK sofa, chaise-left, 280 × 163 × 83. At (0, 0) with rotation 0 it covers x −140…140, z −81.5…13.5
+  // (the main seat) and x −140…−50, z −81.5…81.5 (the chaise).
+  const kivik = (changes: Partial<Item> = {}): Item =>
+    box('kivik', {
+      templateId: 'sofa',
+      size: { width: 280, depth: 163, height: 83 },
+      position: { x: 0, z: 0 },
+      layout: 'chaise-left',
+      measurements: { width: 280, depth: 95, height: 83, seatHeight: 45, seatDepth: 60, armWidth: 24, armHeight: 62, chaiseWidth: 90, chaiseDepth: 163 },
+      ...changes,
+    })
+  const armchair = (x: number, z: number) => box('armchair', { templateId: 'armchair', size: { width: 80, depth: 80, height: 80 }, position: { x, z } })
+
+  it('an armchair in the empty corner, in front of the main seat, does not clash', () => {
+    expect(itemsClash(kivik(), armchair(90, 60))).toBe(false)
+    expect(itemsClash(armchair(90, 60), kivik())).toBe(false)
+  })
+
+  it('the same armchair on the chaise clashes', () => {
+    expect(itemsClash(kivik(), armchair(-100, 50))).toBe(true)
+    expect(itemsClash(armchair(-100, 50), kivik())).toBe(true)
+  })
+
+  it('turned 90°, the footprint turns with it and the two checks give the same answers', () => {
+    // Item-space (x, z) lands at (z, −x) on the floor.
+    expect(itemsClash(kivik({ rotation: 90 }), armchair(60, -90))).toBe(false)
+    expect(itemsClash(kivik({ rotation: 90 }), armchair(50, 100))).toBe(true)
+  })
+
+  it('a wall that crosses only the empty corner of the L is not gone through', () => {
+    // A closet in the room's corner, from (300, 260) to (400, 300); the sofa's empty corner covers x 150…340, z 232…300.
+    const closet = createRoom({ id: 'c', name: 'Closet', height: 250, corners: [{ x: 300, y: 260 }, { x: 400, y: 260 }, { x: 400, y: 300 }, { x: 300, y: 300 }] })
+    const home: Plan = { rooms: [room, closet], openings: [] }
+    expect(findClashes(home, [kivik({ position: { x: 200, z: 218.5 } })])).toEqual([])
+    // Its box would have gone through the closet's walls.
+    expect(findClashes(home, [box('box', { size: { width: 280, depth: 163, height: 83 }, position: { x: 200, z: 218.5 } })]).map((c) => c.kind)).toContain('wall')
   })
 })

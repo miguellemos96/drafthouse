@@ -45,7 +45,18 @@ export interface FloorPoint {
   z: number
 }
 
-/** The 4 corners of the item's rotated footprint on the floor, in order around it. */
+/** A rectangle on the floor in item space: x from x0 to x1, z from z0 to z1. */
+export interface FloorRect {
+  x0: number
+  x1: number
+  z0: number
+  z1: number
+}
+
+/**
+ * The 4 corners of the item's rotated box on the floor, in order around it. An L-shaped item covers
+ * less than this: see `footprints` in footprint.ts.
+ */
 export function footprint(item: Item): FloorPoint[] {
   const hw = item.size.width / 2
   const hd = item.size.depth / 2

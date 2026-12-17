@@ -4,7 +4,8 @@
 // (elevation + height) and its footprint centre is over the base's footprint. Nothing else records it,
 // so the save format is unchanged. The top surface of every template is its full height, hollow ones
 // such as the bathtub or the sink included.
-import type { FloorPoint, Item } from './item.ts'
+import { localFootprint, toFloor, toItem as toLocal } from './footprint.ts'
+import type { FloorPoint, FloorRect, Item } from './item.ts'
 import { normaliseAngle } from './move.ts'
 
 /** How close two heights or lengths must be, in cm, to count as equal. */
@@ -16,29 +17,17 @@ const tidy = (n: number) => Math.round(n * 1e6) / 1e6 + 0
 /** The height of an item's top surface above the floor. */
 export const topOf = (item: Item): number => item.elevation + item.size.height
 
-const turn = (item: Item) => {
-  const angle = (item.rotation * Math.PI) / 180
-  return { cos: Math.cos(angle), sin: Math.sin(angle) }
-}
+/** Whether a point in item space lies on the rectangle (its edge included). */
+const onRect = (rect: FloorRect, p: FloorPoint) =>
+  p.x >= rect.x0 - EPSILON && p.x <= rect.x1 + EPSILON && p.z >= rect.z0 - EPSILON && p.z <= rect.z1 + EPSILON
 
-/** A floor point in the item's own frame: +x along its width, +z along its depth, from its centre. */
-const toLocal = (item: Item, { x, z }: FloorPoint): FloorPoint => {
-  const { cos, sin } = turn(item)
-  const dx = x - item.position.x
-  const dz = z - item.position.z
-  return { x: dx * cos - dz * sin, z: dx * sin + dz * cos }
-}
-
-/** A point in the item's own frame back on the floor plan. The same turn as `footprint` in item.ts. */
-const toFloor = (item: Item, { x, z }: FloorPoint): FloorPoint => {
-  const { cos, sin } = turn(item)
-  return { x: item.position.x + x * cos + z * sin, z: item.position.z - x * sin + z * cos }
-}
-
-/** Whether a floor point is over the item's footprint (its edge included). */
+/**
+ * Whether a floor point is over the item's footprint (its edge included). For an L-shaped item that is
+ * over one of its rectangles, never over the empty corner of the L.
+ */
 export const isOver = (item: Item, point: FloorPoint): boolean => {
   const local = toLocal(item, point)
-  return Math.abs(local.x) <= item.size.width / 2 + EPSILON && Math.abs(local.z) <= item.size.depth / 2 + EPSILON
+  return localFootprint(item).some((rect) => onRect(rect, local))
 }
 
 /** Half the size of the item's footprint along the base's width and depth, turned as it is turned against the base. */
@@ -51,10 +40,19 @@ const halfExtents = (item: Item, base: Item) => {
   return { x: hw * cos + hd * sin, z: hw * sin + hd * cos }
 }
 
-/** Whether the item's footprint, turned as it is, fits within the base's top surface. */
+const fitsRect = (half: FloorPoint, rect: FloorRect) => 2 * half.x <= rect.x1 - rect.x0 + EPSILON && 2 * half.z <= rect.z1 - rect.z0 + EPSILON
+
+/** Whether the item's footprint, turned as it is, fits within the base's top surface: within one of its footprint's rectangles. */
 export const fitsOn = (item: Item, base: Item): boolean => {
   const half = halfExtents(item, base)
-  return 2 * half.x <= base.size.width + EPSILON && 2 * half.z <= base.size.depth + EPSILON
+  return localFootprint(base).some((rect) => fitsRect(half, rect))
+}
+
+/** The rectangle of the base's top, in the base's item space, that the item would stand on at a floor point: one under the point that it fits on. */
+const surfaceAt = (item: Item, base: Item, point: FloorPoint): FloorRect | undefined => {
+  const half = halfExtents(item, base)
+  const local = toLocal(base, point)
+  return localFootprint(base).find((rect) => onRect(rect, local) && fitsRect(half, rect))
 }
 
 /** Ceiling items hang from the ceiling: nothing stands on them. */
@@ -94,7 +92,7 @@ export const supportAt = (items: readonly Item[], item: Item, point: FloorPoint)
   const above = new Set(stackAbove(items, item).map((other) => other.id))
   let best: Item | undefined
   for (const base of items) {
-    if (base.id === item.id || above.has(base.id) || !canHold(base) || !isOver(base, point) || !fitsOn(item, base)) continue
+    if (base.id === item.id || above.has(base.id) || !canHold(base) || !surfaceAt(item, base, point)) continue
     if (!best || topOf(base) > topOf(best)) best = base
   }
   return best
@@ -102,15 +100,19 @@ export const supportAt = (items: readonly Item[], item: Item, point: FloorPoint)
 
 /**
  * Where a floor or `on-item` item goes when dragged to a floor point. Over an item it fits on, it
- * stands on that item's top, kept within its surface. Anywhere else it stands on the floor.
+ * stands on that item's top, kept within the rectangle of its footprint it was dropped over. Anywhere else it stands on the floor.
  */
 export const dropAt = (items: readonly Item[], item: Item, point: FloorPoint): Item => {
   const base = supportAt(items, item, point)
   if (!base) return { ...item, position: { x: point.x, z: point.z }, mount: 'floor', elevation: 0 }
+  const surface = surfaceAt(item, base, point)!
   const half = halfExtents(item, base)
   const local = toLocal(base, point)
-  const clamp = (value: number, limit: number) => Math.max(-limit, Math.min(limit, value))
-  const kept = { x: clamp(local.x, base.size.width / 2 - half.x), z: clamp(local.z, base.size.depth / 2 - half.z) }
+  const clamp = (value: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, value))
+  const kept = {
+    x: clamp(local.x, surface.x0 + half.x, surface.x1 - half.x),
+    z: clamp(local.z, surface.z0 + half.z, surface.z1 - half.z),
+  }
   // A point already within the surface stays exactly where it is.
   const position = kept.x === local.x && kept.z === local.z ? { x: point.x, z: point.z } : toFloor(base, kept)
   return { ...item, position: { x: tidy(position.x), z: tidy(position.z) }, mount: 'on-item', elevation: topOf(base) }

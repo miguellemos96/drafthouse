@@ -171,3 +171,43 @@ describe('removeWithStack', () => {
     expect(byId(items, 'lamp')).toMatchObject({ mount: 'on-item', elevation: 4 })
   })
 })
+
+describe('stacking on an L-shaped sofa', () => {
+  // The KIVIK sofa, chaise-left, 83 high, at (0, 0): the main seat x −140…140, z −81.5…13.5 and the chaise x −140…−50, z −81.5…81.5.
+  const kivik = item('kivik', {
+    templateId: 'sofa',
+    size: { width: 280, depth: 163, height: 83 },
+    layout: 'chaise-left',
+    measurements: { width: 280, depth: 95, height: 83, seatHeight: 45, seatDepth: 60, armWidth: 24, armHeight: 62, chaiseWidth: 90, chaiseDepth: 163 },
+  })
+  const cushion = item('cushion', { size: { width: 40, depth: 40, height: 15 }, position: { x: 500, z: 500 } })
+
+  it('a cushion dropped on the main seat or the chaise stands on the sofa', () => {
+    expect(dropAt([kivik, cushion], cushion, { x: 60, z: -30 })).toMatchObject({ mount: 'on-item', elevation: 83, position: { x: 60, z: -30 } })
+    expect(dropAt([kivik, cushion], cushion, { x: -95, z: 50 })).toMatchObject({ mount: 'on-item', elevation: 83, position: { x: -95, z: 50 } })
+  })
+
+  it('a cushion dropped in the empty corner of the L stands on the floor', () => {
+    expect(supportAt([kivik, cushion], cushion, { x: 60, z: 50 })).toBeUndefined()
+    expect(dropAt([kivik, cushion], cushion, { x: 60, z: 50 })).toMatchObject({ mount: 'floor', elevation: 0, position: { x: 60, z: 50 } })
+  })
+
+  it('a cushion over the edge of the chaise is kept within the chaise, not pushed into the empty corner', () => {
+    // Its centre on the chaise's inner side: it would stick 20 cm into the empty corner, so it moves 20 cm onto the chaise.
+    expect(dropAt([kivik, cushion], cushion, { x: -50, z: 50 }).position).toEqual({ x: -70, z: 50 })
+  })
+
+  it('what stands over the empty corner does not stand on the sofa', () => {
+    const onCorner = { ...cushion, position: { x: 60, z: 50 }, mount: 'on-item' as const, elevation: 83 }
+    expect(baseOf([kivik, onCorner], onCorner)).toBeUndefined()
+    const onChaise = { ...onCorner, position: { x: -95, z: 50 } }
+    expect(baseOf([kivik, onChaise], onChaise)?.id).toBe('kivik')
+  })
+
+  it('turned 90°, the chaise and the empty corner turn with it', () => {
+    // Item-space (x, z) lands at (z, −x) on the floor.
+    const turned = { ...kivik, rotation: 90 }
+    expect(supportAt([turned, cushion], cushion, { x: 50, z: 95 })?.id).toBe('kivik')
+    expect(supportAt([turned, cushion], cushion, { x: 50, z: -60 })).toBeUndefined()
+  })
+})
