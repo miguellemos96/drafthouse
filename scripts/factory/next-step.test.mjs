@@ -42,6 +42,12 @@ test('stop file and outside hours make the tick idle', () => {
   assert.equal(pick({ now: new Date('2026-11-06T12:00:00') }).reason, 'outside hours')
 })
 
+test('anyHour ignores the night window but not the stop file (guard-bash asks this way)', () => {
+  const noon = new Date('2026-11-06T12:00:00')
+  assert.equal(pick({ now: noon, config: { ...config, anyHour: true }, prs: [pr()] }).step, 'verify')
+  assert.equal(pick({ now: noon, config: { ...config, anyHour: true }, stop: true }).reason, 'stop file')
+})
+
 test('an unverified factory PR with green checks is verified before new work', () => {
   const step = pick({ prs: [pr()], issues: [issue(9, ['ready-for-agent'])] })
   assert.deepEqual(step, { step: 'verify', pr: 'https://example/pr/1', issue: 5 })

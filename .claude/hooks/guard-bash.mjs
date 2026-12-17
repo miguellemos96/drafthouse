@@ -10,9 +10,24 @@
 //
 // This is a coarse text check, not a shell parser. Pair it with branch
 // protection on GitHub, and add tests (node --test) for each rule you rely on.
+import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 const PROTECTED = ['main', 'master']
+
+// A green `verifier` status lets GitHub merge the PR (.github/workflows/merge.yml), so only the verifier
+// may post one: statuses are refused unless next-step says this tick is a verify step, at any hour (day runs
+// use their own config). Fails closed.
+// FACTORY_NEXT_STEP points the tests at a stub; the agent can't set this hook's environment.
+const currentStep = () => {
+  try {
+    const script = process.env.FACTORY_NEXT_STEP ?? join(process.env.CLAUDE_PROJECT_DIR ?? '.', 'scripts', 'factory', 'next-step.mjs')
+    return JSON.parse(execFileSync(process.execPath, [script, '--any-hour'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })).step
+  } catch {
+    return null
+  }
+}
 
 const input = JSON.parse(readFileSync(0, 'utf8'))
 const command = String(input?.tool_input?.command ?? '')
@@ -56,10 +71,13 @@ for (const part of parts) {
     const force = args.some((a) => a === '--force' || a === '-f' || a.startsWith('+'))
     if (force) reasons.push('force push (use --force-with-lease on a factory/* branch only)')
   }
-  if (/\bgh\s+pr\s+merge\b/.test(part)) reasons.push('merging is for the human')
+  if (/\bgh\s+pr\s+merge\b/.test(part)) reasons.push('merging is done by GitHub once CI and the verifier pass')
   if (/\bgh\s+(secret|auth)\b/.test(part)) reasons.push('gh secret/auth')
   if (/\b(tests-change-approved|security-change-approved)\b/.test(part)) reasons.push('approval labels are for the human')
 }
+
+if (parts.some((p) => /\bgh\s+api\b/.test(p) && /\bstatuses\b/.test(p)) && currentStep() !== 'verify')
+  reasons.push('statuses are posted only by the verifier, in a verify step')
 
 if (reasons.length) {
   console.error(`Blocked by guard-bash: ${[...new Set(reasons)].join('; ')}. Park the issue instead of working around this.`)
