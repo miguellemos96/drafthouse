@@ -1,7 +1,8 @@
 // Snap: when the toggle is on, a dragged item snaps to wall faces, to other items' edges and to a
 // 5 cm grid, and rotation steps by 15°. See "Placing and moving items" in docs/spec.md.
 // The setting is remembered per browser, not in the home file.
-import { footprint, type FloorPoint, type Item } from './item.ts'
+import { footprints } from './footprint.ts'
+import type { FloorPoint, Item } from './item.ts'
 import { normaliseAngle } from './move.ts'
 import { WALL_THICKNESS, type Wall } from './plan.ts'
 
@@ -57,7 +58,7 @@ const point = (axis: Axis, value: number, alongValue: number): FloorPoint =>
 const guideAt = (axis: Axis, value: number, span: Range): Guide => ({ a: point(axis, value, span.min), b: point(axis, value, span.max) })
 
 /** The shift along `axis` and what it snaps to, by the first rule that applies. */
-const snapAxis = (axis: Axis, mine: Box, others: { id: string; box: Box }[], walls: Wall[]): { shift: number; target: SnapTarget } | null => {
+const snapAxis = (axis: Axis, boxes: Box[], others: { id: string; box: Box }[], walls: Wall[]): { shift: number; target: SnapTarget } | null => {
   const along = other(axis)
   let best: { shift: number; target: SnapTarget } | null = null
   const consider = (shift: number, target: () => SnapTarget) => {
@@ -66,14 +67,16 @@ const snapAxis = (axis: Axis, mine: Box, others: { id: string; box: Box }[], wal
 
   // 1. Wall faces the item faces, along a wall that reaches the item.
   for (const face of wallFaces(walls, axis)) {
-    if (gap(face.span, mine[along]) > SNAP_DISTANCE) continue
-    const edge = face.facing > 0 ? mine[axis].min : mine[axis].max
-    consider(face.at - edge, () => ({ kind: 'wall', guide: guideAt(axis, face.at, face.span) }))
+    for (const mine of boxes) {
+      if (gap(face.span, mine[along]) > SNAP_DISTANCE) continue
+      const edge = face.facing > 0 ? mine[axis].min : mine[axis].max
+      consider(face.at - edge, () => ({ kind: 'wall', guide: guideAt(axis, face.at, face.span) }))
+    }
   }
   if (best) return best
 
   // 2. Other items' edges: flush (touching) or aligned, for items next to this one.
-  for (const { id, box } of others) {
+  for (const { id, box } of others) for (const mine of boxes) {
     if (gap(box[along], mine[along]) > SNAP_DISTANCE) continue
     for (const theirs of [box[axis].min, box[axis].max]) {
       for (const edge of [mine[axis].min, mine[axis].max]) {
@@ -91,12 +94,13 @@ const snapAxis = (axis: Axis, mine: Box, others: { id: string; box: Box }[], wal
  * Where a dragged item goes while snap is on. `raw` is the position the drag would give without
  * snap. For each of x and z, the first that applies wins: an item edge within 10 cm of a wall face
  * snaps flush to it; else an edge within 10 cm of another item's edge snaps flush or aligned;
- * else the position snaps to the 5 cm grid. The item's rotated footprint is used throughout.
+ * else the position snaps to the 5 cm grid. The edges are those of each rectangle of the items' rotated
+ * footprints, so an item snaps flush into the empty corner of an L-shaped one.
  * Only walls that run along x or z are snapped to.
  */
 export function snapPosition(item: Item, raw: FloorPoint, others: Item[], walls: Wall[]): SnapResult {
-  const mine = boxOf(footprint({ ...item, position: raw }))
-  const neighbours = others.filter((o) => o.id !== item.id).map((o) => ({ id: o.id, box: boxOf(footprint(o)) }))
+  const mine = footprints({ ...item, position: raw }).map(boxOf)
+  const neighbours = others.filter((o) => o.id !== item.id).flatMap((o) => footprints(o).map((rect) => ({ id: o.id, box: boxOf(rect) })))
   const position = { ...raw }
   const targets = {} as Record<Axis, SnapTarget>
   for (const axis of ['x', 'z'] as const) {

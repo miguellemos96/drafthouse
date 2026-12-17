@@ -165,3 +165,35 @@ function memoryStorage(): Storage {
     setItem: (k, v) => void data.set(k, String(v)),
   }
 }
+
+describe('snapping to an L-shaped sofa', () => {
+  // The KIVIK sofa, chaise-left, at (0, 0): the main seat x −140…140, z −81.5…13.5 and the chaise x −140…−50, z −81.5…81.5.
+  const kivik = box({
+    id: 'kivik',
+    templateId: 'sofa',
+    size: { width: 280, depth: 163, height: 83 },
+    layout: 'chaise-left',
+    measurements: { width: 280, depth: 95, height: 83, seatHeight: 45, seatDepth: 60, armWidth: 24, armHeight: 62, chaiseWidth: 90, chaiseDepth: 163 },
+  })
+  const armchair = box({ id: 'armchair', templateId: 'armchair', size: { width: 80, depth: 80, height: 80 } })
+
+  it('an armchair dragged near the chaise’s inner side (x = −50) snaps flush to it', () => {
+    // Its left edge dragged to x = −46, in the empty corner.
+    const result = snapPosition(armchair, { x: -6, z: 60 }, [kivik], [])
+    expect(result.position.x).toBe(-10)
+    expect(result.x.kind === 'item' && result.x.itemId).toBe('kivik')
+    expect(result.x.kind === 'item' && result.x.guide.a.x).toBe(-50)
+  })
+
+  it('and its back snaps flush to the main seat’s front (z = 13.5), not to the box’s', () => {
+    // Its back edge dragged to z = 20.
+    const result = snapPosition(armchair, { x: 60, z: 60 }, [kivik], [])
+    expect(result.position.z).toBe(53.5)
+    expect(result.z.kind === 'item' && result.z.itemId).toBe('kivik')
+  })
+
+  it('the sofa itself snaps its chaise’s front flush to a wall face in front', () => {
+    // The room's back wall face is at z = 300; the chaise's front is 81.5 in front of the centre.
+    expect(snapPosition(kivik, { x: 200, z: 212 }, [], walls()).position.z).toBe(218.5)
+  })
+})

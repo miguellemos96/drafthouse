@@ -2,6 +2,7 @@
 // See "Overlaps are allowed but flagged" under "Items" → "Placing and moving items" in docs/spec.md.
 // A clash is only a warning: it is worked out from the home whenever it is drawn, never saved, and never blocks a move.
 // Plan points (x, y) are floor points (x, z). All lengths are in cm.
+import { footprints } from './footprint.ts'
 import { footprint, type FloorPoint, type Item } from './item.ts'
 import { openingsOf, swingArc, wallPieces, type Door, type WallRef } from './openings.ts'
 import { wallsOf, type Plan, type Wall } from './plan.ts'
@@ -61,9 +62,15 @@ export const overlapDepth = (a: FloorPoint[], b: FloorPoint[]): number => {
 
 const heightOverlap = (item: Item, bottom: number, top: number) => rangeOverlap(item.elevation, item.elevation + item.size.height, bottom, top)
 
-/** True when two items' boxes overlap by more than the tolerance in every direction. */
+/** True when one of the item's footprint rectangles overlaps the convex shape by more than the tolerance. */
+const footprintOverlaps = (item: Item, shape: FloorPoint[]): boolean => footprints(item).some((rect) => overlapDepth(rect, shape) > CLASH_TOLERANCE)
+
+/**
+ * True when two items overlap by more than the tolerance in every direction: in height, and on the floor
+ * between a rectangle of each one's footprint. The empty corner of an L-shaped item is in no rectangle.
+ */
 export const itemsClash = (a: Item, b: Item): boolean =>
-  heightOverlap(a, b.elevation, b.elevation + b.size.height) > CLASH_TOLERANCE && overlapDepth(footprint(a), footprint(b)) > CLASH_TOLERANCE
+  heightOverlap(a, b.elevation, b.elevation + b.size.height) > CLASH_TOLERANCE && footprints(b).some((rect) => footprintOverlaps(a, rect))
 
 const floorPoint = (p: { x: number; y: number }): FloorPoint => ({ x: p.x, z: p.y })
 
@@ -79,9 +86,8 @@ const wallLine = (wall: Wall, from: number, to: number): FloorPoint[] => {
  * tolerance, at a height where the wall is solid (not through a door or window's hole).
  */
 export const itemThroughWall = (plan: Plan, item: Item, wall: Wall): boolean => {
-  const shape = footprint(item)
   return wallPieces(plan, wall).some(
-    (piece) => heightOverlap(item, piece.bottom, piece.top) > CLASH_TOLERANCE && overlapDepth(shape, wallLine(wall, piece.from, piece.to)) > CLASH_TOLERANCE,
+    (piece) => heightOverlap(item, piece.bottom, piece.top) > CLASH_TOLERANCE && footprintOverlaps(item, wallLine(wall, piece.from, piece.to)),
   )
 }
 
@@ -93,7 +99,7 @@ const distanceToLine = (p: FloorPoint, [a, b]: FloorPoint[]) => {
   return Math.hypot(p.x - (a.x + ex * s), p.z - (a.z + ez * s))
 }
 
-/** The wall a wall-mounted item hangs on: the one nearest the middle of its back. */
+/** The wall a wall-mounted item hangs on: the one nearest the middle of its back (of its whole box). */
 const wallItHangsOn = (item: Item, walls: Wall[]): Wall | undefined => {
   const [backLeft, backRight] = footprint(item)
   const back = { x: (backLeft.x + backRight.x) / 2, z: (backLeft.z + backRight.z) / 2 }
@@ -145,7 +151,7 @@ export const findClashes = (plan: Plan, items: Item[]): Clash[] => {
     const swing = swingShape(plan, door)
     if (!swing) continue
     for (const item of items) {
-      if (heightOverlap(item, door.sillHeight, door.sillHeight + door.height) > CLASH_TOLERANCE && overlapDepth(footprint(item), swing) > CLASH_TOLERANCE) {
+      if (heightOverlap(item, door.sillHeight, door.sillHeight + door.height) > CLASH_TOLERANCE && footprintOverlaps(item, swing)) {
         clashes.push({ kind: 'door', item: item.id, door: door.id })
       }
     }

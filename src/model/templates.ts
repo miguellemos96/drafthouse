@@ -3,7 +3,7 @@
 // Each fixed measurement (a leg's thickness, a seat's height) is capped by a share of the
 // size, so tiny or odd sizes still give positive parts that fit.
 
-import type { Mount, Size } from './item.ts'
+import type { FloorRect, Mount, Size } from './item.ts'
 import { sofaMeasured } from './sofas.ts'
 
 export interface Part {
@@ -40,6 +40,8 @@ export interface MeasuredTemplate {
   size: (layout: string, measurements: Measurements) => Size
   /** The parts, for measurements without problems. */
   parts: (layout: string, measurements: Measurements) => Part[]
+  /** The rectangles the shape covers on the floor, in item space, for measurements without problems. */
+  footprint: (layout: string, measurements: Measurements) => FloorRect[]
 }
 
 export interface Template {

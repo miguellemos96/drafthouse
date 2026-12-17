@@ -1,7 +1,8 @@
 // Measuring: the distances shown while an item is dragged, and the tape measure.
 // See "Measuring" under "Items" → "Placing and moving items" in docs/spec.md.
 // Plan points (x, y) are floor points (x, z). All lengths are in cm.
-import { footprint, type FloorPoint, type Item } from './item.ts'
+import { footprints } from './footprint.ts'
+import type { FloorPoint, Item } from './item.ts'
 import type { Point3 } from './placement.ts'
 import type { Wall } from './plan.ts'
 
@@ -18,7 +19,7 @@ export type ItemDistance = FloorMeasure & { itemId: string }
 const EPSILON = 1e-9
 
 const SIDES: { side: Side; corners: [number, number]; local: FloorPoint }[] = [
-  // Corner indices into footprint(): back-left, back-right, front-right, front-left.
+  // Corner indices into each footprint rectangle: back-left, back-right, front-right, front-left.
   { side: 'front', corners: [2, 3], local: { x: 0, z: 1 } },
   { side: 'back', corners: [0, 1], local: { x: 0, z: -1 } },
   { side: 'left', corners: [3, 0], local: { x: -1, z: 0 } },
@@ -77,18 +78,22 @@ const floorEnds = (wall: Wall): [FloorPoint, FloorPoint] => [
 
 /**
  * From each side of the item's footprint to the nearest wall straight ahead of that side, in the
- * item's own frame. A side with no wall ahead is left out.
+ * item's own frame. A side with no wall ahead is left out. For an L-shaped item each rectangle's side
+ * counts, so a wall ahead of the chaise is measured from the chaise and one ahead of the main seat only
+ * from the main seat.
  */
 export const wallDistances = (item: Item, walls: Wall[]): WallDistance[] => {
-  const corners = footprint(item)
+  const rects = footprints(item)
   const result: WallDistance[] = []
   for (const { side, corners: [i, j], local } of SIDES) {
     const d = toWorldDirection(item, local)
     let best: FloorMeasure | null = null
-    for (const wall of walls) {
-      const [a, b] = floorEnds(wall)
-      const hit = sweep(corners[i], corners[j], d, a, b)
-      if (hit && (!best || hit.distance < best.distance)) best = hit
+    for (const corners of rects) {
+      for (const wall of walls) {
+        const [a, b] = floorEnds(wall)
+        const hit = sweep(corners[i], corners[j], d, a, b)
+        if (hit && (!best || hit.distance < best.distance)) best = hit
+      }
     }
     if (best) result.push({ side, ...best })
   }
@@ -150,14 +155,18 @@ const footprintGap = (a: FloorPoint[], b: FloorPoint[]): FloorMeasure => {
   return best!
 }
 
-/** The nearest other item to `item`, measured between their footprints, or null when there is none. */
+/** The nearest other item to `item`, measured between the rectangles of their footprints, or null when there is none. */
 export const nearestItem = (item: Item, items: Item[]): ItemDistance | null => {
-  const own = footprint(item)
+  const own = footprints(item)
   let best: ItemDistance | null = null
   for (const other of items) {
     if (other.id === item.id) continue
-    const gap = footprintGap(own, footprint(other))
-    if (!best || gap.distance < best.distance) best = { itemId: other.id, ...gap }
+    for (const theirs of footprints(other)) {
+      for (const mine of own) {
+        const gap = footprintGap(mine, theirs)
+        if (!best || gap.distance < best.distance) best = { itemId: other.id, ...gap }
+      }
+    }
   }
   return best
 }
