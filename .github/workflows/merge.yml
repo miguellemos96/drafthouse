@@ -4,6 +4,7 @@ name: merge
 #   - factory/* PRs: once the head commit has a green `check` (ci.yml) and a green `verifier` status, whichever
 #     arrives last. A new push needs both again, because both are tied to the commit.
 #   - research/* PRs: once `check` is green, when every file they change is under research/. They need no verifier.
+# Only PRs the owner's account opened from a branch of this repo, never from a fork.
 # Held for the owner, whatever the checks say, with one comment that mentions them:
 #   - a PR that changes .claude/, .github/, scripts/factory/, package.json or package-lock.json
 #   - a PR that changes or deletes an existing test, unless it has the `tests-change-approved` label
@@ -36,7 +37,9 @@ jobs:
           verifier=$(gh api "repos/$REPO/commits/$SHA/status" --jq '[.statuses[] | select(.context == "verifier")][0].state // ""')
           echo "check=$check verifier=$verifier"
           if [ "$check" != success ]; then exit 0; fi
-          read -r pr ref < <(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.state == "open" and ((.head.ref | startswith("factory/")) or (.head.ref | startswith("research/"))))][0] | "\(.number // "") \(.head.ref // "")"')
+          # Only the owner's own PRs from branches in this repo: never a fork, never another author.
+          read -r pr ref < <(gh api "repos/$REPO/commits/$SHA/pulls" --jq \
+            '[.[] | select(.state == "open" and .head.repo.full_name == env.REPO and .user.login == env.OWNER and ((.head.ref | startswith("factory/")) or (.head.ref | startswith("research/"))))][0] | "\(.number // "") \(.head.ref // "")"')
           if [ -z "$pr" ]; then echo "no open factory or research PR at $SHA"; exit 0; fi
 
           files=$(gh api "repos/$REPO/pulls/$pr/files" --paginate --jq '.[] | "\(.status)\t\(.filename)"')

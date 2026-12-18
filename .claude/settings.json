@@ -74,7 +74,9 @@
       "Read(./.env)",
       "Read(./.env.*)",
       "Bash(gh issue edit *reviewed*)",
-      "Bash(gh pr edit *reviewed*)"
+      "Bash(gh pr edit *reviewed*)",
+      "Bash(gh issue edit *security-change-approved*)",
+      "Bash(gh pr edit *security-change-approved*)"
     ]
   },
   "hooks": {
