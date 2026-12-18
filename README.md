@@ -19,23 +19,45 @@ DraftHouse runs on Render Free as one web service, described in [render.yaml](re
 
 ## The factory
 
-Issues labeled `ready-for-agent` are worked by scheduled Claude Code sessions into PRs. A separate session verifies each PR and posts a `verifier` status. When a factory PR's latest commit has both a green `check` and a green `verifier`, [merge.yml](.github/workflows/merge.yml) squash-merges it, so the next tick can start on whatever that PR unblocked. A PASS is a merge: to hold a factory PR back, mark it as a draft before the verifier runs; the factory skips drafts.
+Four lanes of scheduled Claude Code sessions run every day from 14:00 to 21:00. Each lane has its own clone of this repo and starts every hour:
+
+| Lane | Clone | Does |
+|---|---|---|
+| Builder b1 | `drafthouse-runner` | works odd-numbered `ready-for-agent` issues into PRs, verifies, fixes and resolves conflicts on them |
+| Builder b2 | `drafthouse-runner-2` | the same, for even-numbered issues |
+| Catalog researcher | `drafthouse-catalog` | finds which furniture types, styles and sizes are common, writes `research/catalog/`, files `catalog` issues (at most 5 open) |
+| Drawing researcher | `drafthouse-drawing` | finds better ways to draw furniture, writes `research/drawing/`, files `drawing` issues (at most 3 open) |
+
+Builders work bugs first, then your issues, then `catalog` and `drawing` ones, oldest first. A separate verify step judges each PR and posts a `verifier` status. [merge.yml](.github/workflows/merge.yml) merges:
+- a factory PR once its latest commit has a green `check` and a green `verifier`;
+- a research PR once `check` is green and it only touches `research/`.
+
+It **holds for you**, with a comment that mentions you, any PR that:
+- changes `.claude/`, `.github/`, `scripts/factory/`, `package.json` or `package-lock.json`;
+- changes an existing test without `tests-change-approved`.
+
+To hold any other factory PR back, mark it as a draft before the verifier runs.
+
+**Decisions are logged, not asked.** Builders decide what the issue and spec leave open and log each call in the PR's `## Decisions` section. New work they find gets filed as a `found-by-factory` issue with Found while / What / Decided / Why / Other options. To go through them all, ask Claude, from a session in the parent folder, to review the factory's decisions (`review-decisions` skill, using `scripts/factory/decisions.mjs`).
+
+**Parks are for real blockers only:** something only you can give, a clash with the spec, an existing test, or the factory's machinery. A park comment @-mentions you, and the session sends a Claude notification when it can.
 
 | Piece | Where |
 |---|---|
+| One hourly lane run | `.claude/skills/factory-lane/` |
+| One builder step: pick it, do it, log it | `.claude/skills/factory-tick/` |
 | Work one issue → PR, or park | `.claude/skills/worker/` |
 | Judge one PR → PASS / FAIL / INCONCLUSIVE | `.claude/skills/verifier/` |
-| One scheduled run: pick a step, do it, log it | `.claude/skills/factory-tick/` |
-| Decide the next step from GitHub state | `scripts/factory/next-step.mjs` |
+| One research round | `.claude/skills/factory-research/` |
+| Review the factory's decisions with you | `.claude/skills/review-decisions/`, `scripts/factory/decisions.mjs` |
+| Next step, lanes and lane locks | `scripts/factory/next-step.mjs` |
 | Allow/deny list and guard hook | `.claude/settings.json`, `.claude/hooks/` |
-| Merge a PR once CI and the verifier pass | `.github/workflows/merge.yml` |
+| Merge, or hold for you | `.github/workflows/merge.yml` |
 | Labels | [docs/labels.md](docs/labels.md) |
 
-Issues that say "Blocked by #N" get `ready-for-agent` only after #N is merged; the factory works the oldest ready issue first and doesn't know about blockers.
+**Who can post the `verifier` status:** one settings file serves every role, so guard-bash refuses `gh api …statuses…` unless `next-step.mjs --any-hour` says this is a verify step. That stops a worker from approving its own PR by mistake or because an issue comment told it to. It isn't a wall: the worker can still edit files in its own checkout, the hook included, before posting. Full separation would need the verifier to post under a different GitHub account.
 
-**Who can post the `verifier` status:** one settings file serves every role, so guard-bash refuses `gh api …statuses…` unless `next-step.mjs --any-hour` says this tick is a verify step. That stops a worker from approving its own PR by mistake or because an issue comment told it to. It isn't a wall: the worker can still edit files in its own checkout, the hook included, before posting. Full separation would need the verifier to post under a different GitHub account.
-
-**Stop it:** create `%USERPROFILE%\.factory\STOP`, or pause the routine.
+**Stop it:** create `%USERPROFILE%\.factory\STOP`, or pause the lane tasks.
 
 ## License
 

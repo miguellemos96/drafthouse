@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { blockersOf, CONFLICTS_PARKED, inWindow, MERGED_MAIN, needsConflictFix, orderQueue, pickStep, verdictOf, withOpenBlockers } from './next-step.mjs'
+import { blockersOf, CONFLICTS_PARKED, inLane, inWindow, lockHolds, MERGED_MAIN, needsConflictFix, orderQueue, pickStep, verdictOf, withOpenBlockers } from './next-step.mjs'
 
 const config = { start: '21:00', cutoff: '03:00', maxFixRounds: 2, maxInconclusive: 2, maxConflictRounds: 5, branchPrefix: 'factory/' }
 const night = new Date('2026-11-06T23:00:00')
@@ -132,4 +132,35 @@ test('needsConflictFix: only CONFLICTING, not after a park, and at most maxConfl
   assert.equal(needsConflictFix(pr({ mergeable: 'CONFLICTING', comments: [merged, parked] }), 5), false)
   // The human deleted the park comment, or a later round resolved it: the factory may try again.
   assert.equal(needsConflictFix(pr({ mergeable: 'CONFLICTING', comments: [parked, merged] }), 5), true)
+})
+
+test('lanes: b1 takes odd issues, b2 even, an unlisted folder everything', () => {
+  const issues = [1, 2, 3, 4].map((n) => issue(n, ['ready-for-agent'], `2026-01-0${n}`))
+  const queue = (lane) => orderQueue(issues, { me: 'me', openPrIssues: new Set(), lane }).map((i) => i.number)
+  assert.deepEqual(queue('b1'), [1, 3])
+  assert.deepEqual(queue('b2'), [2, 4])
+  assert.deepEqual(queue(undefined), [1, 2, 3, 4])
+  assert.equal(inLane('b2', 7), false)
+})
+
+test('lanes: a PR is handled by the lane of the issue it closes', () => {
+  const prs = [pr({ closingIssuesReferences: [{ number: 6 }] })]
+  assert.equal(pick({ prs, config: { ...config, lane: 'b1' } }).step, 'idle')
+  assert.equal(pick({ prs, config: { ...config, lane: 'b2' } }).step, 'verify')
+})
+
+test('queue: the owner\'s issues come before catalog and drawing ones, bugs still first', () => {
+  const issues = [
+    issue(1, ['ready-for-agent', 'catalog'], '2025-01-01'),
+    issue(2, ['ready-for-agent', 'feature'], '2026-06-01'),
+    issue(3, ['ready-for-agent', 'drawing'], '2025-02-01'),
+    issue(4, ['ready-for-agent', 'bug', 'catalog'], '2026-09-01'),
+  ]
+  assert.deepEqual(orderQueue(issues, { me: 'me', openPrIssues: new Set() }).map((i) => i.number), [4, 2, 1, 3])
+})
+
+test('a lane lock holds for two hours, then a new run takes it over', () => {
+  const t = Date.parse('2026-12-18T14:00:00')
+  assert.equal(lockHolds(t, t + 119 * 60_000), true)
+  assert.equal(lockHolds(t, t + 121 * 60_000), false)
 })

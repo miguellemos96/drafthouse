@@ -1,8 +1,12 @@
 name: merge
 
-# Merges a factory PR once its head commit has both a green `check` (ci.yml) and a green `verifier`
-# status, whichever arrives last. The factory itself can't merge (guard-bash refuses `gh pr merge`);
-# GitHub does it here. A new push needs both again, because both are tied to the commit.
+# Merges the factory's PRs, because the factory itself can't (guard-bash refuses `gh pr merge`).
+#   - factory/* PRs: once the head commit has a green `check` (ci.yml) and a green `verifier` status, whichever
+#     arrives last. A new push needs both again, because both are tied to the commit.
+#   - research/* PRs: once `check` is green, when every file they change is under research/. They need no verifier.
+# Held for the owner, whatever the checks say, with one comment that mentions them:
+#   - a PR that changes .claude/, .github/, scripts/factory/, package.json or package-lock.json
+#   - a PR that changes or deletes an existing test, unless it has the `tests-change-approved` label
 on:
   status:
   workflow_run:
@@ -24,15 +28,43 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
       SHA: ${{ github.event.sha || github.event.workflow_run.head_sha }}
+      OWNER: miguellemos96
     steps:
-      - name: Merge when CI and the verifier both passed this commit
+      - name: Merge when the PR's checks passed this commit, unless it's held
         run: |
-          verifier=$(gh api "repos/$REPO/commits/$SHA/status" --jq '[.statuses[] | select(.context == "verifier")][0].state // ""')
           check=$(gh api "repos/$REPO/commits/$SHA/check-runs" --jq '[.check_runs[] | select(.name == "check")][0].conclusion // ""')
-          echo "verifier=$verifier check=$check"
-          if [ "$verifier" != success ] || [ "$check" != success ]; then exit 0; fi
-          pr=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.state == "open" and (.head.ref | startswith("factory/")))][0].number // ""')
-          if [ -z "$pr" ]; then echo "no open factory PR at $SHA"; exit 0; fi
+          verifier=$(gh api "repos/$REPO/commits/$SHA/status" --jq '[.statuses[] | select(.context == "verifier")][0].state // ""')
+          echo "check=$check verifier=$verifier"
+          if [ "$check" != success ]; then exit 0; fi
+          read -r pr ref < <(gh api "repos/$REPO/commits/$SHA/pulls" --jq '[.[] | select(.state == "open" and ((.head.ref | startswith("factory/")) or (.head.ref | startswith("research/"))))][0] | "\(.number // "") \(.head.ref // "")"')
+          if [ -z "$pr" ]; then echo "no open factory or research PR at $SHA"; exit 0; fi
+
+          files=$(gh api "repos/$REPO/pulls/$pr/files" --paginate --jq '.[] | "\(.status)\t\(.filename)"')
+          labels=$(gh pr view "$pr" --repo "$REPO" --json labels --jq '.labels[].name')
+
+          hold=""
+          machinery=$(echo "$files" | cut -f2 | grep -E '^(\.claude/|\.github/|scripts/factory/|package\.json$|package-lock\.json$)' || true)
+          if [ -n "$machinery" ]; then hold="it changes files only the owner merges: $(echo $machinery)"; fi
+          tests=$(echo "$files" | grep -E '^(modified|removed|renamed|changed)'$'\t' | cut -f2 | grep -E '(\.test\.(ts|mjs)$|\.spec\.ts$)' || true)
+          if [ -n "$tests" ] && ! echo "$labels" | grep -qx tests-change-approved; then hold="${hold:+$hold; }it changes existing tests without tests-change-approved: $(echo $tests)"; fi
+          case "$ref" in
+            research/*)
+              outside=$(echo "$files" | cut -f2 | grep -v '^research/' || true)
+              if [ -n "$outside" ]; then hold="${hold:+$hold; }a research PR changes files outside research/: $(echo $outside)"; fi ;;
+            *)
+              if [ "$verifier" != success ]; then exit 0; fi ;;
+          esac
+
+          if [ -n "$hold" ]; then
+            echo "held: $hold"
+            if ! gh pr view "$pr" --repo "$REPO" --json comments --jq '.comments[].body' | grep -q '^## Held for the owner'; then
+              gh pr comment "$pr" --repo "$REPO" --body "## Held for the owner
+
+          @$OWNER, this PR passed its checks but waits for you to merge it: $hold."
+            fi
+            exit 0
+          fi
+
           issues=$(gh pr view "$pr" --repo "$REPO" --json closingIssuesReferences --jq '.closingIssuesReferences[].number')
           gh pr merge "$pr" --repo "$REPO" --squash --delete-branch --match-head-commit "$SHA"
           # A merge made with the workflow's own token doesn't apply "Closes #N", so close them here.

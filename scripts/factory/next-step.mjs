@@ -1,11 +1,17 @@
 #!/usr/bin/env node
-// Decides the factory's next step from GitHub state. No AI, no writes.
+// Decides the factory's next step from GitHub state. No AI, no writes to GitHub.
 // Prints one JSON line: {"step":"idle|conflicts|verify|fix|work", ...}.
+//
+// Two builder lanes run side by side, each in its own clone. `lanes` in ~/.factory/config.json maps a clone's
+// folder name to its lane: "b1" takes odd issue numbers, "b2" even ones, so they never pick the same work.
+// A folder that isn't listed takes everything.
 //
 // Usage:
 //   node scripts/factory/next-step.mjs            next step as JSON
 //   node scripts/factory/next-step.mjs --dry-run  human-readable queue view
-//   node scripts/factory/next-step.mjs --any-hour next step as if inside the night window (guard-bash uses this)
+//   node scripts/factory/next-step.mjs --any-hour next step as if inside the working hours (guard-bash uses this)
+//   node scripts/factory/next-step.mjs --lane-start  "ok" and takes this clone's lane lock, or "busy" if another run holds it
+//   node scripts/factory/next-step.mjs --lane-end    releases the lane lock
 //   node scripts/factory/next-step.mjs --lock-changed   "yes" if package-lock.json changed since the last successful npm ci
 //   node scripts/factory/next-step.mjs --lock-installed npm ci succeeded: remember this package-lock.json
 //
@@ -13,13 +19,13 @@
 //   node --test scripts/factory/next-step.test.mjs
 import { execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HOME = join(homedir(), '.factory')
-const DEFAULTS = { start: '21:00', cutoff: '03:00', maxFixRounds: 2, maxInconclusive: 2, maxConflictRounds: 5, branchPrefix: 'factory/' }
+const DEFAULTS = { start: '14:00', cutoff: '21:00', maxFixRounds: 2, maxInconclusive: 2, maxConflictRounds: 5, branchPrefix: 'factory/' }
 
 const HOLD_LABELS = new Set(['needs-info', 'human', 'needs-triage'])
 
@@ -31,7 +37,7 @@ const minutes = (hhmm) => {
   return h * 60 + m
 }
 
-/** True when `now` falls in the night window; handles windows across midnight. */
+/** True when `now` falls in the working hours; handles windows across midnight. */
 export const inWindow = (now, start, cutoff) => {
   const t = now.getHours() * 60 + now.getMinutes()
   const s = minutes(start)
@@ -69,11 +75,18 @@ export const needsConflictFix = (pr, maxRounds) => {
   return outcomes.length < maxRounds
 }
 
-/** Queue order: workable issues only, bugs first, then oldest first. */
-export const orderQueue = (issues, { me, openPrIssues }) =>
+// Research-filed issues wait behind everything the owner specified.
+const LATER_LABELS = ['catalog', 'drawing']
+
+/** True when this lane takes the issue: b1 odd numbers, b2 even, any other lane everything. */
+export const inLane = (lane, number) => (lane === 'b1' ? number % 2 === 1 : lane === 'b2' ? number % 2 === 0 : true)
+
+/** Queue order: workable issues only, bugs first, then the owner's issues before research ones, then oldest first. */
+export const orderQueue = (issues, { me, openPrIssues, lane }) =>
   issues
     .filter((i) => {
       const labels = new Set(i.labels.map((l) => l.name))
+      if (!inLane(lane, i.number)) return false
       if (!labels.has('ready-for-agent')) return false
       if ([...HOLD_LABELS].some((l) => labels.has(l))) return false
       if (i.assignees.some((a) => a.login !== me)) return false
@@ -83,7 +96,8 @@ export const orderQueue = (issues, { me, openPrIssues }) =>
     })
     .sort((a, b) => {
       const bug = (i) => (i.labels.some((l) => l.name === 'bug') ? 0 : 1)
-      return bug(a) - bug(b) || a.createdAt.localeCompare(b.createdAt)
+      const later = (i) => (i.labels.some((l) => LATER_LABELS.includes(l.name)) ? 1 : 0)
+      return bug(a) - bug(b) || later(a) - later(b) || a.createdAt.localeCompare(b.createdAt)
     })
 
 // No checks yet means GitHub has not registered them: not green.
@@ -97,8 +111,9 @@ export const pickStep = ({ now, config, stop, prs, issues, me }) => {
   if (stop) return { step: 'idle', reason: 'stop file' }
   if (!config.anyHour && !inWindow(now, config.start, config.cutoff)) return { step: 'idle', reason: 'outside hours' }
 
-  const factoryPrs = prs.filter((p) => p.headRefName.startsWith(config.branchPrefix) && !p.isDraft)
   const issueOf = (pr) => pr.closingIssuesReferences?.[0]?.number
+  // A PR belongs to the lane of the issue it closes; a PR that closes none belongs to b1.
+  const factoryPrs = prs.filter((p) => p.headRefName.startsWith(config.branchPrefix) && !p.isDraft && inLane(config.lane, issueOf(p) ?? 1))
 
   // A PR that conflicts with main can't be merged, and its checks don't run: merge main into it first, oldest PR first.
   const oldestFirst = [...factoryPrs].sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
@@ -119,7 +134,7 @@ export const pickStep = ({ now, config, stop, prs, issues, me }) => {
       return { step: 'fix', pr: pr.url, issue: issueOf(pr) }
   }
   const openPrIssues = new Set(prs.flatMap((p) => (p.closingIssuesReferences ?? []).map((r) => r.number)))
-  const [next] = orderQueue(issues, { me, openPrIssues })
+  const [next] = orderQueue(issues, { me, openPrIssues, lane: config.lane })
   return next ? { step: 'work', issue: next.number } : { step: 'idle', reason: 'queue empty' }
 }
 
@@ -146,11 +161,30 @@ const lockInstalled = () => {
   writeFileSync(LOCK_MARKER, lockHash())
 }
 
+// One run per lane at a time: a lane's runs start every hour and may overrun. A lock older than
+// LANE_LOCK_MINUTES is from a run that died, and is taken over.
+const LANE_LOCK_MINUTES = 120
+const laneLock = () => join(HOME, 'lanes', `${basename(process.cwd())}.lock`)
+
+/** True when a lock file written at `written` still holds at `now`. */
+export const lockHolds = (written, now, minutes = LANE_LOCK_MINUTES) => now - written < minutes * 60_000
+
+const laneStart = () => {
+  const path = laneLock()
+  if (existsSync(path) && lockHolds(statSync(path).mtimeMs, Date.now())) return 'busy'
+  mkdirSync(join(HOME, 'lanes'), { recursive: true })
+  writeFileSync(path, new Date().toISOString())
+  return 'ok'
+}
+
 const main = () => {
   if (process.argv.includes('--lock-changed')) return console.log(lockChanged() ? 'yes' : 'no')
   if (process.argv.includes('--lock-installed')) return lockInstalled()
+  if (process.argv.includes('--lane-start')) return console.log(laneStart())
+  if (process.argv.includes('--lane-end')) return rmSync(laneLock(), { force: true })
 
   const config = loadConfig()
+  config.lane = config.lanes?.[basename(process.cwd())]
   // guard-bash asks whether this is a verify step, also during day runs that use their own all-day config.
   if (process.argv.includes('--any-hour')) config.anyHour = true
   const me = execFileSync('gh', ['api', 'user', '--jq', '.login'], { encoding: 'utf8' }).trim()
@@ -169,7 +203,8 @@ const main = () => {
   if (process.argv.includes('--dry-run')) {
     const openPrIssues = new Set(prs.flatMap((p) => (p.closingIssuesReferences ?? []).map((r) => r.number)))
     console.log('Next step:', step)
-    console.log('Queue:', orderQueue(issues, { me, openPrIssues }).map((i) => `#${i.number} ${i.title}`))
+    console.log('Lane:', config.lane ?? 'all')
+    console.log('Queue:', orderQueue(issues, { me, openPrIssues, lane: config.lane }).map((i) => `#${i.number} ${i.title}`))
     console.log('Waiting on blockers:', issues.filter((i) => i.openBlockers > 0).map((i) => `#${i.number} blocked by ${blockersOf(i.body).filter((n) => openNumbers.has(n)).map((n) => '#' + n).join(', ')}`))
     return
   }

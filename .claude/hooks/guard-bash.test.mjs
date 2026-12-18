@@ -71,3 +71,11 @@ test('only a verify step may post a status, because a green verifier status merg
   blocked(`npm test && ${post}`, {}, stub('console.log(JSON.stringify({ step: "idle" }))'))
   allowed('gh api user --jq .login', {}, stub('process.exit(1)'))
 })
+
+test('the reviewed label is the owner\'s: the factory can neither add nor remove it', () => {
+  blocked('gh issue edit 12 --add-label reviewed')
+  blocked('gh pr edit 12 --add-label "found-by-factory,reviewed"')
+  blocked('gh issue edit 12 --remove-label=reviewed')
+  allowed('gh issue edit 12 --add-label needs-info')
+  allowed('gh issue create --label found-by-factory --title "x" --body-file .factory-tmp/b.md')
+})

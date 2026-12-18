@@ -13,9 +13,14 @@
       "Skill",
       "Agent",
       "TodoWrite",
+      "WebSearch",
+      "WebFetch",
       "Bash(git *)",
       "Bash(gh issue view *)",
       "Bash(gh issue list *)",
+      "Bash(gh issue create *)",
+      "Bash(gh label list *)",
+      "Bash(gh search *)",
       "Bash(gh issue comment *)",
       "Bash(gh issue edit *)",
       "Bash(gh pr view *)",
@@ -67,7 +72,9 @@
       "Bash(gh pr edit *tests-change-approved*)",
       "Bash(rm -rf *)",
       "Read(./.env)",
-      "Read(./.env.*)"
+      "Read(./.env.*)",
+      "Bash(gh issue edit *reviewed*)",
+      "Bash(gh pr edit *reviewed*)"
     ]
   },
   "hooks": {
