@@ -1,8 +1,10 @@
-# DraftHouse v1 spec
+# DraftHouse spec
 
-DraftHouse is a website for planning a home remodel in 3D. You draw your rooms and add doors, windows and furniture. You paste a link to a product you're considering, and DraftHouse turns it into a 3D item at the product's real size, which you can move around your home. You keep several versions of the home ("as it is", "plan A") and compare them.
+DraftHouse is a website for planning a home remodel in 3D. You draw your rooms and add doors, windows and furniture, and move things around at their real size. You attach the products you're considering (a link, a name, a price) to anything in the plan, and the app adds up what it all costs. You keep several homes, each with several versions ("as it is", "plan A"), and compare them.
 
-It is a personal, non-commercial project. There are no accounts and no AI. Everything is saved in your own browser.
+v1 is shipped; the `v2` section is what's being built now.
+
+It is a personal, non-commercial project. There are no accounts and no AI. The app ships no third-party 3D models or assets. Everything is saved in your own browser.
 
 ## Glossary
 
@@ -20,8 +22,156 @@ It is a personal, non-commercial project. There are no accounts and no AI. Every
 | **Footprint** | The shape an item covers on the floor: one rectangle, or several for an L-shaped item. Clash warnings, snapping and distances use it. |
 | **Product** | What the link reader extracts from a page: name, size, measurements, layout guess, price, currency, main colour, photo URL and measurement drawing URL. Each field is optional. |
 | **Version** | A named copy of the items and finishes in a home, for example "As it is" or "Plan A". The rooms and openings are shared by all versions in v1. |
+| **Style** | One look of a template, such as a modern or a scandi sofa. Every style draws at any size. |
+| **Drawing toolkit** | The shared shape building blocks (rounded boxes, cushions, legs, frames) that templates use to draw. |
+| **Catalog** | The cards in the bottom drawer: every template in every style at typical sizes, plus My models. |
+| **My model** | A `.glb` file the user imported, with a kind and a real size. It lives in the browser and in exported files. |
+| **Gallery** | The page that shows every template in every style from fixed angles, for the owner's review. |
+| **Dock** | The right-hand panel with the Properties, Shopping, Versions and Room tabs. |
+| **Design tokens** | The CSS custom properties that hold every colour, size, radius and shadow. A theme is one set of their values. |
 
-## What v1 does
+## v2
+
+v2 is what the factory builds now. It's for someone redoing their own home: it should feel as easy as building a room in The Sims, and look like professional design software. Designer features (client-ready views, exports, precise numbers everywhere) come later, in the same app, so v2 keeps room for them without building them.
+
+The core job: recreate your living room quickly, then try different furniture in it, at real sizes, to see what fits and how it looks.
+
+Where v2 and the v1 sections below disagree, v2 wins.
+
+### UI rules
+
+These apply to every screen, in every language.
+
+- **Short, conventional labels**, like desktop design software: "Dimensions", "Position", "Replace with", "Similar", "Duplicate", "No selection", "Too big", "Total". No sentences that explain what a control does, no chatty hints, no friendly toasts. A toast says only what happened, in three words or fewer ("Doesn't fit", "Duplicated"). Confirmation dialogs stay, but terse.
+- **Themes:** dark by default, with a light theme. A toggle inside the app switches them (View menu and Settings). The app doesn't follow the computer's setting. All colours, spacing, radii and shadows come from design tokens (CSS custom properties), so a theme is one set of token values.
+- **Scrollbars** are app-styled, never the browser's default: thin, rounded, a dark thumb on a transparent track, brighter on hover. A one-row strip scrolls sideways with the mouse wheel and never shows a vertical bar.
+- **The 3D view stays clear.** Panels open when needed and close when you click empty space or press Esc. The grid is off by default, with a toggle (G).
+- **Accessibility:**
+  - Everything outside the 3D view works with the keyboard: menus, panels, catalog and forms.
+  - Focus is always visible.
+  - Text meets WCAG AA contrast in both themes.
+  - Every icon button has a label (tooltip and accessible name).
+  - "Reduce motion" turns off camera and panel animations.
+  - In the 3D view, Tab and Shift+Tab move the selection between items, the arrow keys nudge the selected item (1 cm with Shift, 10 cm without), and R rotates it by 15°.
+  - The end-to-end tests run an automatic accessibility check (axe) on the main screens, and a new violation fails CI.
+
+### Layout
+
+The prototype lives in `.factory-tmp/proto/` on the owner's machine only. This section is the source of truth.
+
+- **Top bar**, from left to right:
+  - The app name, then the classic menus: File, Edit, View, Insert, Help. They hold saving, undo and redo, view toggles, inserting things, and shortcuts.
+  - **The home switcher**, the main control in the bar: a house icon, the home's name in bold, and a chevron, in a framed button. Its list shows each home with its number of versions and rooms, plus New home, Import… and Export….
+  - **The version switcher**, after a "/" and smaller and quieter, so it reads as inside the home. Its list is titled "Versions of <home>". It shows each version with its total, plus Duplicate, Rename and Compare.
+  - Undo and redo, the 2D/3D switch, the grid and see-through-walls toggles, the home's total cost and Settings.
+- **The left rail** is a column of icon buttons: Room, Build, Furnish, Shopping list and Versions, with Shortcuts at the bottom.
+  - Build opens a small flyout with rooms, walls, doors and windows.
+  - Furnish opens the catalog drawer.
+  - The other buttons open the matching tab of the dock.
+- **The catalog drawer** sits along the bottom. It has three heights:
+  - **A strip:** one row of cards that scrolls sideways.
+  - **Open:** a grid of cards.
+  - **Hidden:** just its header.
+
+  Category chips filter it: All, Sofas, Chairs, Tables, Lighting, Decor, Storage, then more as the catalog grows, and My models. Each card shows a picture, the name, the size and the price. Drag a card into the view to place it.
+- **The dock** sits on the right, with tabs: Properties, Shopping, Versions and Room.
+  - Selecting something opens it on Properties.
+  - Clicking empty space or pressing Esc closes it.
+  - Properties shows Dimensions and Position, the Product (link, name, price, quantity), Replace with (candidates of the same kind, sorted by how close their size is, each marked Fits or Too big), and Duplicate and Delete.
+- **A status bar** sits at the bottom of the window, showing snap, grid, the cursor position, the selection, and the item count and total.
+
+### Editing from any view
+
+Everything that can be selected or edited in the top view can be selected and edited in the 3D view too: rooms, walls, doors, windows and items. This includes dragging items and openings, and the live distance lines while dragging.
+
+### Rooms
+
+- **Drag to draw.** Pick Room and drag a rectangle on the floor.
+- **Pull walls.** Grab any wall and pull it in or out.
+- **Wall lengths** always show in the top view. Click a length to type an exact value.
+- **L-shaped rooms:** drag a second rectangle against the first, and the two join into one room.
+- **Corner by corner** stays in Build for odd shapes. Click a corner, type a length, press Enter, and turn for the next wall (for example: click, 412, Enter, 380, Enter).
+- **Doors and windows:** drag one from Build onto a wall and slide it along. Click its distance to the corner to type it.
+
+### Furniture
+
+- **Drawn by the app.** Every piece of furniture is drawn by the app's own code. No third-party 3D models, textures or other assets, not even free ones, are ever added to the repo.
+- **Drawing toolkit:** shared building blocks that every template uses, such as rounded boxes, cushions, legs, frames and panels. Better-looking furniture is made by improving the toolkit, not by hand-tuning each template.
+- **The soft architectural look:**
+  - Soft shadows.
+  - Gentle shading in corners and where furniture meets the floor (ambient occlusion).
+  - Warm light from the windows.
+  - Matte materials with code-made textures: wood grain, fabric weave and tiles.
+
+  It stays smooth on a mid-range laptop and a tablet.
+- **Styles:**
+  - Each kind of furniture comes in several styles, for example a modern, classic, scandi or chaise sofa.
+  - Every style can be drawn at any size, without stretching: arms, legs and cushions keep their real sizes.
+  - Living room, dining and bedroom furniture comes first: sofas, armchairs, chairs, tables, beds, wardrobes, storage, rugs and lamps.
+  - The catalog grows from the catalog research (see `research/catalog/`).
+- **The gallery:** a page in the app (Help, then Gallery) that shows every template in every style from a few fixed angles, in both themes. The owner reviews it before every release. New styles land in the catalog straight away, without waiting for review.
+- **Your own models:**
+  - Insert, Import model… (or drop a file on the catalog) takes a `.glb` file.
+  - You pick its kind (sofa, chair, table and so on). The app measures it and shows its size. You confirm or type the real size, and turn it until its front faces forward.
+  - It appears in the catalog under My models and behaves like any item: place, drag, clashes, Replace with, and a product.
+  - Its size is fixed: changing its width stretches it.
+  - Models are opened only in the browser and never sent to the server. They're kept in the browser's storage (IndexedDB) and included in exported files.
+  - The limits are 20 MB per file and a cap on detail (triangles), with a short error when a file is over either one.
+
+### Products and costs
+
+A product link is no longer how an item gets built. It's a connection: "this thing in my plan is this product, on this page, at this price". The app becomes the list of everything you'd buy, with its costs.
+
+- **Anything you can select can carry a product:** furniture, a wall (paint or wallpaper), a floor, a door, a window or a lamp. A product is a link, a name, a price and a quantity (default 1).
+- **Pasting a link** fills in the name and price when the link reader finds them. You can always edit both. The reader no longer sets the item's size, layout or measurements.
+- **Totals:**
+  - per room and per home, for each version;
+  - the top bar shows the current version's total;
+  - the version switcher shows every version's total.
+- **The shopping list** groups products by room, with quantities, prices, links and a total.
+
+### Homes
+
+- The browser keeps several homes. Each home has its own versions and is saved automatically.
+- File, then New home or Open, lists the homes, and so does the home switcher.
+- Export and Import stay, for backups and for moving to another computer. An exported file includes the home's own models.
+
+### Devices
+
+- A computer and a tablet.
+- On a tablet:
+  - drag with a finger to move things;
+  - pinch to zoom;
+  - drag with two fingers to turn the view.
+- The layout stays the same, with touch targets at least 40 px.
+- On a phone, a short note says to use a computer or tablet.
+
+### Done means
+
+The factory's part of v2 is done when all of these hold:
+
+1. Every v2 issue is closed.
+2. **The security pass is done:**
+   - Dependabot alerts and code scanning are on;
+   - the server sends security headers and a Content Security Policy;
+   - a full audit with the security-audit skill has no open findings of medium severity or above.
+3. The README has screenshots and a short "how to use".
+4. A `v2.0.0` GitHub release has short release notes.
+5. The owner has reviewed the full gallery.
+
+Putting the app live on Render (#60) is the owner's own step after that.
+
+### After v2
+
+- Phones.
+- Share links: a read-only link to a home.
+- A "Nice picture" render for client images.
+- Any background colour for the 3D view, and later preset scenes such as a forest, a field or a beach.
+- Recommended quantities, for example how much paint a wall needs.
+- Better ways to draw furniture, possibly AI-generated models, depending on cost.
+- Wigolo for the researchers, if they keep getting blocked.
+
+## What v1 does (shipped)
 
 ### Rooms
 
@@ -99,6 +249,8 @@ A measured item is built from its real measurements, so it stands in the plan at
 
 ### Adding a product from a link
 
+*Changed in v2: a link fills in a product's name and price, never an item's size or shape. See "Products and costs".*
+
 1. Paste a link. The server reads the page and returns a product (see "Link reader").
 2. A form opens, filled with whatever was found: name, template, width, depth, height, colour and price. You correct anything that's missing or wrong. You must confirm the template and all three dimensions before the item is placed.
 3. The item is placed in the room you're looking at. The panel shows the product photo as a thumbnail (loaded directly from the shop) and a link back to the page.
@@ -124,6 +276,8 @@ A measured item is built from its real measurements, so it stands in the plan at
 - All sizes are in centimetres, with room sizes also shown in metres. The link reader converts mm, m and inches to centimetres.
 
 ### Devices
+
+*Changed in v2: computer and tablet. See the v2 "Devices".*
 
 - Desktop first, with a mouse and keyboard.
 - On a phone you can only view and rotate a home. Editing shows a "use a computer to edit" note.
