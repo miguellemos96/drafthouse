@@ -37,5 +37,8 @@ Run from the repo root. Node 24 or later.
 - An issue that says "Blocked by #N" waits until #N is merged. If you find it on `main` without its blocker, park.
 - For anything visible, put evidence in the PR: test output, and the screenshot from `npm run e2e`. A human judges how the 3D view looks.
 - Scratch files go in `.factory-tmp/` (gitignored).
+- UI text: short, conventional labels like desktop design software ("Dimensions", "Replace with", "Duplicate"). Never a sentence explaining what a control does, and no chatty toasts. See "UI rules" in `docs/spec.md`.
+- Colours, spacing, radii and shadows come from the design tokens; never hard-code a colour in a component.
+- No third-party 3D models, textures or other assets. Furniture is drawn by the app's own code.
 - Imports use the `.ts` extension. Only erasable TypeScript syntax (no enums, no namespaces, no parameter properties), so the server runs without a build.
 - Factory internals live in `.claude/skills/` (worker, verifier, factory-tick), `.claude/hooks/` and `scripts/factory/`. Change them only through an issue labeled `human`; the factory does not edit its own machinery.
