@@ -42,6 +42,22 @@ export interface MeasuredTemplate {
   parts: (layout: string, measurements: Measurements) => Part[]
   /** The rectangles the shape covers on the floor, in item space, for measurements without problems. */
   footprint: (layout: string, measurements: Measurements) => FloorRect[]
+  /** Where each measurement of a layout goes in the form's labelled drawing, for measurements without problems. */
+  dimensions: (layout: string, measurements: Measurements) => Dimension[]
+}
+
+/**
+ * One measurement in a labelled drawing: a line from `a` to `b` in one view, moved `offset` cm to one side
+ * (down for a level line, right for an upright one; negative is the other way). Drawing coordinates have
+ * y pointing down: in the top view x and y are the item's x and z (the front is at the bottom), and in the
+ * front view they are x and minus the height (the floor is at y 0).
+ */
+export interface Dimension {
+  name: string
+  view: 'top' | 'front'
+  a: { x: number; y: number }
+  b: { x: number; y: number }
+  offset: number
 }
 
 export interface Template {

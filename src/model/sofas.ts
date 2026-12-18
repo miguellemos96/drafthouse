@@ -4,7 +4,7 @@
 // Only type imports from templates.ts: templates.ts imports this module, and a value import back would be a cycle.
 
 import type { FloorRect, Size } from './item.ts'
-import type { MeasuredTemplate, Measurements, Part } from './templates.ts'
+import type { Dimension, MeasuredTemplate, Measurements, Part } from './templates.ts'
 
 export const SOFA_LAYOUTS = ['straight', 'chaise-left', 'chaise-right', 'corner-left', 'corner-right'] as const
 
@@ -152,6 +152,56 @@ export function sofaFootprint(layout: string, m: Measurements): FloorRect[] {
   return layout.endsWith('right') ? rects.map((r) => ({ ...r, x0: -r.x1 + 0, x1: -r.x0 + 0 })) : rects
 }
 
+/** How far a dimension line stands off the sofa in the drawing, in cm. */
+const GAP = 15
+
+/**
+ * Where each measurement of the layout goes in the labelled drawing (see `Dimension` in templates.ts): the
+ * widths and depths in the top view, the heights in the front view. Built for the left layouts, then mirrored.
+ */
+export function sofaDimensions(layout: string, m: Measurements): Dimension[] {
+  const kind = kindOf(layout)
+  const { width: w, depth: d, height: h, armWidth: arm } = m
+  const length = sofaSize(layout, m).depth
+  const left = -w / 2
+  const right = w / 2
+  const rear = -length / 2
+  const front = length / 2
+  const back = d - m.seatDepth
+  const line = (name: string, view: Dimension['view'], ax: number, ay: number, bx: number, by: number, offset: number): Dimension => ({
+    name,
+    view,
+    a: { x: ax, y: ay },
+    b: { x: bx, y: by },
+    offset,
+  })
+  const inSeat = right - arm - Math.min(GAP, (w - 2 * arm) / 4)
+  const dims = [
+    line('width', 'top', left, rear, right, rear, -GAP),
+    line('depth', 'top', right, rear, right, rear + d, GAP),
+    line('height', 'front', left, 0, left, -h, -GAP),
+    line('seatHeight', 'front', inSeat, 0, inSeat, -m.seatHeight, 0),
+    line('seatDepth', 'top', inSeat, rear + back, inSeat, rear + d, 0),
+    line('armWidth', 'top', right - arm, rear + d, right, rear + d, GAP),
+    line('armHeight', 'front', right, 0, right, -Math.min(m.armHeight, h), GAP),
+  ]
+  if (kind === 'chaise') {
+    dims.push(line('chaiseWidth', 'top', left, front, left + m.chaiseWidth, front, GAP))
+    dims.push(line('chaiseDepth', 'top', left, rear, left, front, -GAP))
+  }
+  if (kind === 'corner') dims.push(line('cornerLength', 'top', left, rear, left, front, -GAP))
+  const order = sofaMeasurementNames(layout)
+  dims.sort((p, q) => order.indexOf(p.name) - order.indexOf(q.name))
+  if (!layout.endsWith('right')) return dims
+  // Mirrored: x changes sign, and an upright line's offset moves to the other side. + 0: no -0.
+  return dims.map((dim) => ({
+    ...dim,
+    a: { x: -dim.a.x + 0, y: dim.a.y },
+    b: { x: -dim.b.x + 0, y: dim.b.y },
+    offset: dim.a.x === dim.b.x ? -dim.offset + 0 : dim.offset,
+  }))
+}
+
 export const sofaMeasured: MeasuredTemplate = {
   layouts: SOFA_LAYOUTS,
   measurementNames: sofaMeasurementNames,
@@ -160,4 +210,5 @@ export const sofaMeasured: MeasuredTemplate = {
   size: sofaSize,
   parts: sofaParts,
   footprint: sofaFootprint,
+  dimensions: sofaDimensions,
 }
