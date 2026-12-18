@@ -4,6 +4,9 @@
 // Each finished edit (on change or Enter, not on every keystroke) is one change through the store,
 // so it's autosaved and one undo step. A size out of 1–1000 cm shows a message and isn't saved.
 // In view-only mode (phones) it shows only the name, the photo and the link.
+// A measured item (a sofa) shows its layout pictures and a field per measurement in place of the sizes;
+// a change that breaks the limits shows a message and isn't saved (see src/model/measuredItem.ts). On a
+// phone it shows the layout name and the measurements as text.
 // In both modes it lists what the item clashes with ("Overlaps Sofa", "Blocks the door"); see src/model/clashes.ts.
 import { t } from '../i18n/index.ts'
 import { isValidSize, resizeItem } from '../model/editItem.ts'
@@ -11,10 +14,13 @@ import { currentVersion, setItems, updateItem } from '../model/home.ts'
 import type { ItemClash } from '../model/clashes.ts'
 import type { Item, Mount } from '../model/item.ts'
 import { safeHttpUrl } from '../model/linkProduct.ts'
+import { measuredItemValues, measuredValuesOf, measurementErrors, measurementsFor, type MeasuredValues } from '../model/measuredItem.ts'
 import { changeMount, placeOnMount } from '../model/mounts.ts'
 import { ITEM_SIZE_LIMITS, SIZE_FIELDS, type SizeField } from '../model/newItem.ts'
+import { templateFor } from '../model/placement.ts'
 import { moveWithStack } from '../model/stacking.ts'
 import type { Store } from '../model/store.ts'
+import { createLayoutPicker, createMeasureFields, layoutName, measurementLabel, type LayoutPicker, type MeasureFields } from './measured-fields.ts'
 import { isMacPlatform } from './shortcuts.ts'
 
 export type ItemPanel = {
@@ -157,7 +163,7 @@ export function mountItemPanel(
     if (!current) return
     const home = store.get()
     const { position, rotation, elevation, mount, size } = placeOnMount(home.plan, edited)
-    store.set(setItems(home, moveWithStack(currentVersion(home).items, { ...current, position, rotation, elevation, mount, size })))
+    store.set(setItems(home, moveWithStack(currentVersion(home).items, { ...edited, position, rotation, elevation, mount, size })))
   }
 
   /** Runs `commit` on change, and on Enter (which some browsers don't count as a change). */
@@ -176,16 +182,82 @@ export function mountItemPanel(
     else if (value !== current.name) save({ name: value })
   })
 
+  // A measured item: its layout and measurements as shown, and the ones a refused change broke.
+  type MeasuredUi = { picker: LayoutPicker; fields: MeasureFields }
+  const measuredUis = new Map<string, MeasuredUi>()
+  let measuredNow: MeasuredValues | null = null
+  let measureErrors: string[] = []
+  // The template and layout whose fields are laid out now, so re-showing the same item keeps the focus.
+  let shownKey = ''
+  const sizeBox = document.createElement('div')
+  sizeBox.className = 'sizes'
+  const measuredBox = document.createElement('div')
+  measuredBox.className = 'measured'
+  const measuredText = document.createElement('ul')
+  measuredText.id = 'item-panel-measurements'
+
   const showSizeError = () => {
-    const invalid = SIZE_FIELDS.filter((f) => sizes[f].input.getAttribute('aria-invalid') === 'true')
-    message.hidden = invalid.length === 0
-    message.textContent = t('item.form.error.size', { min: ITEM_SIZE_LIMITS.min, max: ITEM_SIZE_LIMITS.max })
+    const invalid = SIZE_FIELDS.filter((f) => sizes[f].input.getAttribute('aria-invalid') === 'true' && !measureErrors.includes(f))
+    message.hidden = invalid.length === 0 && measureErrors.length === 0
+    message.textContent = [
+      measureErrors.length > 0 ? t('measure.error', { names: measureErrors.map(measurementLabel).join(', ') }) : '',
+      invalid.length > 0 ? t('item.form.error.size', { min: ITEM_SIZE_LIMITS.min, max: ITEM_SIZE_LIMITS.max }) : '',
+    ]
+      .filter(Boolean)
+      .join(' ')
+  }
+
+  /** The measured item's ui, made when one of its template is first shown. */
+  const measuredUi = (templateId: string): MeasuredUi | null => {
+    const { measured, defaultSize } = templateFor(templateId)
+    if (!measured) return null
+    let ui = measuredUis.get(templateId)
+    if (!ui) {
+      const fields = createMeasureFields('item-panel', measured, defaultSize, sizes)
+      const picker = createLayoutPicker('item-panel', measured, defaultSize, (layout) => {
+        if (!current || !measuredNow) return
+        changeMeasured(layout, measurementsFor(measured, layout, current.size, measuredNow.measurements))
+      })
+      for (const [name, field] of Object.entries(fields.fields)) {
+        if (name in sizes) continue
+        onCommit(field.input, () => commitMeasure(name, field.input))
+      }
+      ui = { picker, fields }
+      measuredUis.set(templateId, ui)
+    }
+    return ui
+  }
+
+  /** Saves a new layout or measurements as one change, or refuses them with a message naming the wrong ones. */
+  const changeMeasured = (layout: string, m: Record<string, number>) => {
+    if (!current || !measuredNow) return
+    const { measured } = templateFor(current.templateId)
+    const ui = measuredUi(current.templateId)
+    if (!measured || !ui) return
+    measureErrors = measurementErrors(measured, layout, m)
+    for (const [name, field] of Object.entries(ui.fields.fields)) field.input.setAttribute('aria-invalid', String(measureErrors.includes(name)))
+    showSizeError()
+    if (measureErrors.length > 0) {
+      // A refused layout goes back to the item's.
+      ui.picker.set(measuredNow.layout)
+      return
+    }
+    const next = measuredItemValues(measured, layout, m)
+    const same = layout === measuredNow.layout && Object.entries(next.measurements).every(([name, v]) => measuredNow!.measurements[name] === v)
+    if (!same) saveItem({ ...current, ...next })
+  }
+
+  function commitMeasure(name: string, input: HTMLInputElement) {
+    if (!current || !measuredNow) return
+    const value = input.value.trim() === '' ? NaN : Number(input.value)
+    changeMeasured(measuredNow.layout, { ...measuredNow.measurements, [name]: value })
   }
 
   for (const f of SIZE_FIELDS) {
     const { input } = sizes[f]
     onCommit(input, () => {
       if (!current) return
+      if (measuredNow) return commitMeasure(f, input)
       const value = input.value.trim() === '' ? NaN : Number(input.value)
       const valid = isValidSize(value)
       input.setAttribute('aria-invalid', String(!valid))
@@ -228,6 +300,28 @@ export function mountItemPanel(
     clashList.setAttribute('aria-label', t('item.panel.clashes'))
     renderClashes()
     if (!message.hidden) showSizeError()
+    for (const ui of measuredUis.values()) {
+      ui.picker.render()
+      ui.fields.render()
+    }
+    renderMeasuredText()
+  }
+
+  /** On a phone: the layout name and each measurement as text. */
+  function renderMeasuredText() {
+    measuredText.hidden = !measuredNow
+    if (!measuredNow) return measuredText.replaceChildren()
+    const lines = [
+      t('measure.text', { name: t('measure.layout'), value: layoutName(measuredNow.layout) }),
+      ...Object.entries(measuredNow.measurements).map(([name, value]) => t('measure.text', { name: measurementLabel(name), value: String(value) })),
+    ]
+    measuredText.replaceChildren(
+      ...lines.map((line) => {
+        const li = document.createElement('li')
+        li.textContent = line
+        return li
+      }),
+    )
   }
 
   const show = (item: Item | null) => {
@@ -241,6 +335,29 @@ export function mountItemPanel(
       sizes[f].input.removeAttribute('aria-invalid')
     }
     message.hidden = true
+    measureErrors = []
+    measuredNow = measuredValuesOf(templateFor(item.templateId), item)
+    const ui = measuredUi(item.templateId)
+    for (const other of measuredUis.values()) if (other !== ui) other.fields.release()
+    if (ui && measuredNow) {
+      for (const [name, value] of Object.entries(measuredNow.measurements)) {
+        ui.fields.fields[name].input.value = String(value)
+        ui.fields.fields[name].input.removeAttribute('aria-invalid')
+      }
+      ui.picker.set(measuredNow.layout)
+      // Moving a focused field loses the focus: the fields are only laid out again for another layout.
+      const key = `${item.templateId}:${measuredNow.layout}`
+      if (key !== shownKey) ui.fields.show(measuredNow.layout, measuredNow.measurements)
+      else ui.fields.redraw(measuredNow.layout, measuredNow.measurements)
+      shownKey = key
+      if (measuredBox.firstChild !== ui.picker.element) measuredBox.replaceChildren(ui.picker.element, ui.fields.element)
+    } else {
+      for (const other of measuredUis.values()) other.fields.release()
+      shownKey = ''
+      sizeBox.replaceChildren(...SIZE_FIELDS.map((f) => sizes[f].label))
+      measuredBox.replaceChildren()
+    }
+    renderMeasuredText()
     colour.input.value = item.colour
     // An item on another item has no option here, so the select shows none.
     mountSelect.value = item.mount
@@ -261,13 +378,12 @@ export function mountItemPanel(
   }
 
   render()
-  if (viewOnly) panel.append(title, clashList, photo, link)
+  if (viewOnly) panel.append(title, measuredText, clashList, photo, link)
   else
     panel.append(
       name.label,
-      sizes.width.label,
-      sizes.depth.label,
-      sizes.height.label,
+      sizeBox,
+      measuredBox,
       colour.label,
       mountLabel,
       elevation.label,

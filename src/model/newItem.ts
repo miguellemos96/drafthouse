@@ -23,6 +23,9 @@ export type ItemFormValues = {
   /** The product page, for an item added from a link. */
   url?: string
   photoUrl?: string
+  /** A measured item's layout and measurements; `size` is then the box around its shape. */
+  layout?: string
+  measurements?: Record<string, number>
 }
 
 const inRange = (n: number) => Number.isFinite(n) && n >= ITEM_SIZE_LIMITS.min && n <= ITEM_SIZE_LIMITS.max
@@ -97,6 +100,8 @@ export const newItem = (plan: Plan, point: FloorPoint | null, values: ItemFormVa
     rotation: 0,
     mount: templateFor(values.templateId).defaultMount,
   }
+  if (values.layout !== undefined) item.layout = values.layout
+  if (values.measurements !== undefined) item.measurements = { ...values.measurements }
   const product: Product = {}
   if (values.url) product.url = values.url
   if (values.price !== undefined) {
