@@ -1,0 +1,90 @@
+# Rounded and bevelled boxes
+
+Researched 2026-12-19. Three.js in the app: `^0.187.0`.
+
+## How the app draws today
+
+- `src/scene/items.ts`: every template part is a plain `BoxGeometry` built at the part's real size, or a unit `CylinderGeometry` scaled to it. One new geometry and one new `MeshStandardMaterial` per part, so one draw call per part.
+- `Part.shape` in `src/model/templates.ts` is `'box' | 'cylinder'`. No radius, no bevel: every edge is razor sharp, so faces of the same colour meet with no highlight and furniture reads as "blocks".
+- The drawing toolkit (#116) is not built yet. It is where a rounded box belongs.
+
+## Why round edges at all
+
+- A sharp box edge has one normal per face, so light changes in a hard step. A rounded edge has a band of normals between the faces, which catches a thin highlight. That highlight is what makes a cushion read as soft and a cabinet read as made, even at room scale.
+- Rounding is the cheapest look upgrade: it needs no textures, no shadows and no extra lights, and it improves every template at once.
+
+## Techniques
+
+| Technique | What it gives | Triangles per box | Draw calls | Fits for |
+|---|---|---|---|---|
+| `BoxGeometry` (today) | sharp edges | 12 | 1 | floors of drawers, hidden parts |
+| `RoundedBoxGeometry` addon, `segments = 1` | a chamfer-like bevel on all 12 edges | 108 | 1 | cabinets, wardrobes, shelves, tabletops seen edge-on |
+| `RoundedBoxGeometry`, `segments = 2` | smooth round on all edges | 300 | 1 | arms, backs, headboards |
+| `RoundedBoxGeometry`, `segments = 3`–`4` | very soft, pillowy | 588–972 | 1 | seat and back cushions, mattresses, pouffes |
+| Rounded-rectangle `Shape` + `ExtrudeGeometry` with a small bevel | corners rounded in plan (big radius) plus a thin edge bevel (small radius) | ≈ 300 for 6 segments per corner and 2 bevel segments | 1 | round-cornered tabletops, rugs, worktops, oval tables |
+| Vertex-shader rounding ("cheap round-edged box") | rounding done on the GPU, one shared geometry for any size | as the shared mesh | 1 | only worth it with instancing; not needed now |
+
+Triangle counts: the addon subdivides a box into `S = 2·segments + 1` cuts per side, so `12·S²` triangles. All counts are tiny next to a tablet's budget (hundreds of thousands per frame): a room of 30 items × 8 parts at 300 triangles is 72 000. Draw calls, not triangles, are the cost to watch (see "Performance on tablets").
+
+### `RoundedBoxGeometry` (three/addons)
+
+- `new RoundedBoxGeometry(width, height, depth, segments, radius)`, from `three/addons/geometries/RoundedBoxGeometry.js`. Defaults: `segments = 2`, `radius = 0.1`.
+- It clamps the radius to half the smallest side, so a thin panel cannot turn inside out.
+- Normals are smooth around the edges and flat on the faces. UVs exist, so code-made textures work on it later.
+- A forum report says r178 had a regression in how the size reached the base class; check our version with a unit test that the bounding box equals the part size.
+- Must be built **at the part's real size**. Scaling a unit rounded box (as the cylinder code does) stretches the corners into ovals: this is the "no stretching" rule from the spec.
+
+### Rounded rectangle + `ExtrudeGeometry`
+
+- Draw the plan outline with four `absarc` corners on a `THREE.Shape`, extrude it by the thickness, turn it so the extrusion runs up (+Y).
+- Bevel options: `bevelThickness` and `bevelSize` set the edge round, `bevelSegments` its smoothness. Keep `bevelSize` ≤ the corner radius, and subtract `2 · bevelThickness` from the extrude depth so the total height stays the part's height.
+- `curveSegments` sets how round the plan corners are: 6 is smooth at room scale.
+- Side UVs from the default generator are poor; textures on edges will need our own UVs later.
+
+### Chamfer vs round
+
+- Chamfer (1 segment) is a flat 45° strip. Reads as "crisp joinery": right for cabinets, carcasses, doors and shelves.
+- Round (2+ segments) reads as "soft". Right for upholstery, mattresses and arms.
+- A toolkit rounded box can do both with one function: `segments = 1` for a chamfer, more for a round.
+
+## Typical radii
+
+Estimates from how furniture is built, to give each part a sensible default. They are real sizes in cm and stay the same when the item is resized.
+
+| Part | Radius (cm) | Segments |
+|---|---|---|
+| Cabinet, wardrobe, chest carcass | 0.3–0.5 | 1 |
+| Doors and drawer fronts | 0.2–0.4 | 1 |
+| Shelf, tabletop edge | 0.3–1 | 1–2 |
+| Tabletop corners in plan (rounded-rect tables) | 3–15; oval tables: half the depth | extrude, 6 per corner |
+| Sofa or armchair arm | 2–8 | 2 |
+| Sofa back frame | 2–5 | 2 |
+| Seat and back cushions | 3–8 | 3 |
+| Mattress | 4–8 | 3 |
+| Headboard (upholstered) | 2–5 | 2 |
+| Pouffe, ottoman | 5–10 | 3 |
+
+At a normal camera distance, a radius under about 0.5 cm is smaller than a pixel. It still helps, because the shading band shows, but a minimum visible radius of 0.5 cm for everything is a fair simplification.
+
+## Sketch for the toolkit
+
+In the model (pure, tested):
+
+- `Part` gains an optional `round?: { radius: number; segments: number }` and a new shape `'roundedRect'` for plan-rounded slabs with `cornerRadius`.
+- Toolkit helpers like `panel(size, { edge: 'chamfer' })` and `cushion(size)` fill these in from the table above, so templates never pick numbers by hand.
+- Rule, tested in the model: the radius is clamped to half the smallest side of the part, and it never changes with the item's size.
+
+In the scene (drawing only):
+
+- `partGeometry` picks `BoxGeometry`, `RoundedBoxGeometry` or the extruded rounded rectangle from the part's description.
+- Keep a small cache keyed by `shape|w|h|d|radius|segments` (rounded to 0.1 cm): two chairs of the same size share geometry. Dispose geometry from the cache only when no mesh uses it.
+- Share one material per colour and shade instead of one per part, so tinting a clash must clone the material first (or tint by a per-mesh colour attribute).
+
+## Sources
+
+- [RoundedBoxGeometry docs, threejs.org](https://threejs.org/docs/pages/RoundedBoxGeometry.html)
+- [ExtrudeGeometry docs, threejs.org](https://threejs.org/docs/pages/ExtrudeGeometry.html)
+- [Round-edged box, three.js forum](https://discourse.threejs.org/t/round-edged-box/1402)
+- [Cheap round-edged box (vertex shader), three.js forum](https://discourse.threejs.org/t/cheap-round-edged-box-vertex-shader/8066)
+- [RoundedBoxGeometry regression in r178, three.js forum](https://discourse.threejs.org/t/problem-with-addon-roundedboxgeometry-in-version-r178/84730)
+- [Round-edged box flat, three.js forum](https://discourse.threejs.org/t/round-edged-box-flat/30012)
