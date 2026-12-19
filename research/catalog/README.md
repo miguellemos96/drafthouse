@@ -11,7 +11,7 @@ The research lane takes the topic researched longest ago ("never" first, then th
 | Bedroom | [bedroom.md](bedroom.md) | 2026-12-19 | Bed and wardrobe styles wait on #121; bedside tables and chests of drawers are missing, not filed (cap reached). |
 | Home office | [home-office.md](home-office.md) | 2026-12-19 | Desk and chair styles wait on #120; an office chair and a drawer unit on castors are missing, not filed (cap reached). |
 | Kitchen | [kitchen.md](kitchen.md) | 2026-12-19 | Appliances exist but no base, wall or tall units, worktop, kitchen sink or dishwasher; not filed (cap reached), base unit and worktop first. |
-| Bathroom | | never | |
+| Bathroom | [bathroom.md](bathroom.md) | 2026-12-19 | Sanitaryware exists; vanity units, shower screens, tall cabinets and wall-hung toilets are missing, not filed (cap reached). |
 | Hallway and storage | | never | |
 | Kids' room | | never | |
 | Outdoor | | never | |
