@@ -1,7 +1,8 @@
 {
   "$comment": "Copy to %USERPROFILE%\\.factory\\config.json. Read by scripts/factory/next-step.mjs and the factory-tick skill.",
-  "start": "21:00",
-  "cutoff": "03:00",
+  "start": "14:00",
+  "cutoff": "21:00",
+  "lanes": { "drafthouse-runner": "b1", "drafthouse-runner-2": "b2" },
   "branchPrefix": "factory/",
   "maxFixRounds": 2,
   "maxInconclusive": 2,

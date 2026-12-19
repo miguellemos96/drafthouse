@@ -2,7 +2,7 @@
 
 A website for planning a home remodel in 3D: draw your rooms, add doors, windows and furniture, paste product links, and move the products around at their real size. Read `docs/spec.md` before working an issue: it has the glossary and the decisions behind every feature.
 
-This repo is built by a personal software factory: scheduled Claude Code sessions work `ready-for-agent` issues into PRs, a separate session verifies each PR, and GitHub merges it once CI and the verifier both pass (`.github/workflows/merge.yml`). Factory sessions never merge.
+This repo is built by a personal software factory: four lanes of scheduled Claude Code sessions (two builders, a catalog researcher and a drawing researcher; see "The factory" in README.md) work `ready-for-agent` issues into PRs, a separate verify step judges each PR, and GitHub merges it once CI and the verifier both pass (`.github/workflows/merge.yml`), except PRs it holds for the owner. Factory sessions never merge.
 
 ## Commands
 
@@ -26,6 +26,7 @@ Run from the repo root. Node 24 or later.
 - `src/ui/`: panels, forms, input handling. Plain DOM, no UI framework.
 - `src/i18n/`: strings in `en`, `es` and `pt`. Every user-visible string goes through it; never hard-code text in the UI.
 - `server/`: the Node server (runs TypeScript directly, no build step). `server/reader/`: link extraction and safety checks.
+- `research/`: notes from the catalog and drawing research lanes. Builders read them and never edit them; researchers write nothing else.
 - Units: 1 unit = 1 cm everywhere, in the model and in the scene. +Y is up.
 
 ## Workflow

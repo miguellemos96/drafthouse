@@ -26,7 +26,7 @@ First record the head SHA (`gh pr view P --json headRefOid`). The verdict holds 
 
 ## 2. Scope
 
-FAIL if the diff misses part of "done when", or changes behavior or areas the issue doesn't ask for. Tests, needed docs and small refactors the change requires are in scope. FAIL if an existing test was weakened or deleted without a scenario in the issue that contradicts it.
+FAIL if the diff misses part of "done when". The factory may make judgment calls the issue doesn't settle, but each one must be logged in the PR's `## Decisions` section (Decided / Why / Other options). FAIL if the diff changes behavior or areas the issue doesn't ask for and the Decisions section doesn't log it, or if the section is missing. Tests, needed docs and small refactors the change requires are in scope. FAIL if an existing test was weakened or deleted without a scenario in the issue that contradicts it.
 
 ## 3. Red before the fix (bugs only)
 
@@ -53,6 +53,7 @@ INCONCLUSIVE if the app won't start after one clean retry.
    ## Verifier: PASS | FAIL | INCONCLUSIVE for <SHA>
 
    - Scope: …
+   - Decisions: logged / unlogged call: …
    - Red before the fix: … / not a bug
    - Checks and user path: …
    ```

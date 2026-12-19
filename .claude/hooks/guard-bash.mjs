@@ -74,6 +74,8 @@ for (const part of parts) {
   if (/\bgh\s+pr\s+merge\b/.test(part)) reasons.push('merging is done by GitHub once CI and the verifier pass')
   if (/\bgh\s+(secret|auth)\b/.test(part)) reasons.push('gh secret/auth')
   if (/\b(tests-change-approved|security-change-approved)\b/.test(part)) reasons.push('approval labels are for the human')
+  // `reviewed` marks a factory decision the owner has been through (scripts/factory/decisions.mjs).
+  if (/--(add|remove)-label[\s=]+["']?[\w,-]*\breviewed\b/.test(part)) reasons.push('the reviewed label is for the human')
 }
 
 if (parts.some((p) => /\bgh\s+api\b/.test(p) && /\bstatuses\b/.test(p)) && currentStep() !== 'verify')

@@ -29,4 +29,4 @@ You run unattended. Do exactly one step, then stop.
 4. Append one line to the Factory log issue: `gh issue comment <log-issue> --body "<date time> <step> #<n>: <the skill's result line>"`. The log issue number is `logIssue` in `~/.factory/config.json`.
 5. Last line, alone on the line: `TICK-RESULT: <step> <the skill's result line>`.
 
-If you hit a usage limit, stop. Don't retry; the next scheduled tick continues.
+If you hit a usage limit, stop. Don't retry; the next scheduled run continues.
