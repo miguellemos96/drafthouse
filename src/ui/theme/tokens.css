@@ -57,6 +57,11 @@
   --color-drawing-edge: #9fb0c2;
   --color-drawing-dimension: var(--color-danger);
 
+  /* Scrollbars: a thumb on a transparent track */
+  --color-scrollbar-thumb: #55595f;
+  --color-scrollbar-thumb-hover: #7d828a;
+  --scrollbar-size: 8px;
+
   /* Spacing */
   --space-hair: 1px;
   --space-1: 2px;
