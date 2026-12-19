@@ -1,0 +1,17 @@
+# Catalog research
+
+Which furniture the builders should draw next, by part of the home: the common kinds and styles sold in Spain and Portugal, their typical sizes, and the parts a drawing needs. One file per topic. Types and sizes only, never a product's design.
+
+The research lane takes the topic researched longest ago ("never" first, then this order).
+
+| Topic | File | Last researched | Summary |
+|---|---|---|---|
+| Living room | [living-room.md](living-room.md) | 2026-12-19 | Sofas, coffee tables and rugs are covered by open style issues; side tables, poufs, sideboards and TV unit styles are missing. |
+| Dining | | never | |
+| Bedroom | | never | |
+| Home office | | never | |
+| Kitchen | | never | |
+| Bathroom | | never | |
+| Hallway and storage | | never | |
+| Kids' room | | never | |
+| Outdoor | | never | |
