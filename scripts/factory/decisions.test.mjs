@@ -9,6 +9,8 @@ test('decisionsOf reads the section, and treats None, empty and comment-only as 
   assert.equal(decisionsOf(body('None')), null)
   assert.equal(decisionsOf(body('None.')), null)
   assert.equal(decisionsOf(body('<!-- fill me -->')), null)
+  assert.equal(decisionsOf(body('<!<!-- -->-- nested -->')), null)
+  assert.equal(decisionsOf(body('Kept <!-- unclosed')), 'Kept')
   assert.equal(decisionsOf('## What changed\n\nno section'), null)
   assert.equal(decisionsOf('## Decisions\n\nlast section'), 'last section')
 })

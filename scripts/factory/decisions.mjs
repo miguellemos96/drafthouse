@@ -19,7 +19,14 @@ import { fileURLToPath } from 'node:url'
 export const decisionsOf = (body) => {
   const m = /^##\s+Decisions\s*$([\s\S]*?)(?=^##\s|(?![\s\S]))/m.exec(body ?? '')
   if (!m) return null
-  const text = m[1].replace(/<!--[\s\S]*?-->/g, '').trim()
+  // Strip HTML comments until none are left; an unclosed one runs to the end. One pass could leave
+  // a comment behind, e.g. "<!<!-- -->-- x -->".
+  let text = m[1]
+  for (let prev; prev !== text; ) {
+    prev = text
+    text = text.replace(/<!--[\s\S]*?(?:-->|$)/g, '')
+  }
+  text = text.trim()
   return !text || /^none\.?$/i.test(text) ? null : text
 }
 
