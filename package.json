@@ -21,7 +21,7 @@
     "node": ">=24 <25"
   },
   "dependencies": {
-    "node-html-parser": "9.0.5",
+    "node-html-parser": "9.0.22",
     "sharp": "0.35.5",
     "three": "^0.187.0"
   },
