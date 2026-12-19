@@ -7,7 +7,7 @@ Techniques for the drawing toolkit (see "Furniture" in `docs/spec.md`). The draw
 | Rounded and bevelled boxes | [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) | 2026-12-19 | Build each rounded box at its real size with a fixed radius; one smooth-normal rounded box covers cushions, arms and mattresses, a 1-segment chamfer covers cabinets; cache geometry by size and radius. |
 | Soft cushions and upholstery | [soft-cushions-and-upholstery.md](soft-cushions-and-upholstery.md) | 2026-12-19 | Split seats into a base and separate cushions; a crowned rounded box (a fixed bulge in cm, capped at a quarter of the thickness) with optional merged piping; avoid superellipsoids, because they stretch. |
 | Legs and frames | [legs-and-frames.md](legs-and-frames.md) | 2026-12-19 | Legs need inset, taper and splay as real sizes in cm (feet stay in the footprint); sofas on 4–15 cm legs; tube and edge frames for metal pieces; merge each item's parts by shade to cut draw calls. |
-| Code-made textures (wood, fabric, tiles) | | never | |
+| Code-made textures (wood, fabric, tiles) | [code-made-textures.md](code-made-textures.md) | 2026-12-19 | Extend the floors' grey canvas textures (tinted by colour) to furniture with box-projected UVs in cm and a grain axis per part; fabric as a small bump map; roughness per finish; skip shader noise and triplanar for now. |
 | Soft shadows and ambient occlusion on a budget | | never | |
 | Warm interior lighting | | never | |
 | Performance on tablets | | never | |
