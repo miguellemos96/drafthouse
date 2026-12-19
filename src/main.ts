@@ -8,6 +8,7 @@
 // the rooms list shows or hides each room, as a view setting that isn't saved. Clashing items and blocked doors turn red,
 // live while dragging, and the item panel says what the selected item clashes with.
 // On a phone it is view only: look, orbit, measure, switch the view, the version and the language, Export, and tap an item to see it.
+// A dark or light theme from the View menu or Settings, remembered in the browser.
 // Rooms, items and panels are added issue by issue (see docs/spec.md).
 import * as THREE from 'three'
 import { loadLanguage, t } from './i18n/index.ts'
@@ -29,6 +30,7 @@ import { createMeasureView, floorLine } from './scene/measures.ts'
 import { createSelectionView } from './scene/selection.ts'
 import { createSnapGuides } from './scene/snap-guides.ts'
 import { mountAddItem } from './ui/add-item.ts'
+import { mountAppMenus } from './ui/app-menus.ts'
 import { mountAddRoom } from './ui/add-room.ts'
 import { mountCornerControls } from './ui/corner-controls.ts'
 import { mountDrawRoom } from './ui/draw-room.ts'
@@ -46,9 +48,12 @@ import { mountTapeMeasure } from './ui/tape-measure.ts'
 import { mountUndoRedo } from './ui/undo-redo.ts'
 import { mountVersionBar } from './ui/version-bar.ts'
 import { mountViewToggle } from './ui/view-toggle.ts'
+import { loadTheme } from './ui/theme/theme.ts'
 
 loadLanguage(navigator.languages)
 applyLanguage()
+// The remembered theme, or dark; never the computer's setting. Before anything draws.
+loadTheme()
 
 // Phones open the home to look at, with every editing control hidden (see src/ui/device.ts).
 // Decided once, when the page opens.
@@ -353,7 +358,11 @@ const roomsList = mountRoomsList({
 })
 panels.push(roomsList)
 for (const panel of panels) panel.render()
-mountLanguageSwitcher(document.body, () => {
+// View menu and Settings, with the language next to them. A phone's top row has no room for them, so a phone
+// keeps the dark default and only the language.
+const appMenus = viewOnly ? null : mountAppMenus(document.body)
+mountLanguageSwitcher(appMenus?.element ?? document.body, () => {
+  appMenus?.render()
   applyLanguage()
   for (const panel of panels) panel.render()
   requestRender()
