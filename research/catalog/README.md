@@ -8,7 +8,7 @@ The research lane takes the topic researched longest ago ("never" first, then th
 |---|---|---|---|
 | Living room | [living-room.md](living-room.md) | 2026-12-19 | Sofas, coffee tables and rugs are covered by open style issues; side tables, poufs, sideboards and TV unit styles are missing. |
 | Dining | [dining.md](dining.md) | 2026-12-19 | Tables and chairs are covered by #120; bar stools were missing; a bench and a display cabinet wait for a free slot. |
-| Bedroom | | never | |
+| Bedroom | [bedroom.md](bedroom.md) | 2026-12-19 | Bed and wardrobe styles wait on #121; bedside tables and chests of drawers are missing, not filed (cap reached). |
 | Home office | | never | |
 | Kitchen | | never | |
 | Bathroom | | never | |
