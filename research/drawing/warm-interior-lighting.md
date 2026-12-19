@@ -1,0 +1,83 @@
+# Warm interior lighting
+
+Researched 2026-12-19. Builds on [soft-shadows-and-ambient-occlusion.md](soft-shadows-and-ambient-occlusion.md) and [code-made-textures.md](code-made-textures.md).
+
+## How the app draws today
+
+- `src/main.ts`: `WebGLRenderer` with defaults for three r187: sRGB output, **no tone mapping**. Two lights, both pure white: `HemisphereLight(0xffffff, 0x888888, 2)` and a `DirectionalLight` "sun" (1.2) from above and behind-left.
+- Every surface uses `MeshStandardMaterial` with default roughness 1 and metalness 0, and **no environment map**, so nothing has a reflection and every material looks equally matte.
+- `src/model/templates.ts` already has a `lamp` (floor lamp, and a ceiling pendant when mounted on the ceiling). It is drawn like any other item: the shade does not glow and gives no light.
+- Result: an even, cool-grey, daylight-studio look. Colours read correctly, but rooms don't feel like a home.
+
+## What makes light read as "warm interior"
+
+| Cue | How | Cost |
+|---|---|---|
+| Warm key light | sun/ceiling light tinted ~3000–3500 K (a pale amber, e.g. `#ffe2c0`–`#fff0dc`), sky fill slightly cool | free |
+| Warm bounce from below | hemisphere ground colour a warm mid-tone (floor bounce) instead of grey `#888` | free |
+| Highlights that roll off instead of clipping | a tone mapper (Neutral or AgX), exposure ~1 | a few ALU per pixel, no extra pass |
+| Soft reflections on wood, tiles and metal | an environment map from `RoomEnvironment` through `PMREMGenerator`, `scene.environment`, low `envMapIntensity` | one PMREM bake at start (~tens of ms), one cube-UV texture (~1–2 MB); no extra draw calls |
+| Lamps that glow | the shade's material gets an `emissive` warm colour | free |
+| Lamps that light the room | a `PointLight` per lamp, warm, with `distance` and `decay` in cm | each real-time light adds per-pixel cost to every lit material; budget ~4 on tablets, ~8 on desktop. Shadows from point lights cost 6 renders each: never |
+
+## Techniques
+
+| Technique | What it does | Cost | Fit |
+|---|---|---|---|
+| **Tone mapping: `NeutralToneMapping`** | Khronos PBR Neutral: keeps hue and saturation close to the material colour, only compresses highlights | free (in the material shader) | **recommended.** The app's job is showing the real colour of a product the user picked; Neutral was designed for this colour accuracy (e-commerce). ACES Filmic shifts hues and darkens; AgX desaturates by design. Changing it recompiles materials once |
+| **Colour temperature helper** | a pure `kelvinToRgb(k)` (a well-known curve fit, ~10 lines) so lights are set in K, not hex | free | a model function, unit-testable (2700 K is warmer than 6500 K; 6500 K ≈ white). Light presets read like a lighting shop: 2700 K warm, 4000 K neutral |
+| **`RoomEnvironment` + PMREM** | a procedural room (boxes and area lights, part of three.js' addons, no image asset) baked into an environment map | one bake at start; ~1–2 MB GPU; no per-frame cost beyond sampling | gives roughness meaning: glossy tiles and metal legs pick up highlights. Keep `scene.environmentIntensity` ~0.3–0.6 so it doesn't flatten the key light. Not a third-party asset: it's geometry built by code in three.js itself |
+| **Emissive lamp shades** | the lamp's shade part gets `emissive` + `emissiveIntensity` when the lamp is on | free | needs only a part role ("shade") in the template; the model says which part glows |
+| **Point light per lamp, capped** | warm `PointLight` at the shade, `decay: 2`, `distance` ~400–600 cm (1 unit = 1 cm, so intensities must be tuned for cm) | +1 light per lamp on every lit pixel | cap at the N lamps nearest the camera or the selected room (N = 4 on tablets); the rest only glow. Changing the light count recompiles shaders, so keep a fixed pool of N lights and move/dim them instead of adding and removing |
+| **`RectAreaLight` for windows** | soft panel light from each window | no shadows; needs `RectAreaLightUniformsLib.init()`; heavier than a point light, and LTC lookup textures (~80 KB) | nice daylight from windows, but costs per window. Later, after shadows; at most 1–2 |
+| **Day / evening switch** | a view setting: "day" (cool sky, sun through windows, lamps off) vs "evening" (dim sky, lamps on, warm) | swaps light colours and intensities | cheap and demonstrates the lamps; a view setting, never saved in the home |
+| Baked lighting / lightmaps | precomputed GI | seconds per change | wrong fit: everything moves and resizes |
+
+## Recommended order
+
+1. **Warm, tone-mapped base lighting**: `NeutralToneMapping`, warm key light (~3500 K), warm ground bounce, `kelvinToRgb` in the model. One renderer change; every piece benefits.
+2. **Environment map from `RoomEnvironment`**, low intensity, together with the roughness/metalness per finish from [code-made-textures.md](code-made-textures.md) (wood 0.7, metal 0.4 / metalness 0.8, glazed tile 0.3).
+3. **Lamps that glow and light**: emissive shade, and a fixed pool of up to 4 warm point lights given to the nearest lamps.
+4. Day/evening view setting; window area lights later.
+
+### Sketch
+
+Model (pure, tested):
+
+- `kelvinToRgb(kelvin)` → `{ r, g, b }` in 0–1 (Tanner Helland-style piecewise fit, written in our own words). Tests: monotonic warmth, 6500 K within a few % of white, clamps outside 1000–12000 K.
+- `lightingPreset(mode: 'day' | 'evening')` → key, fill and ground colours in K and intensities. Tests pin the numbers.
+- Lamp template: the shade part is marked `glows: true`; `lampLight(item)` → position (shade centre, in cm) and colour (2700 K).
+- `nearestLamps(items, focus, n)` → the n lamps to light.
+
+Scene:
+
+- `renderer.toneMapping = THREE.NeutralToneMapping; renderer.toneMappingExposure = 1`. Re-tune the hemisphere and sun intensities once (expect hemisphere ~1–1.5, sun ~1.5–2).
+- `const pmrem = new THREE.PMREMGenerator(renderer); scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; scene.environmentIntensity = 0.4; pmrem.dispose()`. Done once at start; the view draws on demand, so no per-frame cost while idle.
+- A pool of 4 `PointLight`s created at start with intensity 0; on each change, `nearestLamps` assigns positions and turns them on. The light count never changes, so shaders never recompile while dragging.
+- Selection tints (`src/scene/selection.ts`) and the clash colours stay `MeshBasicMaterial` or are set after tone mapping, so the UI colours (from design tokens) aren't shifted by the tone mapper. Check `toneMapped: false` on overlay materials.
+
+## Sizes and numbers
+
+| Light | Colour temperature | Notes |
+|---|---|---|
+| Warm white bulb (living, bedroom) | 2700–3000 K | the default for lamps |
+| Neutral white (kitchen, bathroom, office) | 3500–4000 K | |
+| Daylight through a window | 5500–6500 K | sky fill, day mode |
+| Point light reach in a room | 300–600 cm | `distance`, with `decay: 2` |
+| Real-time lights | ≤ 4 on tablets, ≤ 8 desktop | fixed pool, never added/removed while editing |
+
+## Sources
+
+- three.js physical lights example (incandescent bulb, real units): <https://threejs.org/examples/webgl_lights_physical>
+- Lighting changes in three.js r155 (physically correct lights by default): <https://discourse.threejs.org/t/updates-to-lighting-in-three-js-r155/53733>
+- Tone mapping overview thread (ACES vs AgX vs Neutral): <https://discourse.threejs.org/t/tone-mapping-overview/75204>
+- Neutral tone mapping PR in three.js: <https://github.com/mrdoob/three.js/pull/27413>
+- model-viewer, lighting and environment (Neutral for colour accuracy, exposure vs ACES): <https://modelviewer.dev/examples/lightingandenv/>
+- Physically based rendering in three.js (discover three.js): <https://github.com/looeee/discoverthreejs-site/blob/main/markdown/en/book/first-steps/physically-based-rendering.md>
+- RectAreaLight cost: <https://discourse.threejs.org/t/rectarealight-cost-for-deffered-rendering/47352>
+
+## Suggested issues (not filed: the drawing issue cap of 3 is full)
+
+1. **Warm, tone-mapped base lighting**: Neutral tone mapping, warm key and bounce from a pure `kelvinToRgb`, overlays kept untoned.
+2. **Soft reflections from a code-made room environment**: `RoomEnvironment` + PMREM at low intensity, with roughness/metalness per finish.
+3. **Lamps that glow and light the room**: emissive shades and a fixed pool of 4 warm point lights for the nearest lamps.

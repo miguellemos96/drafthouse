@@ -49,6 +49,7 @@ import { mountUndoRedo } from './ui/undo-redo.ts'
 import { mountVersionBar } from './ui/version-bar.ts'
 import { mountViewToggle } from './ui/view-toggle.ts'
 import { loadTheme } from './ui/theme/theme.ts'
+import { enableStripWheel } from './ui/strip.ts'
 
 loadLanguage(navigator.languages)
 applyLanguage()
@@ -58,6 +59,7 @@ loadTheme()
 // Phones open the home to look at, with every editing control hidden (see src/ui/device.ts).
 // Decided once, when the page opens.
 const viewOnly = isViewOnly(currentDevice())
+enableStripWheel()
 
 const store = createStore(loadHome(newSampleHome))
 store.subscribe(saveHome)
