@@ -13,7 +13,8 @@ import type { FloorPoint, Item } from '../model/item.ts'
 import { placeOnMount } from '../model/mounts.ts'
 import { dragPosition, pointerAngle, rotateByHandle, stepRotation } from '../model/move.ts'
 import { itemPlacement } from '../model/placement.ts'
-import { wallsOf, type Room } from '../model/plan.ts'
+import { isOnWall, roomOnSide } from '../model/openings.ts'
+import { wallsOf, type Room, type Wall } from '../model/plan.ts'
 import { snapPosition, snapRotation, snapStepRotation, type Guide } from '../model/snap.ts'
 import { dropAt, moveWithStack, removeWithStack, stackAbove } from '../model/stacking.ts'
 import type { Store } from '../model/store.ts'
@@ -47,8 +48,11 @@ export type ItemControlsOptions = {
   onSelect?: (item: Item | null) => void
   /** View-only mode (phones): a tap selects an item to show it, a drag always orbits, and no key edits. */
   viewOnly?: boolean
-  /** Called with the selected room (or null) whenever the selection or the home changes. */
-  onSelectRoom?: (room: Room | null) => void
+  /**
+   * Called with the selected room (or null) whenever the selection or the home changes, and with the selected wall
+   * when a click on a wall selected the room, so the wall can show.
+   */
+  onSelectRoom?: (room: Room | null, wall: Wall | null) => void
   /** Called with the item where it is now on each step of a drag, and with null when the drag ends. */
   onDrag?: (item: Item | null) => void
   /** Called with all the items as they show on each live step of a move or turn, and as they went back to after a cancel. */
@@ -64,6 +68,8 @@ export type ItemControls = {
   selectedId: () => string | null
   /** The id of the selected room, or `null`. An item and a room are never selected together. */
   selectedRoomId: () => string | null
+  /** The selected wall, or `null`: a click on a wall selects it and the room on that side. */
+  selectedWall: () => Wall | null
   /** Clears the selection, item or room. */
   clear: () => void
   /** Selects a room, which clears any selected item. */
@@ -104,6 +110,7 @@ export const mountItemControls = ({
 }: ItemControlsOptions): ItemControls => {
   let selected: string | null = null
   let selectedRoom: string | null = null
+  let selectedWall: Wall | null = null
   let gesture: Gesture | null = null
   const raycaster = new THREE.Raycaster()
 
@@ -141,6 +148,16 @@ export const mountItemControls = ({
     return hit && home.floors.includes(hit.object as THREE.Mesh) ? hit.object.name : null
   }
 
+  /** The wall whose solid face is under the pointer, and the room on that side of it; null over anything else. */
+  const pickWall = (): { wall: Wall; room: string } | null => {
+    const home = view()
+    const solidWalls = home.walls.filter(({ mesh }) => mesh.visible && mesh.material.opacity === 1)
+    const [hit] = raycaster.intersectObjects([...home.floors.filter((floor) => floor.visible), ...home.items.filter((group) => group.visible), ...solidWalls.map(({ mesh }) => mesh)], true)
+    const piece = hit && solidWalls.find(({ mesh }) => mesh === hit.object)
+    if (!hit || !piece) return null
+    return { wall: piece.wall, room: roomOnSide(store.get().plan, piece.wall, { x: hit.point.x, y: hit.point.z }) }
+  }
+
   const findRoom = (id: string | null) => store.get().plan.rooms.find((room) => room.id === id) ?? null
 
   const show = (item: Item | null) => {
@@ -148,20 +165,22 @@ export const mountItemControls = ({
     for (const floor of view().floors) tintFloor(floor, floor.name === selectedRoom)
     selection.show(item)
     onSelect?.(item)
-    onSelectRoom?.(findRoom(selectedRoom))
+    onSelectRoom?.(findRoom(selectedRoom), selectedRoom === null ? null : selectedWall)
   }
 
   /** Selects an item, which clears any selected room. */
   const select = (id: string | null) => {
     selected = id
     selectedRoom = null
+    selectedWall = null
     show(findItem(id))
   }
 
-  /** Selects a room, which clears any selected item. */
-  const selectRoom = (id: string | null) => {
+  /** Selects a room, and one of its walls if given, which clears any selected item. */
+  const selectRoom = (id: string | null, wall: Wall | null = null) => {
     selected = null
     selectedRoom = id
+    selectedWall = id === null ? null : wall
     show(null)
   }
 
@@ -252,8 +271,13 @@ export const mountItemControls = ({
       aim(event)
       // View only: a tap shows the item under it. Otherwise a click on a room's floor selects the room,
       // and anywhere else clears the selection.
+      // A click on a wall selects that wall and the room on the clicked side.
       if (viewOnly) select(pickItem())
-      else selectRoom(pickRoom())
+      else {
+        const wall = pickWall()
+        if (wall) selectRoom(wall.room, wall.wall)
+        else selectRoom(pickRoom())
+      }
       return
     }
     const { item, preview: moved } = ended
@@ -340,6 +364,8 @@ export const mountItemControls = ({
     versionId = currentVersionId
     if (selected !== null && !findItem(selected)) selected = null
     if (selectedRoom !== null && !findRoom(selectedRoom)) selectedRoom = null
+    // A wall the plan no longer has (a corner moved, undo) is no longer selected; its room may still be.
+    if (selectedWall !== null && !wallsOf(store.get().plan).some((w) => isOnWall(w, selectedWall!))) selectedWall = null
     show(findItem(selected))
   }
 
@@ -348,5 +374,5 @@ export const mountItemControls = ({
     if (selected !== null || selectedRoom !== null) select(null)
   }
 
-  return { selectedId: () => selected, selectedRoomId: () => selectedRoom, clear: () => select(null), selectRoom, refresh, duplicateSelected, deleteSelected, deselect }
+  return { selectedId: () => selected, selectedRoomId: () => selectedRoom, selectedWall: () => selectedWall, clear: () => select(null), selectRoom, refresh, duplicateSelected, deleteSelected, deselect }
 }

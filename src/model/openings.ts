@@ -2,6 +2,7 @@
 // An opening names its wall by the wall's two corner points. Its offset is measured from the
 // opening's own `wall.a` to its near edge, so the opening spans [offset, offset + width] along a → b.
 // Every helper returns a new Plan (or null when the change is refused) and leaves the given one untouched.
+import type { FloorMeasure } from './distances.ts'
 import { outwardNormal } from './fade.ts'
 import { wallHeight, wallLength, wallsOf, type Plan, type Point, type Wall } from './plan.ts'
 
@@ -144,6 +145,21 @@ export const alongWall = (wall: WallRef, point: Point): number => {
   return Math.min(Math.max(t, 0), length)
 }
 
+/**
+ * The lines shown while an opening is dragged: from each end of `wall` to the opening's near edge, along the wall's
+ * centre line, in floor coordinates (plan y is floor z). The same ends its offset is measured from. A side where the
+ * opening touches the end of the wall has no line.
+ */
+export const openingDistances = (opening: Opening, wall: WallRef): FloorMeasure[] => {
+  const length = Math.hypot(wall.b.x - wall.a.x, wall.b.y - wall.a.y)
+  const at = (along: number) => ({ x: wall.a.x + ((wall.b.x - wall.a.x) * along) / length, z: wall.a.y + ((wall.b.y - wall.a.y) * along) / length })
+  const { start, end } = spanOn(opening, wall)
+  const lines: FloorMeasure[] = []
+  if (start > 0) lines.push({ from: at(0), to: at(start), distance: start })
+  if (end < length) lines.push({ from: at(end), to: at(length), distance: length - end })
+  return lines
+}
+
 /** The opening on `wall` that covers the point `along` cm from `wall.a`, if any. */
 export const openingAt = (plan: Plan, wall: WallRef, along: number): Opening | undefined =>
   openingsOf(plan).find((o) => {
@@ -168,7 +184,7 @@ export const newOpening = (plan: Plan, kind: OpeningKind, wall: Wall, along: num
 }
 
 /** Of the wall's rooms, the one on the same side as `side`; the first when there's no side or no match. */
-const roomOnSide = (plan: Plan, wall: Wall, side?: Point): string => {
+export const roomOnSide = (plan: Plan, wall: Wall, side?: Point): string => {
   if (side) {
     const mid = { x: (wall.a.x + wall.b.x) / 2, y: (wall.a.y + wall.b.y) / 2 }
     for (const room of plan.rooms.filter((r) => wall.rooms.includes(r.id))) {
