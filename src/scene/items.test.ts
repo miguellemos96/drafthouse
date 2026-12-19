@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import * as THREE from 'three'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { Item } from '../model/item.ts'
 import { partCentre, partsOf, shadeColour } from '../model/placement.ts'
 import { sampleHome, sampleItems } from '../model/sample.ts'
@@ -84,6 +85,18 @@ describe('buildItem', () => {
     expect(size.x).toBeCloseTo(door.size.width)
     expect(size.y).toBeCloseTo(door.size.height)
     expect(size.z).toBeCloseTo(door.size.depth)
+  })
+
+  it('draws a rounded part as a rounded box, sized to its part, with its radius', () => {
+    const item = sofa({ rotation: 0 })
+    const parts = partsOf(item)
+    meshes(buildItem(item)).forEach((mesh, i) => {
+      expect(parts[i].radius).toBeGreaterThan(0)
+      expect(mesh.geometry).toBeInstanceOf(RoundedBoxGeometry)
+      const { width, height, depth, radius } = (mesh.geometry as RoundedBoxGeometry).parameters
+      expect([width, depth, height]).toEqual([parts[i].size.width, parts[i].size.depth, parts[i].size.height])
+      expect(radius).toBe(parts[i].radius)
+    })
   })
 
   it('draws an unknown template as a box of the item size', () => {

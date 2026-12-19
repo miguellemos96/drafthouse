@@ -1,17 +1,21 @@
 // Draws items: one group per item, one mesh per template part (see src/model/placement.ts).
 import * as THREE from 'three'
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { Item } from '../model/item.ts'
 import { itemPlacement, partsOf, shadeColour } from '../model/placement.ts'
 import type { Part } from '../model/templates.ts'
 
 const CYLINDER_SEGMENTS = 24
+/** Segments in each rounded edge of a rounded box. */
+const ROUND_SEGMENTS = 3
 /** A clashing item's parts are mixed this far toward red, so their own colour still shows. */
 const CLASH_RED = 0xe0242a
 const CLASH_MIX = 0.55
 
 export type ItemMesh = THREE.Mesh<THREE.BoxGeometry | THREE.CylinderGeometry, THREE.MeshStandardMaterial>
 
-const partGeometry = ({ shape, size, axis }: Part) => {
+const partGeometry = ({ shape, size, axis, radius }: Part) => {
+  if (shape === 'box' && radius) return new RoundedBoxGeometry(size.width, size.height, size.depth, ROUND_SEGMENTS, radius)
   if (shape === 'box') return new THREE.BoxGeometry(size.width, size.height, size.depth)
   // A unit-diameter cylinder scaled to the part's diameters, so an oval leg keeps its width and depth.
   const geometry = new THREE.CylinderGeometry(0.5, 0.5, 1, CYLINDER_SEGMENTS)

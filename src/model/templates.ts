@@ -1,24 +1,14 @@
-// Templates turn an item's size into simple 3D parts, in item space (see item.ts).
+// Templates turn an item's size into simple 3D parts, in item space (see item.ts), drawn with the
+// pieces of the drawing toolkit (toolkit.ts).
 // Every part lies inside the box from (-width/2, 0, -depth/2) to (width/2, height, depth/2).
 // Each fixed measurement (a leg's thickness, a seat's height) is capped by a share of the
 // size, so tiny or odd sizes still give positive parts that fit.
 
 import type { FloorRect, Mount, Size } from './item.ts'
-import { sofaMeasured } from './sofas.ts'
+import { sofaDefaults, sofaMeasured, sofaParts } from './sofas.ts'
+import { box, cushion, cylinder, disc, frame, LEG_SHADE, legs, panel, sidePanels, type Part } from './toolkit.ts'
 
-export interface Part {
-  /**
-   * A cylinder stands upright; its width and depth are its diameters along X and Z.
-   * With `axis: 'z'` it lies along Z instead, facing the front: its width and height are its
-   * diameters along X and Y, and its depth is its length.
-   */
-  shape: 'box' | 'cylinder'
-  axis?: 'z'
-  center: { x: number; y: number; z: number }
-  size: Size
-  /** Lightness change from the item's colour, from -1 (black) to 1 (white). Negative is darker. */
-  shade?: number
-}
+export type { Part }
 
 /** Named sizes of a measured item's parts, in cm, such as `seatHeight`. See "Measurement" in docs/spec.md. */
 export type Measurements = Record<string, number>
@@ -93,57 +83,9 @@ export function resolveMeasured(
   return { layout, measurements, problems: measured.problems(layout, measurements) }
 }
 
-const LEG_SHADE = -0.3
-
-function cylinder(y0: number, diameterX: number, diameterZ: number, height: number, shade?: number): Part {
-  const part: Part = { shape: 'cylinder', center: { x: 0, y: y0 + height / 2, z: 0 }, size: { width: diameterX, depth: diameterZ, height } }
-  if (shade !== undefined) part.shade = shade
-  return part
-}
-
-function box(x: number, y0: number, z: number, width: number, height: number, depth: number, shade?: number): Part {
-  const part: Part = { shape: 'box', center: { x, y: y0 + height / 2, z }, size: { width, depth, height } }
-  if (shade !== undefined) part.shade = shade
-  return part
-}
-
-function cylinderAt(x: number, y0: number, z: number, width: number, height: number, depth: number, shade?: number): Part {
-  const part: Part = { shape: 'cylinder', center: { x, y: y0 + height / 2, z }, size: { width, depth, height } }
-  if (shade !== undefined) part.shade = shade
-  return part
-}
-
-function fourLegs(size: Size, leg: number, height: number, shape: Part['shape']): Part[] {
-  const x = size.width / 2 - leg / 2
-  const z = size.depth / 2 - leg / 2
-  return [
-    [-x, -z],
-    [x, -z],
-    [x, z],
-    [-x, z],
-  ].map(([lx, lz]) => ({
-    shape,
-    center: { x: lx, y: height / 2, z: lz },
-    size: { width: leg, depth: leg, height },
-    shade: LEG_SHADE,
-  }))
-}
-
-// Base, back and two arms. Used by the sofa and the armchair.
-function upholstered({ width, depth, height }: Size): Part[] {
-  const arm = Math.min(20, width * 0.15)
-  const seat = Math.min(42, height * 0.5)
-  const armHeight = Math.min(62, height * 0.75)
-  const back = Math.min(20, depth * 0.25)
-  const inner = width - 2 * arm
-  const armX = width / 2 - arm / 2
-  return [
-    box(0, 0, 0, inner, seat, depth),
-    box(0, seat, -depth / 2 + back / 2, inner, height - seat, back),
-    box(-armX, 0, 0, arm, armHeight, depth),
-    box(armX, 0, 0, arm, armHeight, depth),
-  ]
-}
+// Base, back and two arms, as cushions: a straight sofa with the default measurements for its size.
+// Used by the sofa and the armchair.
+const upholstered = (size: Size): Part[] => sofaParts('straight', sofaDefaults(size, 'straight'))
 
 /** Height per shelf: one shelf per ~35 cm of height, and at least one. */
 const SHELF_SPACING = 35
@@ -156,9 +98,8 @@ function shelfParts({ width, depth, height }: Size): Part[] {
   const count = shelfCount(height)
   const board = Math.min(2, (height * 0.5) / count)
   const step = count > 1 ? (height - board) / (count - 1) : 0
-  const sideX = width / 2 - side / 2
-  const shelves = Array.from({ length: count }, (_, i) => box(0, i * step, 0, width - 2 * side, board, depth))
-  return [box(-sideX, 0, 0, side, height, depth, LEG_SHADE), box(sideX, 0, 0, side, height, depth, LEG_SHADE), ...shelves]
+  const shelves = Array.from({ length: count }, (_, i) => panel(0, i * step, 0, width - 2 * side, board, depth))
+  return [...sidePanels(width, depth, side, height), ...shelves]
 }
 
 // Base, pole and shade. A ceiling lamp is a pendant: a canopy at the top, a cord, and the shade at the bottom.
@@ -170,16 +111,16 @@ function lampParts({ width, depth, height }: Size, mount: Mount = 'floor'): Part
   if (mount === 'ceiling') {
     const canopy = Math.min(12, width * 0.4, depth * 0.4)
     return [
-      cylinder(0, width, depth, shadeHeight, 0.3),
-      cylinder(shadeHeight, pole, pole, stem, LEG_SHADE),
-      cylinder(height - end, canopy, canopy, end, LEG_SHADE),
+      cylinder(0, 0, 0, width, shadeHeight, depth, 0.3),
+      cylinder(0, shadeHeight, 0, pole, stem, pole, LEG_SHADE),
+      cylinder(0, height - end, 0, canopy, end, canopy, LEG_SHADE),
     ]
   }
   const base = Math.min(30, width * 0.6, depth * 0.6)
   return [
-    cylinder(0, base, base, end, LEG_SHADE),
-    cylinder(end, pole, pole, stem, LEG_SHADE),
-    cylinder(height - shadeHeight, width, depth, shadeHeight, 0.3),
+    cylinder(0, 0, 0, base, end, base, LEG_SHADE),
+    cylinder(0, end, 0, pole, stem, pole, LEG_SHADE),
+    cylinder(0, height - shadeHeight, 0, width, shadeHeight, depth, 0.3),
   ]
 }
 
@@ -211,9 +152,9 @@ export const templates = {
       const leg = Math.min(4, width * 0.15, depth * 0.15)
       const legHeight = seat - thickness
       return [
-        box(0, legHeight, 0, width, thickness, depth),
-        box(0, seat, -depth / 2 + back / 2, width, height - seat, back),
-        ...fourLegs(size, leg, legHeight, 'cylinder'),
+        panel(0, legHeight, 0, width, thickness, depth),
+        panel(0, seat, -depth / 2 + back / 2, width, height - seat, back),
+        ...legs(size, leg, legHeight, 'cylinder'),
       ]
     },
   },
@@ -224,7 +165,7 @@ export const templates = {
       const top = Math.min(4, size.height * 0.1)
       const leg = Math.min(6, size.width * 0.1, size.depth * 0.1)
       const legHeight = size.height - top
-      return [box(0, legHeight, 0, size.width, top, size.depth), ...fourLegs(size, leg, legHeight, 'box')]
+      return [panel(0, legHeight, 0, size.width, top, size.depth), ...legs(size, leg, legHeight, 'box')]
     },
   },
   desk: {
@@ -234,12 +175,7 @@ export const templates = {
       const top = Math.min(3, height * 0.1)
       const side = Math.min(3, width * 0.1)
       const sideHeight = height - top
-      const sideX = width / 2 - side / 2
-      return [
-        box(0, sideHeight, 0, width, top, depth),
-        box(-sideX, 0, 0, side, sideHeight, depth, LEG_SHADE),
-        box(sideX, 0, 0, side, sideHeight, depth, LEG_SHADE),
-      ]
+      return [panel(0, sideHeight, 0, width, top, depth), ...sidePanels(width, depth, side, sideHeight)]
     },
   },
   bed: {
@@ -247,15 +183,15 @@ export const templates = {
     defaultMount: 'floor',
     parts: ({ width, depth, height }) => {
       const head = Math.min(8, depth * 0.1)
-      const frame = Math.min(30, height * 0.3)
+      const base = Math.min(30, height * 0.3)
       const mattress = Math.min(20, height * 0.2)
       const inset = Math.min(2, width * 0.02, depth * 0.02)
-      const frameDepth = depth - head
-      const frameZ = head / 2
+      const front = depth / 2
+      const back = -depth / 2 + head
       return [
-        box(0, 0, frameZ, width, frame, frameDepth, -0.2),
-        box(0, frame, frameZ, width - 2 * inset, mattress, frameDepth - 2 * inset, 0.3),
-        box(0, 0, -depth / 2 + head / 2, width, height, head, -0.2),
+        box(0, 0, (back + front) / 2, width, base, front - back, -0.2),
+        ...cushion(-width / 2 + inset, width / 2 - inset, base, base + mattress, back + inset, front - inset, 0.3),
+        panel(0, 0, -depth / 2 + head / 2, width, height, head, -0.2),
       ]
     },
   },
@@ -270,8 +206,8 @@ export const templates = {
       const doorZ = depth / 2 - door / 2
       return [
         box(0, 0, -door / 2, width, height, depth - door),
-        box(-doorX, 0, doorZ, doorWidth, height, door, 0.1),
-        box(doorX, 0, doorZ, doorWidth, height, door, 0.1),
+        panel(-doorX, 0, doorZ, doorWidth, height, door, 0.1),
+        panel(doorX, 0, doorZ, doorWidth, height, door, 0.1),
       ]
     },
   },
@@ -313,8 +249,8 @@ export const templates = {
       const bowlWidth = width * 0.85
       const bowlZ = -depth / 2 + tank + bowlDepth / 2
       return [
-        cylinderAt(0, 0, bowlZ, bowlWidth, bowlHeight, bowlDepth),
-        cylinderAt(0, bowlHeight, bowlZ, bowlWidth, seat, bowlDepth, 0.2),
+        cylinder(0, 0, bowlZ, bowlWidth, bowlHeight, bowlDepth),
+        cylinder(0, bowlHeight, bowlZ, bowlWidth, seat, bowlDepth, 0.2),
         box(0, bowlHeight / 2, -depth / 2 + tank / 2, width, height - bowlHeight / 2, tank),
       ]
     },
@@ -326,7 +262,7 @@ export const templates = {
       const rim = Math.min(15, height * 0.4)
       return [
         box(0, 0, 0, width * 0.6, height - rim, depth * 0.7, -0.1),
-        cylinderAt(0, height - rim, 0, width, rim, depth),
+        cylinder(0, height - rim, 0, width, rim, depth),
       ]
     },
   },
@@ -338,7 +274,7 @@ export const templates = {
       const basin = Math.min(18, height * 0.3)
       const pedestal = Math.min(20, width * 0.4, depth * 0.6)
       return [
-        cylinderAt(0, 0, 0, pedestal, height - basin, pedestal, -0.1),
+        cylinder(0, 0, 0, pedestal, height - basin, pedestal, -0.1),
         box(0, height - basin, 0, width, basin, depth),
       ]
     },
@@ -355,16 +291,7 @@ export const templates = {
     parts: ({ width, depth, height }) => {
       const side = Math.min(8, width * 0.15, depth * 0.15)
       const bottom = Math.min(5, height * 0.2)
-      const innerWidth = width - 2 * side
-      const sideX = width / 2 - side / 2
-      const sideZ = depth / 2 - side / 2
-      return [
-        box(0, 0, 0, innerWidth, bottom, depth - 2 * side, 0.2),
-        box(-sideX, 0, 0, side, height, depth),
-        box(sideX, 0, 0, side, height, depth),
-        box(0, 0, -sideZ, innerWidth, height, side),
-        box(0, 0, sideZ, innerWidth, height, side),
-      ]
+      return [panel(0, 0, 0, width - 2 * side, bottom, depth - 2 * side, 0.2), ...frame({ width, depth }, side, height)]
     },
   },
   hob: {
@@ -380,7 +307,7 @@ export const templates = {
         [1, -1],
         [-1, 1],
         [1, 1],
-      ].map(([sx, sz]) => cylinderAt((sx * width) / 4, slab, (sz * depth) / 4, diameter, burner, diameter, -0.4))
+      ].map(([sx, sz]) => cylinder((sx * width) / 4, slab, (sz * depth) / 4, diameter, burner, diameter, -0.4))
       return [box(0, 0, 0, width, slab, depth), ...burners]
     },
   },
@@ -392,7 +319,7 @@ export const templates = {
       const door = Math.min(3, depth * 0.1)
       return [
         box(0, 0, -door / 2, width, height, depth - door),
-        box(0, 0, depth / 2 - door / 2, width, height * 0.8, door, -0.4),
+        panel(0, 0, depth / 2 - door / 2, width, height * 0.8, door, -0.4),
       ]
     },
   },
@@ -421,8 +348,8 @@ export const templates = {
       const doorZ = depth / 2 - door / 2
       return [
         box(0, 0, -door / 2, width, height, depth - door),
-        box(0, 0, doorZ, width, lower, door, 0.1),
-        box(0, lower + gap, doorZ, width, height - lower - gap, door, 0.1),
+        panel(0, 0, doorZ, width, lower, door, 0.1),
+        panel(0, lower + gap, doorZ, width, height - lower - gap, door, 0.1),
       ]
     },
   },
@@ -434,14 +361,7 @@ export const templates = {
     parts: ({ width, depth, height }) => {
       const door = Math.min(3, depth * 0.1)
       const diameter = Math.min(35, width * 0.6, height * 0.6)
-      const doorPart: Part = {
-        shape: 'cylinder',
-        axis: 'z',
-        center: { x: 0, y: height * 0.45, z: depth / 2 - door / 2 },
-        size: { width: diameter, depth: door, height: diameter },
-        shade: -0.4,
-      }
-      return [box(0, 0, -door / 2, width, height, depth - door), doorPart]
+      return [box(0, 0, -door / 2, width, height, depth - door), disc(0, height * 0.45, depth / 2 - door / 2, diameter, door, -0.4)]
     },
   },
 } satisfies Record<string, Template>
