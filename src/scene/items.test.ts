@@ -93,7 +93,8 @@ describe('buildItem', () => {
     meshes(buildItem(item)).forEach((mesh, i) => {
       expect(parts[i].radius).toBeGreaterThan(0)
       expect(mesh.geometry).toBeInstanceOf(RoundedBoxGeometry)
-      const { width, height, depth, radius } = (mesh.geometry as RoundedBoxGeometry).parameters
+      // three's typings leave out the radius, which RoundedBoxGeometry keeps in its parameters.
+      const { width, height, depth, radius } = mesh.geometry.parameters as THREE.BoxGeometry['parameters'] & { radius: number }
       expect([width, depth, height]).toEqual([parts[i].size.width, parts[i].size.depth, parts[i].size.height])
       expect(radius).toBe(parts[i].radius)
     })
