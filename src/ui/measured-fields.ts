@@ -45,7 +45,7 @@ const boundsOf = (rects: Rect[]): Rect => ({
 })
 
 const rectElement = (r: Rect, dy = 0) =>
-  svgElement('rect', { x: r.x0, y: r.y0 + dy, width: r.x1 - r.x0, height: r.y1 - r.y0, fill: '#dfe6ee', stroke: '#51606f', 'stroke-width': 1.5 })
+  svgElement('rect', { x: r.x0, y: r.y0 + dy, width: r.x1 - r.x0, height: r.y1 - r.y0, class: 'part', 'stroke-width': 1.5 })
 
 /** What to draw: the measurements when they fit together, else the layout's defaults from the given size. */
 const drawable = (measured: MeasuredTemplate, layout: string, m: Measurements, base: Size): Measurements =>
@@ -102,17 +102,17 @@ function measureDrawing(measured: MeasuredTemplate, layout: string, m: Measureme
     const group = svgElement('g', { 'data-measurement': d.name })
     const groupTitle = svgElement('title')
     groupTitle.textContent = measurementLabel(d.name)
-    group.append(groupTitle, svgElement('line', { x1: d.a.x, y1: d.a.y + dy, x2: d.b.x, y2: d.b.y + dy, stroke: '#c0392b', 'stroke-width': 2 }))
+    group.append(groupTitle, svgElement('line', { x1: d.a.x, y1: d.a.y + dy, x2: d.b.x, y2: d.b.y + dy, class: 'dimension', 'stroke-width': 2 }))
     // A short end mark across the line at each end.
     for (const p of [d.a, d.b]) {
       const tick = d.level ? { x1: p.x, x2: p.x, y1: p.y + dy - 5, y2: p.y + dy + 5 } : { x1: p.x - 5, x2: p.x + 5, y1: p.y + dy, y2: p.y + dy }
-      group.append(svgElement('line', { ...tick, stroke: '#c0392b', 'stroke-width': 2 }))
+      group.append(svgElement('line', { ...tick, class: 'dimension', 'stroke-width': 2 }))
     }
     // The letter sits beside the middle of the line, on its outer side.
     const side = d.offset < 0 ? -1 : 1
     const mx = (d.a.x + d.b.x) / 2 + (d.level ? 0 : side * fontSize * 0.75)
     const my = (d.a.y + d.b.y) / 2 + dy + (d.level ? side * fontSize * 0.75 : 0)
-    const text = svgElement('text', { x: mx, y: my, 'font-size': fontSize, 'font-weight': 'bold', fill: '#c0392b', 'text-anchor': 'middle', 'dominant-baseline': 'central' })
+    const text = svgElement('text', { x: mx, y: my, 'font-size': fontSize, 'font-weight': 'bold', class: 'dimension-letter', 'text-anchor': 'middle', 'dominant-baseline': 'central' })
     text.textContent = letter(names.indexOf(d.name))
     group.append(text)
     svg.append(group)

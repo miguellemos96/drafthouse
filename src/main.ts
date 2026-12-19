@@ -90,12 +90,12 @@ declare global {
 }
 
 const container = document.getElementById('view')!
-const renderer = new THREE.WebGLRenderer({ antialias: true })
+// The view is see-through: the page behind it shows the --color-view token, so the theme sets the background.
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
 renderer.setPixelRatio(window.devicePixelRatio)
 container.appendChild(renderer.domElement)
 
 const scene = new THREE.Scene()
-scene.background = new THREE.Color(0xf4f4f2)
 const grid = new THREE.GridHelper(2000, 40) // 20 m, 50 cm squares; 1 unit = 1 cm
 grid.position.y = -1 // just under the floors, so they don't flicker against it
 scene.add(grid)
