@@ -7,7 +7,7 @@
 // measurement in place of the plain sizes; the width, depth and height fields move in among them.
 // Add is blocked while a measurement breaks the limits (see src/model/measuredItem.ts).
 import { t, type StringKey } from '../i18n/index.ts'
-import type { Size } from '../model/item.ts'
+import { DEFAULT_ITEM_COLOUR, type Size } from '../model/item.ts'
 import { addAllowed, assignChip, chipSizes, type ChipAssignment, type ReadError } from '../model/linkProduct.ts'
 import { measuredItemValues, measurementErrors, measurementsFor } from '../model/measuredItem.ts'
 import { ITEM_SIZE_LIMITS, itemFormErrors, SIZE_FIELDS, type ItemFormField, type ItemFormValues, type SizeField } from '../model/newItem.ts'
@@ -34,7 +34,6 @@ export type ItemForm = {
 }
 
 const DEFAULT_TEMPLATE = 'box'
-const DEFAULT_COLOUR = '#8c8c8c'
 const DEFAULT_CURRENCY = 'EUR'
 
 export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormValues) => void): ItemForm {
@@ -329,7 +328,7 @@ export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormV
       }
     }
     fillDefaultSizes()
-    colour.input.value = prefill.colour ?? DEFAULT_COLOUR
+    colour.input.value = prefill.colour ?? DEFAULT_ITEM_COLOUR
     price.input.value = prefill.price === undefined ? '' : String(prefill.price)
     currency.input.value = prefill.currency ?? DEFAULT_CURRENCY
     render()

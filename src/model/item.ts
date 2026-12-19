@@ -19,6 +19,9 @@ export interface Product {
   photoUrl?: string
 }
 
+/** The colour a new item starts with when nothing else suggests one: a neutral mid grey. */
+export const DEFAULT_ITEM_COLOUR = '#8c8c8c'
+
 export interface Item {
   id: string
   name: string
