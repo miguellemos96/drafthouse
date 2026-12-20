@@ -2,7 +2,7 @@
 // Sources, earliest wins per field: JSON-LD Product, then meta tags, then the visible text.
 // See "Link reader" in docs/spec.md.
 
-import { parse, type HTMLElement } from 'node-html-parser'
+import { parse, type HTMLElement, type Node } from 'node-html-parser'
 import { parseDimensions } from './dimensions.ts'
 
 /** Template ids for the v1 templates in docs/spec.md ("Items"). */
@@ -194,7 +194,12 @@ const PACKAGING = '[id*="packaging"], [class*="__package"]'
 
 const visibleText = (root: HTMLElement): string => {
   const body = root.querySelector('body') ?? root
-  for (const hidden of body.querySelectorAll(`script, style, noscript, template, ${PACKAGING}`)) hidden.remove()
+  // Dropped in one pass per parent: the library's remove() rebuilds its parent's child list on every call,
+  // which is quadratic for a page with many hidden siblings (#173).
+  const hidden = new Set<Node>(body.querySelectorAll(`script, style, noscript, template, ${PACKAGING}`))
+  const parents = new Set<Node>()
+  for (const node of hidden) if (node.parentNode) parents.add(node.parentNode)
+  for (const parent of parents) parent.childNodes = parent.childNodes.filter((child) => !hidden.has(child))
   return body.structuredText
 }
 
