@@ -55,6 +55,15 @@ describe('extractProduct', () => {
     it('reads sizes from visible text only, ignoring scripts and styles', () => {
       expect(extractProduct(fixture('text-only.html'), PAGE)).toEqual({ width: 160, depth: 90, height: 75 })
     })
+
+    it('drops many hidden siblings quickly, so one page cannot block the server (#173)', () => {
+      const html = `<body><p>Largura: 160 cm</p><p>Profundidade: 90 cm</p><p>Altura: 75 cm</p>${'<style></style>'.repeat(100_000)}<template>Largura: 999 cm</template></body>`
+      const start = performance.now()
+      const product = extractProduct(html, PAGE)
+      const elapsed = performance.now() - start
+      expect(product).toEqual({ width: 160, depth: 90, height: 75 })
+      expect(elapsed).toBeLessThan(2000)
+    })
   })
 
   describe('JSON-LD', () => {
