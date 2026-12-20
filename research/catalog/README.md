@@ -14,4 +14,4 @@ The research lane takes the topic researched longest ago ("never" first, then th
 | Bathroom | [bathroom.md](bathroom.md) | 2026-12-19 | Sanitaryware exists; vanity units, shower screens, tall cabinets and wall-hung toilets are missing, not filed (cap reached). |
 | Hallway and storage | [hallway-and-storage.md](hallway-and-storage.md) | 2026-12-20 | Only a plain shelf and wardrobe exist; shoe cabinets, hall consoles, cube shelving and coat racks are missing, not filed (cap reached), shoe cabinet first. |
 | Kids' room | [kids-room.md](kids-room.md) | 2026-12-20 | No kids' pieces exist; bunk and loft beds, trundle beds, cots and children's tables and chairs are missing, not filed (cap reached), bunk bed first. |
-| Outdoor | | never | |
+| Outdoor | [outdoor.md](outdoor.md) | 2026-12-20 | No outdoor pieces exist; lounge corner sofas, bistro sets, loungers and parasols are missing, not filed (cap reached), lounge corner sofa first. |
