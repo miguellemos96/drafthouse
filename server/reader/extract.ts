@@ -108,7 +108,7 @@ const number = (value: Json): number | undefined => {
 // UN/CEFACT codes used by schema.org's QuantitativeValue.unitCode.
 const UNIT_CODES: Record<string, string> = { CMT: 'cm', MMT: 'mm', MTR: 'm', INH: 'in' }
 
-// A size or its unit is a few characters ("80 cm", "centimetres"). Longer strings aren't read (#176).
+// A size or its unit is a few characters ("80 cm", "centimetres"). Longer strings aren't read (#176, #182).
 const MAX_SIZE_TEXT = 64
 
 const size = (value: Json): number | undefined => {
