@@ -1,6 +1,6 @@
 # Bedroom
 
-Researched 2026-12-19. Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, Sklum and MediaMarkt (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (floor mirrors, wall beds, beds with drawers). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, Sklum and MediaMarkt (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -48,6 +48,22 @@ Rules of thumb that matter for the plan:
 - The bedside table top sits near the mattress top (50–60).
 - Wardrobes come in two heights: about 200 and about 236 (IKEA PAX: 201 and 236).
 
+## Second pass (2026-12-20)
+
+Templates are unchanged since the first pass, and #121 is still open.
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Floor mirror (espejo de pie) | tall rectangle or arched top, thin metal or solid wood frame; leans on the wall or stands on a fold-out back leg; most can also hang | 40–80 × 2–35 × 150–180 (depth 1.5–3 leaning, about 35 with the back leg out) | 50 × 3 × 160 | frame, glass panel, optional back leg |
+| Bed frame with drawers (MALM-like) | plain panel frame, low footboard, two or four wide drawers under the side rails | mattress + 15–20 width, + 9 length; footboard about 38, headboard about 100 | 176 × 209 × 100 | frame, mattress, headboard, footboard, drawer fronts |
+| Wall bed (cama abatible vertical) | a tall cabinet whose front folds down into a bed; closed it is a wardrobe-like box | single: 100–105 × 36–45 × 215–220; double: 150–165 × 45–55 × 215–220 | 155 × 50 × 220 (closed) | cabinet, front panel, mattress, fold-down legs |
+
+Notes for the plan:
+
+- A wall bed has two footprints: closed (a cabinet about 50 deep) and open (the full bed length). Like the folding dining tables in [dining.md](dining.md), it needs an open and a closed state.
+- Drawers under a bed need about 60 clear beside the bed to pull out (drawer depth about 59).
+- Floor mirrors lean, so their footprint is shallow but they need a wall behind them.
+
 ## Gaps and what was filed
 
 Nothing filed this round: catalog issues are at the cap of 5 (#147, #148, #149, #150, #153).
@@ -59,6 +75,11 @@ Nothing filed this round: catalog issues are at the cap of 5 (#147, #148, #149, 
 | Sliding-door wardrobe | common in Spanish flats, changes the clearance in front | as a wardrobe style in #121, or its own issue if #121 stays generic |
 | Storage bed and bed on legs | the two most sold bed types; today's bed is one fixed shape | bed styles in #121 |
 | Dressing table, end-of-bed bench | less common | later; the bench could share parts with the dining bench |
+| Bed with drawers | a common IKEA bed; drawers change the clearance beside the bed | bed style in #121 |
+| Floor mirror | cheap, very common, a simple shape | file after the bedside table and chest of drawers |
+| Wall bed | small flats and guest rooms; needs open and closed footprints | later, with the folding tables |
+
+Second pass (2026-12-20): still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed.
 
 ## Sources
 
@@ -67,4 +88,7 @@ Nothing filed this round: catalog issues are at the cap of 5 (#147, #148, #149, 
 - Headboards: [Carrefour headboard 160](https://www.carrefour.es/cabecero-cala-polipiel-beige-160/8434196095915/p), [Leroy Merlin headboard 150 × 60](https://www.leroymerlin.es/productos/cabecero-aura-tapizado-en-tela-gris-claro-150x60-cm-88909533.html), [hola.com headboard guide](https://www.hola.com/decoracion/20250930855853/cabeceros-tapizados-tendencia-dormitorios-comodidad-asilamiento-estilo-am/)
 - Bedside tables and chests: [IKEA MALM 2 drawers](https://www.islas.ikea.es/mallorca/en/pd/malm-2-drawer-chest-art-90625319), [IKEA HEMNES bedside table](https://www.ikea.com/es/en/p/hemnes-bedside-table-white-stain-20200456), [IKEA HEMNES 6 drawers](https://www.islas.ikea.es/elhierro/es/pd/hemnes-comoda-vertical-de-6-cajones-108x50x131cm-art-60239273), [IKEA IDANÄS 6 drawers](https://www.islas.ikea.es/elhierro/es/pd/idanas-comoda-de-6-cajones-blanco-art-20458700), [Leroy Merlin Watson chest](https://www.leroymerlin.es/productos/comoda-watson-5-cajones-107x43cm-roble-91967397.html), [Leroy Merlin tall chest](https://www.leroymerlin.es/productos/meyvaser-sinfonier-con-5-cajones-y-con-patas-comoda-cajonera-dormitorio-color-mauvella-rayas-60cm-ancho-x-118-5cm-alto-x-37-8cm-fondo-95465578.html)
 - Wardrobes: [Leroy Merlin sliding 150 × 200 × 60](https://www.leroymerlin.es/productos/armario-puerta-corredera-one-150x200x60cm-con-2-puertas-color-roble-82142683.html), [Leroy Merlin Garona 140](https://www.leroymerlin.es/productos/armario-puerta-corredera-garona-140x200x60cm-2-puertas-color-blanco-y-4-cajones-94944670.html), [IKEA PAX sliding](https://www.ikea.com/us/es/p/pax-grimo-armario-puertas-corredizas-blanco-vidrio-transparente-blanco-s99560832)
+- Floor mirrors: [Leroy Merlin arched 164 × 54](https://www.leroymerlin.es/productos/espejo-de-pie-arqueado-164x54-cm-espejo-de-suelo-y-pared-con-marco-metalico-para-dormitorio-vestidor-y-salon-negro-99214347.html), [Leroy Merlin 50 × 170 with back leg](https://www.leroymerlin.es/productos/espejo-cuerpo-entero-homcom-aleacion-de-aluminio-vidrio-templado-oro-50x1-5x170-cm-92653370.html), [Leroy Merlin 180 × 80](https://www.leroymerlin.es/productos/espejo-de-cuerpo-entero-180-x-80-cm-espejo-de-pie-espejo-de-pie-con-marco-de-aleacion-de-aluminio-espejo-de-pared-de-marco-fino-94611626.html)
+- Beds with drawers: [IKEA MALM 140 with drawers](https://www.islas.ikea.es/ibiza/es/pd/malm-cama-140-estructura-con-dos-cajones-y-somier-de-laminas-luroy-blanco-spr-19175976), [IKEA MALM 160 with drawers](https://www.islas.ikea.es/lanzarote/es/pd/malm-cama-160-estructura-con-dos-cajones-y-somier-de-laminas-luroy-blanco-spr-79175983)
+- Wall beds: [El Corte Inglés Noel double](https://www.elcorteingles.es/hogar/A48722655-cama-doble-abatible-vertical-noel-el-corte-ingles/), [Leroy Merlin 150 × 200](https://www.leroymerlin.es/productos/muemue-cama-abatible-vertical-blanco-150x200cm-95038040.html), [MediaMarkt 90 × 190](https://www.mediamarkt.es/es/product/_canape-miroytengo-plegable-juvenil-invitados-abatible-vertical-mate-90x190-cm-103-cm-melamina-blanco-174078511.html)
 - Dressing tables and benches: [IKEA BRIMNES dressing table](https://www.ikea.com/cl/es/p/brimnes-tocador-blanco-70290459), [Carrefour dressing table](https://www.carrefour.es/tocador-blanco-865-x-35-x-136-cm/8690004246744/p), [ManoMano end-of-bed bench](https://www.manomano.es/p/homcom-banco-pie-de-cama-taburete-pie-de-cama-tapizado-en-lino-sintetico-con-patas-de-acero-y-asiento-acolchado-estilo-moderno-gris-claro-210604766)
