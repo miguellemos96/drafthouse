@@ -38,7 +38,24 @@ input[aria-invalid="true"] { border-color: var(--color-danger); }
 /* A pressed toggle */
 #snap-toggle[aria-pressed="true"], #opening-tools button[aria-pressed="true"], #draw-room button[aria-pressed="true"] { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent-border); }
 
-#language { position: fixed; top: var(--space-6); right: var(--space-6); z-index: 1; font: inherit; padding: var(--space-2) var(--space-3); }
+#app-menus { position: fixed; top: var(--space-6); right: var(--space-6); z-index: 2; display: flex; align-items: flex-start; gap: var(--space-4); }
+#app-menus .menu { position: relative; }
+#app-menus > .menu > button, #settings-button { font: inherit; padding: var(--space-2) var(--space-5); }
+#language { font: inherit; padding: var(--space-2) var(--space-3); }
+body > #language { position: fixed; top: var(--space-6); right: var(--space-6); z-index: 1; }
+#view-menu, #settings { position: absolute; top: calc(100% + var(--space-2)); background: var(--color-surface); border: 1px solid var(--color-border); border-radius: var(--radius-md); box-shadow: var(--shadow-panel); }
+#view-menu[hidden], #settings[hidden] { display: none; }
+#view-menu { left: 0; min-width: 140px; padding: var(--space-2); }
+#view-menu [role="group"] { display: grid; }
+#view-menu .menu-heading { padding: var(--space-2) var(--space-4); font-size: 0.8rem; color: var(--color-text-muted); }
+#view-menu [role="menuitemradio"] { position: relative; font: inherit; text-align: left; background: transparent; border-color: transparent; padding: var(--space-2) var(--space-5) var(--space-2) var(--space-8); }
+#view-menu [role="menuitemradio"]:hover, #view-menu [role="menuitemradio"]:focus-visible { background: var(--color-surface-hover); }
+#view-menu [role="menuitemradio"] .tick { position: absolute; left: var(--space-4); }
+#view-menu [role="menuitemradio"][aria-checked="true"] .tick::before { content: "\2713"; }
+#settings { right: 0; width: 220px; display: grid; gap: var(--space-3); padding: var(--space-5) var(--space-6); }
+#settings h2 { margin: 0; font-size: 1rem; }
+#settings label { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); }
+#settings select { font: inherit; padding: var(--space-1) var(--space-2); }
 #view-toggle { position: fixed; top: var(--space-6); left: var(--space-6); z-index: 1; font: inherit; padding: var(--space-2) var(--space-5); }
 #file-buttons { position: fixed; top: var(--space-6); left: 50%; transform: translateX(-50%); z-index: 1; display: flex; flex-wrap: wrap; gap: var(--space-4); justify-content: center; max-width: calc(100% - 32px); }
 #file-buttons button { font: inherit; padding: var(--space-2) var(--space-5); }

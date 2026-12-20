@@ -1,8 +1,73 @@
 /*
  * Design tokens: every colour, spacing step, radius and shadow the UI uses.
  * Nothing outside this file sets a colour (src/ui/theme/tokens.test.ts checks it), so a theme is one set of these values.
- * The dark grey theme is the default.
+ * The dark grey theme is the default. The light theme, set by data-theme="light" on <html>, overrides the colours and the shadow;
+ * spacing and radii are shared. It comes first in this file so the plain :root block, the default, is the last word on each name
+ * for anything that reads this file top to bottom; in the browser the light selector wins by specificity, not by order.
+ * The app never follows the computer's colour-scheme setting: there is no prefers-color-scheme here.
  */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* Surfaces */
+  --color-bg: #eef0f3;
+  --color-view: #dfe2e7;
+  --color-surface: #ffffff;
+  --color-surface-overlay: rgba(255, 255, 255, 0.94);
+  --color-surface-raised: #f5f6f8;
+  --color-surface-hover: #e6e9ee;
+  --color-surface-inset: #eceef2;
+  --color-border: #c4c9d1;
+  --color-border-strong: #8f96a1;
+
+  /* Text */
+  --color-text: #1c1e22;
+  --color-text-muted: #545b66;
+  --color-link: #1d58b8;
+
+  /* Accent: pressed toggles, selection, focus */
+  --color-accent: #2563c9;
+  --color-accent-border: #1d4f9f;
+  --color-on-accent: #ffffff;
+  --color-accent-soft: #dce7f8;
+  --color-accent-line: #2563c9;
+  --color-focus: #2563c9;
+
+  /* Danger: invalid fields, clashes, the tape measure */
+  --color-danger: #c0362a;
+  --color-danger-strong: #b03026;
+  --color-on-danger: #ffffff;
+  --color-danger-bg: #fce9e7;
+  --color-danger-border: #d4625b;
+  --color-danger-text: #8a2219;
+
+  /* Warning: messages and confirmations */
+  --color-warning-bg: #fbf2d7;
+  --color-warning-border: #cfae55;
+  --color-warning-text: #634a0c;
+
+  /* Chips */
+  --color-chip-bg: #eceff3;
+  --color-chip-border: #bfc5ce;
+
+  /* Labels over the 3D view */
+  --color-measure-room: #2563c9;
+  --color-measure-item: #b8620c;
+  --color-measure-tape: var(--color-danger);
+
+  /* Measurement drawings */
+  --color-drawing-part: #dde4ec;
+  --color-drawing-edge: #56677a;
+  --color-drawing-dimension: var(--color-danger);
+
+  /* Scrollbars: a thumb on a transparent track, stronger under the pointer */
+  --color-scrollbar-thumb: #b4bac3;
+  --color-scrollbar-thumb-hover: #8f96a1;
+
+  /* Shadows */
+  --shadow-panel: 0 4px 16px rgba(0, 0, 0, 0.14);
+}
+
 :root {
   color-scheme: dark;
 
