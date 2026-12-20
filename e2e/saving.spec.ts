@@ -1,6 +1,6 @@
 import { test, expect, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { addItem, type Home } from '../src/model/home.ts'
+import type { Home } from '../src/model/home.ts'
 import { toFile } from '../src/model/saveFile.ts'
 
 const ready = (page: Page) => page.waitForFunction(() => window.drafthouse !== undefined)
@@ -71,17 +71,18 @@ test('an imported home that fails to draw is not saved, so the saved home opens 
   const saved = { ...(await getHome(page)), name: 'Saved', plan: studio }
   await setHome(page, saved)
 
-  // A shelf this tall has more shelves than an array can hold, so drawing it throws.
-  const broken = addItem({ ...saved, name: 'Broken' }, {
-    id: 'tower',
-    name: 'Tower',
-    templateId: 'shelf',
-    size: { width: 80, depth: 30, height: 1e12 },
-    colour: '#888888',
-    position: { x: 100, z: 100 },
-    elevation: 0,
-    rotation: 0,
-    mount: 'floor',
+  // A valid file can no longer make drawing throw (#186 bounds every size), so break drawing itself:
+  // a tile floor draws its pattern on a new 2D canvas the first time it's used, and here that canvas fails.
+  // The reload below brings back a working canvas.
+  const broken: Home = {
+    ...saved,
+    name: 'Broken',
+    versions: saved.versions.map((v) => ({ ...v, finishes: { rooms: { studio: { floor: 'tile' } } } })),
+  }
+  await page.evaluate(() => {
+    HTMLCanvasElement.prototype.getContext = () => {
+      throw new Error('no canvas')
+    }
   })
   const choosing = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Import' }).click()
