@@ -109,6 +109,25 @@ describe('readLink', () => {
       .toEqual({ status: 504, json: { error: 'timeout' } })
   })
 
+  it('a page of deeply nested unclosed tags gives up with timeout, and never blocks the server meanwhile', async () => {
+    // <i>x<u>x… never closed: the parser's repair of unclosed tags is quadratic in their depth (#174).
+    const nested = '<html><head><title>Oak sofa</title></head><body>' + '<i>x<u>x'.repeat(30_000) + '</body></html>'
+    const deps = fakeDeps({ 'https://shop.example/nested': () => html(nested) })
+    let ticks = 0
+    const timer = setInterval(() => ticks++, 10)
+    const started = performance.now()
+    try {
+      expect(await readLink({ url: 'https://shop.example/nested' }, IP, deps))
+        .toEqual({ status: 504, json: { error: 'timeout' } })
+    } finally {
+      clearInterval(timer)
+    }
+    const elapsed = performance.now() - started
+    expect(elapsed).toBeLessThan(6000)
+    // The event loop kept running: other visitors' requests would have been served.
+    expect(ticks).toBeGreaterThan(elapsed / 10 / 4)
+  }, 120_000)
+
   it.each([undefined, null, 'https://shop.example/', {}, { url: 42 }])('returns invalid-url for the body %j', async (body) => {
     expect(await readLink(body, IP, fakeDeps({}))).toEqual({ status: 400, json: { error: 'invalid-url' } })
   })

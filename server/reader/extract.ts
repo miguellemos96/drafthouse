@@ -2,7 +2,7 @@
 // Sources, earliest wins per field: JSON-LD Product, then meta tags, then the visible text.
 // See "Link reader" in docs/spec.md.
 
-import { parse, type HTMLElement } from 'node-html-parser'
+import { parse, type HTMLElement, type Node } from 'node-html-parser'
 import { parseDimensions } from './dimensions.ts'
 
 /** Template ids for the v1 templates in docs/spec.md ("Items"). */
@@ -108,7 +108,7 @@ const number = (value: Json): number | undefined => {
 // UN/CEFACT codes used by schema.org's QuantitativeValue.unitCode.
 const UNIT_CODES: Record<string, string> = { CMT: 'cm', MMT: 'mm', MTR: 'm', INH: 'in' }
 
-// A size or its unit is a few characters ("80 cm", "centimetres"). Longer strings aren't read (#182).
+// A size or its unit is a few characters ("80 cm", "centimetres"). Longer strings aren't read (#176, #182).
 const MAX_SIZE_TEXT = 64
 
 const size = (value: Json): number | undefined => {
@@ -178,7 +178,9 @@ const CURRENCY_SYMBOLS: Record<string, string> = { '€': 'EUR', '£': 'GBP', '$
 
 /** Amazon's visible price ("€55.90"), from the price block at the top of the page. */
 const visiblePrice = (root: HTMLElement): Partial<Product> => {
-  const raw = text(root.querySelector('#corePrice_feature_div .a-offscreen')?.text)
+  // Two steps, not '#corePrice_feature_div .a-offscreen': the library checks that descendant selector by walking
+  // up from every .a-offscreen on the page, which is quadratic on deeply nested pages (#175).
+  const raw = text(root.querySelector('#corePrice_feature_div')?.querySelector('.a-offscreen')?.text)
   const price = number(raw?.replace(/[^\d.,]/g, ''))
   if (price === undefined) return {}
   const symbol = Object.keys(CURRENCY_SYMBOLS).find((s) => raw!.includes(s))
@@ -197,7 +199,12 @@ const PACKAGING = '[id*="packaging"], [class*="__package"]'
 
 const visibleText = (root: HTMLElement): string => {
   const body = root.querySelector('body') ?? root
-  for (const hidden of body.querySelectorAll(`script, style, noscript, template, ${PACKAGING}`)) hidden.remove()
+  // Dropped in one pass per parent: the library's remove() rebuilds its parent's child list on every call,
+  // which is quadratic for a page with many hidden siblings (#173).
+  const hidden = new Set<Node>(body.querySelectorAll(`script, style, noscript, template, ${PACKAGING}`))
+  const parents = new Set<Node>()
+  for (const node of hidden) if (node.parentNode) parents.add(node.parentNode)
+  for (const parent of parents) parent.childNodes = parent.childNodes.filter((child) => !hidden.has(child))
   return body.structuredText
 }
 

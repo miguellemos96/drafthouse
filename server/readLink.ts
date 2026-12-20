@@ -1,6 +1,7 @@
 // POST /api/read-link: a URL in, a product (or an error code) out. Never the raw page.
 
-import { extractProduct, type Product } from './reader/extract.ts'
+import type { Product } from './reader/extract.ts'
+import { extractWithin } from './reader/extract-limit.ts'
 import { photoColour } from './reader/photo.ts'
 import { checkUrl, safeFetch, safeFetchBytes, type FetchDeps, type Limits, type ReadError } from './reader/safety.ts'
 
@@ -33,7 +34,9 @@ export const readLink = async (body: unknown, ip: string, deps: ReadLinkDeps): P
   const page = await safeFetch(url, deps, deps.limits)
   if (!page.ok) return fail(page.error)
 
-  const product = extractProduct(page.body, page.url)
+  // In a worker with a time limit: a page that is slow to parse never blocks the server (#174).
+  const product = await extractWithin(page.body, page.url)
+  if (product === 'timeout') return fail('timeout')
   if (Object.keys(product).length === 0) return fail('nothing-found')
   const colour = await colourOf(product.photoUrl, deps)
   return { status: 200, json: colour ? { ...product, colour } : product }

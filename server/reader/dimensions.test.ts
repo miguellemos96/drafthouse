@@ -125,11 +125,27 @@ describe('parseDimensions', () => {
     ['a number then a long run of spaces', '1' + ' '.repeat(100_000), {}],
     ['a short label then a long run of spaces', 'L' + ' '.repeat(100_000), {}],
     ['a long label then a long run of spaces', 'Width' + ' '.repeat(100_000), {}],
-    ['a long run of digits before a size', '1'.repeat(100_000) + ' Size 80 x 40 cm', { unlabeled: [80, 40] }],
+    // The clause starts out of isPlain's reach (#176), so the size isn't read: only the time matters here.
+    ['a long run of digits before a size', '1'.repeat(100_000) + ' Size 80 x 40 cm', {}],
   ])('reads %s without slowing down', (_, text, expected) => {
     // The size patterns used to backtrack over the whole run at every position: quadratic (#182).
     const started = performance.now()
     expect(parseDimensions(text)).toEqual(expected)
     expect(performance.now() - started).toBeLessThan(500)
   }, 120_000)
+
+  it('reads a long run of sizes with no separators without slowing down', () => {
+    // Every match used to rescan its whole clause back to the start: quadratic in the text length (#176).
+    const text = '1x2cm '.repeat(20_000)
+    const started = performance.now()
+    expect(parseDimensions(text)).toEqual({ unlabeled: [1, 2] })
+    expect(performance.now() - started).toBeLessThan(500)
+  }, 120_000)
+
+  it('still reads the words before a size in a long clause', () => {
+    // "Package" is far back in the clause, past where the parser looks: still not the item's own size.
+    expect(parseDimensions('Package ' + 'of the '.repeat(40) + '80 x 40 x 75 cm')).toEqual({})
+    expect(parseDimensions('x'.repeat(300) + '\nWidth: 210 cm')).toEqual({ width: 210 })
+    expect(parseDimensions('Seat height: 45 cm ' + 'z'.repeat(300) + ' Width: 210 cm')).toEqual({})
+  })
 })

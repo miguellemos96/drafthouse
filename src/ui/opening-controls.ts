@@ -1,5 +1,6 @@
-// Doors and windows in the top view: the Add door and Add window buttons, then a click on a wall to
-// place one there; a press on a door or window selects it, and a drag slides it along its wall.
+// Doors and windows: in the top view, the Add door and Add window buttons, then a click on a wall to
+// place one there. In either view, a press on a door or window selects it, and a drag slides it along its wall
+// ("Editing from any view" in docs/spec.md).
 // The rules are in src/model/openings.ts. A drag shows live through `preview` and reaches the store
 // once, when it ends, so autosave and undo see one change per move.
 import * as THREE from 'three'
@@ -28,6 +29,8 @@ export type OpeningControlsOptions = {
   preview: (plan: Plan | null) => void
   /** Called with the selected opening (or null) whenever the selection or the home changes. */
   onSelect?: (opening: Opening | null) => void
+  /** Called with the opening where it is while dragged, on the plan shown, and with null when the drag ends. */
+  onDrag?: (opening: Opening | null, plan: Plan) => void
 }
 
 export type OpeningControls = {
@@ -42,8 +45,18 @@ export type OpeningControls = {
 
 type Drag = { opening: Opening; grab: number; plane: THREE.Plane; moved: Plan | null }
 
+/**
+ * The plane a drag follows. In the top view, the level of the wall's top where the pointer pressed. In the 3D view,
+ * the wall's own upright plane, which the camera sees from the side.
+ */
+const dragPlane = (wall: Wall, at: THREE.Vector3, top: boolean): THREE.Plane => {
+  if (top) return new THREE.Plane(new THREE.Vector3(0, 1, 0), -at.y)
+  const normal = new THREE.Vector3(-(wall.b.y - wall.a.y), 0, wall.b.x - wall.a.x).normalize()
+  return new THREE.Plane().setFromNormalAndCoplanarPoint(normal, at)
+}
+
 export const mountOpeningControls = (options: OpeningControlsOptions): OpeningControls => {
-  const { parent, surface, canvas, camera, controls, store, view, isTopView, preview, onSelect, paused = () => false } = options
+  const { parent, surface, canvas, camera, controls, store, view, isTopView, preview, onSelect, onDrag, paused = () => false } = options
   let placing: OpeningKind | null = null
   let selected: string | null = null
   let drag: Drag | null = null
@@ -102,10 +115,16 @@ export const mountOpeningControls = (options: OpeningControlsOptions): OpeningCo
     raycaster.setFromCamera(ndc, camera)
   }
 
-  /** The wall under the pointer (through its pieces or a window's pane), and where on it. */
+  /**
+   * The wall under the pointer (through its pieces or a window's pane), and where on it. A wall faded in the 3D view
+   * lets the pointer through, as it does for items, and so do the panes in it.
+   */
   const pickWall = (): { wall: Wall; point: THREE.Vector3 } | null => {
     const home = view()
-    const [hit] = raycaster.intersectObjects([...home.walls.map((w) => w.mesh), ...home.panes.map((p) => p.mesh)].filter((mesh) => mesh.visible))
+    const solid = home.walls.filter(({ mesh }) => mesh.visible && mesh.material.opacity === 1)
+    const faded = new Set(home.walls.filter(({ mesh }) => mesh.material.opacity !== 1).flatMap(({ opening }) => (opening ? [opening] : [])))
+    const panes = home.panes.filter(({ mesh, opening }) => mesh.visible && !faded.has(opening))
+    const [hit] = raycaster.intersectObjects([...solid.map((w) => w.mesh), ...panes.map((p) => p.mesh)])
     if (!hit) return null
     const piece = home.walls.find((w) => w.mesh === hit.object)
     if (piece) return { wall: piece.wall, point: hit.point }
@@ -122,11 +141,11 @@ export const mountOpeningControls = (options: OpeningControlsOptions): OpeningCo
   }
 
   const onPointerDown = (event: PointerEvent) => {
-    if (event.button !== 0 || !event.isPrimary || drag || !isTopView() || paused()) return
+    if (event.button !== 0 || !event.isPrimary || drag || paused()) return
     aim(event)
     const hit = pickWall()
     const plan = store.get().plan
-    if (placing) {
+    if (placing && isTopView()) {
       if (!hit) return // off the walls: the view pans as usual
       take(event)
       const point = { x: hit.point.x, y: hit.point.z }
@@ -149,8 +168,7 @@ export const mountOpeningControls = (options: OpeningControlsOptions): OpeningCo
     take(event)
     select(opening.id)
     const grab = alongWall(opening.wall, { x: hit.point.x, y: hit.point.z }) - opening.offset
-    // Drag on the level of the wall's top, where the pointer pressed.
-    drag = { opening, grab, plane: new THREE.Plane(new THREE.Vector3(0, 1, 0), -hit.point.y), moved: null }
+    drag = { opening, grab, plane: dragPlane(hit.wall, hit.point, isTopView()), moved: null }
     controls.enabled = false
   }
 
@@ -165,6 +183,8 @@ export const mountOpeningControls = (options: OpeningControlsOptions): OpeningCo
     if (!moved) return
     drag.moved = moved
     preview(moved)
+    const now = openingsOf(moved).find((o) => o.id === drag?.opening.id)
+    if (now) onDrag?.(now, moved)
   }
 
   const onPointerUp = (event: PointerEvent) => {
@@ -172,6 +192,7 @@ export const mountOpeningControls = (options: OpeningControlsOptions): OpeningCo
     const { opening, moved } = drag
     drag = null
     controls.enabled = true
+    onDrag?.(null, store.get().plan)
     const now = moved && openingsOf(moved).find((o) => o.id === opening.id)
     if (!moved || !now || now.offset === opening.offset) {
       preview(null)
@@ -185,6 +206,7 @@ export const mountOpeningControls = (options: OpeningControlsOptions): OpeningCo
     if (!drag) return
     drag = null
     controls.enabled = true
+    onDrag?.(null, store.get().plan)
     preview(null)
   }
 

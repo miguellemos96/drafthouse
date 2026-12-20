@@ -55,6 +55,15 @@ describe('extractProduct', () => {
     it('reads sizes from visible text only, ignoring scripts and styles', () => {
       expect(extractProduct(fixture('text-only.html'), PAGE)).toEqual({ width: 160, depth: 90, height: 75 })
     })
+
+    it('drops many hidden siblings quickly, so one page cannot block the server (#173)', () => {
+      const html = `<body><p>Largura: 160 cm</p><p>Profundidade: 90 cm</p><p>Altura: 75 cm</p>${'<style></style>'.repeat(100_000)}<template>Largura: 999 cm</template></body>`
+      const start = performance.now()
+      const product = extractProduct(html, PAGE)
+      const elapsed = performance.now() - start
+      expect(product).toEqual({ width: 160, depth: 90, height: 75 })
+      expect(elapsed).toBeLessThan(2000)
+    })
   })
 
   describe('JSON-LD', () => {
@@ -89,6 +98,14 @@ describe('extractProduct', () => {
     })
 
     it('ignores a long size string without slowing down', () => {
+      // A width of "1x2cm 1x2cm …" with no separators used to take quadratic time to parse (#176).
+      const html = jsonLd({ '@type': 'Product', width: '1x2cm '.repeat(20_000), depth: { value: 40, unitText: 'cm'.repeat(40) } })
+      const started = performance.now()
+      expect(extractProduct(html, PAGE)).toEqual({})
+      expect(performance.now() - started).toBeLessThan(500)
+    }, 120_000)
+
+    it('ignores a long run of spaces or digits in a size without slowing down', () => {
       // A width of "1" and a long run of spaces used to backtrack quadratically (#182).
       const html = jsonLd({ '@type': 'Product', width: '1' + ' '.repeat(100_000) + '!', height: '9'.repeat(100_000) })
       const started = performance.now()
@@ -155,6 +172,24 @@ describe('extractProduct', () => {
 
     it('keeps text in separate elements apart', () => {
       expect(extractProduct('<div>Seat height</div><div>Width: 60 cm</div>', PAGE)).toEqual({ width: 60 })
+    })
+  })
+
+  describe('visible price', () => {
+    it('reads the price inside the price block only', () => {
+      const html = '<span class="a-offscreen">€9.99</span><div id="corePrice_feature_div"><span class="a-offscreen">€55.90</span></div>'
+      expect(extractProduct(html, PAGE)).toEqual({ price: 55.9, currency: 'EUR' })
+    })
+
+    it('reads the price quickly past many deeply nested price elements, so one page cannot block the server (#175)', () => {
+      const depth = 3_000
+      const tower = '<i class="a-offscreen">'.repeat(depth) + '</i>'.repeat(depth)
+      const html = tower.repeat(40) + '<div id="corePrice_feature_div"><span class="a-offscreen">€55.90</span></div>'
+      const start = performance.now()
+      const product = extractProduct(html, PAGE)
+      const elapsed = performance.now() - start
+      expect(product).toEqual({ price: 55.9, currency: 'EUR' })
+      expect(elapsed).toBeLessThan(2000)
     })
   })
 })
