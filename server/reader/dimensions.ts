@@ -67,6 +67,11 @@ const SINGLE = new RegExp(
 )
 const VALUE_WITH_UNIT = new RegExp(String.raw`${NUM}\s*${UNIT}`, 'giu')
 
+// Bounds, so that no page makes the parser slow (#176). Real product pages are far below them.
+const MAX_TEXT = 200_000 // characters of text read
+const MAX_MATCHES = 1_000 // sizes looked at, per kind
+const CLAUSE_WINDOW = 200 // characters isPlain looks back
+
 const toCm = (number: string, unit: string): number => {
   const value = Number(number.replace(',', '.'))
   return Math.round(value * unitFactor(unit.toLowerCase()) * 10) / 10
@@ -86,7 +91,7 @@ const labelAxis = (label: string): Axis | undefined => {
 
 /** Reads "a x b [x c] unit" sequences. Fully labelled ones set axes; others become `unlabeled`. */
 const readSequences = (text: string, result: Dimensions) => {
-  for (const match of text.matchAll(SEQUENCE)) {
+  for (const match of firstMatches(text, SEQUENCE)) {
     const span = match[0]
     if (!isPlain(text, match.index)) continue
     const parts = span.split(new RegExp(SEP, 'iu')).map((part) => SEQUENCE_PART.exec(part.trim()))
@@ -115,28 +120,42 @@ const readSequences = (text: string, result: Dimensions) => {
  * Is the size at `start` the item's own, or some other measurement? Looks at the words
  * before it in the same clause: since the last line break or list separator, or the
  * last value with a unit. "Seat height" and "Package dimensions:" are not plain.
+ * Looks back at most CLAUSE_WINDOW characters, so a page with no separators stays linear (#176).
+ * A clause longer than that, with no value in reach, is not plain.
  */
 const isPlain = (text: string, start: number): boolean => {
-  const clauseStart = Math.max(...['\n', ',', ';', '|', '. '].map((s) => text.lastIndexOf(s, start - 1))) + 1
-  let clause = text.slice(clauseStart, start)
+  const windowStart = Math.max(0, start - CLAUSE_WINDOW)
+  const before = text.slice(windowStart, start)
+  const separator = Math.max(...['\n', ',', ';', '|', '. '].map((s) => before.lastIndexOf(s)))
+  let clause = separator >= 0 ? before.slice(separator + 1) : before
   const lastValue = [...clause.matchAll(VALUE_WITH_UNIT)].at(-1)
   if (lastValue) clause = clause.slice(lastValue.index + lastValue[0].length)
+  else if (separator < 0 && windowStart > 0) return false // the clause starts out of reach
   const words = clause.match(/\p{L}+/gu) ?? []
   return words.every((w) => ALLOWED_BEFORE.has(w.toLowerCase()))
 }
 
 /** Reads "Width: 210 cm"-style values. The first plain one per axis wins. */
 const readSingles = (text: string, result: Dimensions) => {
-  for (const match of text.matchAll(SINGLE)) {
+  for (const match of firstMatches(text, SINGLE)) {
     const [, label, rowUnit, rowNumber, number, unit] = match
     if (!isPlain(text, match.index)) continue
     result[labelAxis(label)!] ??= rowUnit ? toCm(rowNumber, rowUnit) : toCm(number, unit)
   }
 }
 
+/** The first MAX_MATCHES matches of `pattern` in `text`. */
+function* firstMatches(text: string, pattern: RegExp) {
+  let count = 0
+  for (const match of text.matchAll(pattern)) {
+    if (++count > MAX_MATCHES) return
+    yield match
+  }
+}
+
 export const parseDimensions = (text: string): Dimensions => {
   const result: Dimensions = {}
-  const normalised = text.replaceAll(String.fromCharCode(0xa0), ' ') // non-breaking spaces
+  const normalised = text.slice(0, MAX_TEXT).replaceAll(String.fromCharCode(0xa0), ' ') // non-breaking spaces
   readSequences(normalised, result)
   readSingles(normalised, result)
   return result
