@@ -65,6 +65,23 @@ describe('toFile and fromFile', () => {
     for (const file of broken) expect(fromFile(JSON.stringify(file))).toEqual({ ok: false, error: 'not-a-home' })
   })
 
+  it('refuses an item whose size, position or elevation is out of bounds (#186)', () => {
+    const good = JSON.parse(toFile(furnished()))
+    const item = good.versions[0].items[0]
+    const withItem = (change: object) => ({ ...good, versions: [{ ...good.versions[0], items: [{ ...item, ...change }] }] })
+    const broken = [
+      withItem({ size: { ...item.size, height: 1e9 } }),
+      withItem({ size: { ...item.size, width: 1001 } }),
+      withItem({ position: { x: 1e12, z: 0 } }),
+      withItem({ position: { x: 0, z: -100_001 } }),
+      withItem({ elevation: 1e9 }),
+      withItem({ elevation: -100_001 }),
+    ]
+    for (const file of broken) expect(fromFile(JSON.stringify(file))).toEqual({ ok: false, error: 'not-a-home' })
+    const atLimits = withItem({ size: { width: 1000, depth: 1000, height: 1000 }, position: { x: 100_000, z: -100_000 }, elevation: 100_000 })
+    expect(fromFile(JSON.stringify(atLimits)).ok).toBe(true)
+  })
+
   it('names the file after the home, or "home"', () => {
     expect(fileName(furnished())).toBe('Flat.drafthouse.json')
     expect(fileName(newHome())).toBe('home.drafthouse.json')
