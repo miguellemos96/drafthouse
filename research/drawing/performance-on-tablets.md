@@ -67,6 +67,24 @@ Rebuild only changed items:
 4. Draw-call counter on the test hook and an e2e budget.
 5. Tablet tier for the lighting and shadow features, and context-loss recovery.
 
+## Revisit (2026-12-20, evening)
+
+What changed in the code since the first round, and new angles.
+
+| Finding | Detail | What to do |
+|---|---|---|
+| Pixel ratio still uncapped | `src/main.ts` still calls `renderer.setPixelRatio(window.devicePixelRatio)` once, and `resize()` never re-applies it | Still step 1. Re-apply the cap inside `resize()`, since page zoom changes `devicePixelRatio`. |
+| More full rebuilds per drag | #107 (edit doors and windows from the 3D view) wires the 3D opening drag to `preview: (plan) => draw(plan ?? …)`, the same path as corner drags. `draw()` disposes and rebuilds every item and runs `findClashes` on each pointer move | Rebuild-only-what-changed now helps two drags in each view. When an opening or corner moves, items don't change, so keep the item groups and redo only walls, floors and the clash check. |
+| `draw()` disposes everything, cached textures excepted | `material.dispose()` frees the material but not its map; floor textures come from a 256 px cache (`floor-textures.ts`), so nothing leaks there | When furniture gets textures (code-made-textures.md), keep them in the same kind of cache, and never dispose a cached texture from `draw()`. |
+| Shader compile hitch | Each new material setup (tone mapping, env map, a new number of point lights, a `glow` flag) compiles a new shader program the first time it is drawn. That can freeze the first frame for tens to hundreds of ms on a tablet | Call `renderer.compileAsync(scene, camera)` after the first `buildHome` and after quality-tier or lighting changes, before the first render that needs them. Keep the number of point lights fixed (lights on or off by intensity, not added or removed) so the program never changes. |
+| `KHR_parallel_shader_compile` | `compileAsync` polls this extension so compiling doesn't block. Chrome and Edge have it; Firefox doesn't; WebKit bug 251514 says Safari still stalls | Works fine on Chrome tablets. On an iPad, `compileAsync` still cuts the hitch down to once, at load, instead of on the first orbit. |
+| iOS context loss | Reports of iPad Safari losing the WebGL context under memory pressure, after backgrounding, and on some iOS 17 builds. One anecdote has the tab killed around 1.25 GB | Still unhandled (no `webglcontextlost` listener). Rebuild from the store on restore. Keep texture memory small (256 px canvases are fine). Avoid resizing the canvas on every frame. |
+| Phones already lighter | `viewOnly` (phone) skips the editing tools | A tablet is not `viewOnly`, so it needs the `quality` tier from the table above, not the phone flag. |
+
+Updated order of work: (1) cap pixel ratio, applied in `resize()`; (2) keep item groups during corner and opening drags; (3) merge by shade; (4) draw-call counter on `window.drafthouse`; (5) `compileAsync` and a fixed light count, together with the lighting work; (6) context-loss recovery.
+
+No new issues this round: the `drawing` label is at its cap of 3 open issues (#145, #146, #155).
+
 ## Sources
 
 - [three.js BatchedMesh docs](https://threejs.org/docs/pages/BatchedMesh.html): one material, many geometries, multi-draw with a slower fallback.
@@ -75,4 +93,10 @@ Rebuild only changed items:
 - [Low fps on iOS with full devicePixelRatio (three.js forum)](https://discourse.threejs.org/t/low-fps-on-ios-mobile-with-pixel-ration-set-as-window-devicepixelratio/4963)
 - [HiDPI and fractional scaling pitfalls (three.js forum)](https://discourse.threejs.org/t/hidpi-fractional-scaling-performance-pitfalls-and-best-practices/87114)
 - [Changing pixelRatio based on fps (three.js forum)](https://discourse.threejs.org/t/changing-pixelratio-based-on-fps-good-or-bad-idea/34563)
+- [three.js PR #19752: WebGLRenderer.compileAsync](https://github.com/mrdoob/three.js/pull/19752)
+- [KHR_parallel_shader_compile on MDN](https://developer.mozilla.org/docs/Web/API/KHR_parallel_shader_compile)
+- [WebKit bug 251514: parallel shader compile still stalls](https://www2.webkit.org/show_bug.cgi?id=251514)
+- [Three.js broken on iOS 17 with "Context Lost" (three.js forum)](https://discourse.threejs.org/t/three-js-broken-on-ios-17-with-context-lost/58025)
+- [How to fix context lost on Android and iOS (three.js forum)](https://discourse.threejs.org/t/how-to-fix-context-lost-android-iphone-ios/56829)
+- [Resizing a WebGL canvas in iOS Safari leaks memory (Apple forums)](https://developer.apple.com/forums/thread/668999)
 - [PlayCanvas optimization guidelines](https://developer.playcanvas.com/user-manual/optimization/guidelines/): ~100–200 draw calls on low-end mobile.
