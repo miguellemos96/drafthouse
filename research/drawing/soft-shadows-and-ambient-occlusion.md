@@ -2,7 +2,37 @@
 
 Researched 2026-12-19. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md), [legs-and-frames.md](legs-and-frames.md) and [code-made-textures.md](code-made-textures.md).
 
-## How the app draws today
+## Revisit 2026-12-20
+
+The renderer is unchanged: still no shadow map, no pixel-ratio cap, the same two lights. What changed around it, and what that means:
+
+| Change since the first round | Effect on the plan |
+|---|---|
+| Drawing toolkit (`src/model/toolkit.ts`): `legs()` returns the four leg parts, all with `LEG_SHADE` | leg spots can come from the item's parts. Take every part that touches the floor (`center.y - height / 2 === 0`) and is smaller than ~15 cm across. No new template data is needed. Same for a plinth or sofa base: a floor-touching part wider than that gets the item's blob only |
+| Door swing arcs (`arcObject` in `src/scene/home.ts`) are already floor decals: lifted by `ARC_LIFT`, `depthWrite: false`, `transparent`, `raycast = () => {}` | **reuse this pattern for blob shadows**, the raycast stub included. Otherwise a shadow quad steals clicks and drags meant for the floor or the item (#169 made walls and doors draggable in 3D, so picking matters more) |
+| Walls paint one colour per face through `vertexColors`, on a plain `BoxGeometry`: **4 vertices per face** | the first round's "darker wall foot via vertex colours" **doesn't work as is**. A 4-vertex face can only fade over the whole wall height. Options below |
+| Walls are `transparent: true` (they fade to show inside) | in three.js a transparent mesh still casts a full shadow. With a shadow map, a faded wall must also stop casting (`castShadow = false` while faded), or the room stays dark behind a wall you can't see |
+| three.js is `^0.187.0` | `PCFShadowMap` is already the soft one (since r182; `PCFSoftShadowMap` is deprecated). Use `PCFShadowMap` and tune `shadow.radius`. One forum report saw more pixelated shadows in r182 than r181, so test 1024² on a tablet before settling |
+| Dark theme by default; the canvas is transparent over the page | blob shadows only darken floors (they sit on them), so the page colour doesn't matter. An item standing outside any room gets no blob: there's no floor to darken, and a grey patch on the page background looks wrong |
+
+### Wall foot and corner darkening, revised
+
+| Option | How | Cost | Verdict |
+|---|---|---|---|
+| Floor-side band | a decal strip along each room's floor edge, 10–20 cm wide, alpha fading away from the wall; drawn like the blob (same texture family, 9-slice along its length) | 1 draw call per room (one merged strip geometry), a few dozen triangles | **recommended**: it's on the floor, where contact reads; no change to walls; its width is fixed in cm |
+| Wall split at the band height | build each wall face with a vertex row at 15 cm (and near each end for corners), so `vertexColors` can fade from dark at the foot | +8–16 vertices per wall piece | works, but `BoxGeometry` segments are uniform, so it needs its own wall geometry. Worth it only once walls get their own geometry anyway |
+| Skirting board part | a real 7–10 cm skirting on each wall face, slightly darker | 1 thin box per wall piece | a real detail, not a shadow; a room-finish issue, not this one |
+
+### Order, unchanged in substance
+
+1. Blob shadows under floor-standing items, plus leg spots taken from floor-touching parts. Floor decals, raycast-proof.
+2. A floor-side band along room edges (replaces "wall foot via vertex colours").
+3. A soft sun shadow map redrawn only on change (`autoUpdate = false`, `needsUpdate` on plan or item changes, drags included), with faded walls not casting.
+4. Baked vertex AO on cushions once #155 (crowned cushions) lands.
+
+Still not filed: the drawing issue cap of 3 is full (#145, #146, #155).
+
+## How the app draws today (first round, 2026-12-19)
 
 - `src/main.ts`: one `WebGLRenderer` with `antialias: true, alpha: true` (the page behind the canvas is the background), `setPixelRatio(devicePixelRatio)` with no cap.
 - Lights: one `HemisphereLight` (intensity 2) and one `DirectionalLight` "sun" (1.2) at (-300, 800, 500). **No shadows**: `shadowMap` is off and no mesh casts or receives.
@@ -69,6 +99,10 @@ Scene:
 - GTAOPass docs: <https://threejs.org/docs/pages/GTAOPass.html>
 - N8AO (quality presets, half-resolution mode, MSAA note): <https://github.com/N8python/n8ao>
 - HBAO vs N8AO thread: <https://discourse.threejs.org/t/new-ambient-occlusion-example-hbao-vs-n8ao/58847>
+- Fake shadows and z-fighting (lift, `depthWrite: false`, `renderOrder`): <https://discourse.threejs.org/t/how-to-prevent-z-fighting-with-fake-shadows/27246>
+- model-viewer's shadow plane, for the small vertical gap: <https://cdn.jsdelivr.net/npm/@google/model-viewer@4.2.0/src/three-components/Shadow.ts>
+- Point-light shadow bias after r182: <https://discourse.threejs.org/t/upgrading-to-r182-incorrect-point-light-shadows/88891>
+- three.js migration guide: <https://github.com/mrdoob/three.js/wiki/Migration-Guide>
 
 ## Suggested issues (not filed: the drawing issue cap of 3 is full)
 
