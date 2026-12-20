@@ -1,0 +1,78 @@
+# Performance on tablets
+
+What keeps the 3D view smooth on an iPad or mid-range Android tablet, in Three.js (the app uses `three` ^0.187, WebGL). Researched 2026-12-20.
+
+## How the app draws today
+
+| Area | Today (`src/main.ts`, `src/scene/`) | Cost on a tablet |
+|---|---|---|
+| Frame loop | On demand: `createFrameScheduler` draws only when something changes, plus while damping runs | Already the biggest win: an idle view costs nothing and saves battery. Keep it. |
+| Pixel ratio | `renderer.setPixelRatio(window.devicePixelRatio)`, uncapped | iPads are 2, many Android tablets 2.25–3. At 3 the view fills 9× the pixels of ratio 1, and with `antialias: true` (MSAA) on top. Fill rate is what tablets run out of first. |
+| Draw calls | One `Mesh` and one `MeshStandardMaterial` per template part (`items.ts`) | A sofa is ~10–15 parts, so ~10–15 draw calls. 40 items ≈ 400–600 calls before walls and floors. Low-end mobile budget is roughly 100–200. |
+| Geometry | New geometry per part per build; rounded box = 3 segments ≈ 430 triangles; cylinder = 24 segments ≈ 96 triangles | Triangles are cheap at this scale; the build time and GC churn are not (see next row). |
+| Rebuilds | Every store change disposes and rebuilds the whole home. Dragging a room corner or a door/window calls `draw(plan)` on every pointer move, rebuilding every item too | Rebuild cost grows with the number of items. On a tablet this is the likeliest source of a stuttering drag. Item drags already only move groups (good). |
+| Walls | Every wall material is `transparent: true`, even when not faded | Transparent meshes are sorted back to front each frame and draw after the opaque pass; harmless at today's counts, worth flipping `transparent` only when faded. |
+| Lights | Hemisphere + one directional, no shadows | Cheap. The lighting and shadow research adds tone mapping, an environment map, up to 4 point lights and a shadow map: each multiplies fragment cost, so they need the tablet tier below. |
+
+## Techniques
+
+| Technique | What it does | Cost / gain | Fits the toolkit |
+|---|---|---|---|
+| Cap pixel ratio | `Math.min(devicePixelRatio, 2)`; on touch devices without a fine pointer, 1.5 | Fragment work falls with the square of the ratio: 3 → 2 is 2.25× fewer pixels, 3 → 1.5 is 4×. Text and lines stay sharp at 1.5–2. | `src/main.ts` only. Re-apply on `resize` (page zoom changes the ratio). |
+| Lower ratio while moving | Drop to ~1 while the camera orbits or a drag runs, back to the cap on the last frame | Smooth orbit, sharp still picture. Fits the on-demand scheduler: the "still moving" frame lowers, the final frame restores. | Frame scheduler already knows when motion stops. |
+| Merge parts by shade | Per item, merge all parts with the same shade into one geometry (`BufferGeometryUtils.mergeGeometries`), one material each | An item drops from ~12 calls to 2–3 (body, legs, accent). 40 items: ~500 → ~100 calls. Merging costs a little at build time only. | Already proposed in legs-and-frames.md. Clash tint still works (tint the item's 2–3 materials). Picking hits the item group, not the part, which is what the app wants. |
+| Share materials | Cache one `MeshStandardMaterial` per (colour, shade, finish) key | Fewer uniform uploads and state changes; three.js already shares shader programs, so the gain is moderate. Clash tint needs its own material per clashing item (clone on tint). | `src/scene/items.ts`. |
+| Cache geometry | Key geometry by part shape + size + radius; reuse across rebuilds; dispose only when the key is gone | Rebuild no longer reallocates GPU buffers for unchanged parts. | Already proposed in rounded-and-bevelled-boxes.md. |
+| Rebuild only what changed | Keep a map of item id → group; on a store change, rebuild only items whose data changed; on a corner or opening drag, rebuild walls and floors, not items | Removes the per-pointer-move full rebuild. Probably the largest win for drag smoothness on tablets. | `src/main.ts` `draw()` and `buildHome`. Model stays the source of truth; the scene diffs by id. |
+| `InstancedMesh` | One draw call for many copies of the same geometry (e.g. all legs of the same size) | Big win for many identical pieces (chairs round a table, shelving). Less useful when every part has its own size: instancing needs scaling, which stretches rounded corners (see drawing-at-any-size). | Only for parts without radius (plain legs, cylinders). Later, if counts grow. |
+| `BatchedMesh` | Many different geometries, one material, one call via `WEBGL_multi_draw` | Supported on iOS Safari 15+ and Chrome; Firefox falls back to a slower path. Forum reports of high CPU in some setups. | Not yet: merge-by-shade gets most of the gain with less risk. Revisit if a home has hundreds of items. |
+| Measure | Read `renderer.info.render.calls` and `.triangles` after a frame | Free. | Expose on the existing `window` test hook next to `frames`, so e2e tests can assert a budget (e.g. the sample home stays under N calls). |
+| Tablet tier for extras | When the pointer is coarse or the ratio cap kicks in: no shadow map, MSAA off when ratio ≥ 2, at most 1–2 point lights | Keeps the lighting and shadow work from costing tablets their frame rate. | One `quality` setting decided at start, read by the lighting and shadow code. |
+| Handle context loss | Listen for `webglcontextlost` / `webglcontextrestored` on the canvas; on restore, rebuild the home from the store | iPad Safari drops WebGL contexts under memory pressure (backgrounded tabs). Without this the view stays blank. | `src/main.ts`; the store already has everything to rebuild. |
+
+## Sketches (own words)
+
+Pixel ratio cap, re-applied on resize:
+
+```ts
+const coarse = matchMedia('(pointer: coarse)').matches
+const maxRatio = coarse ? 1.5 : 2
+const applyRatio = (moving: boolean) => renderer.setPixelRatio(moving ? 1 : Math.min(devicePixelRatio, maxRatio))
+// in frame(): applyRatio(stillMoving) before render; after the last frame, applyRatio(false) and draw once more
+```
+
+Merge an item's parts by shade:
+
+```ts
+const byShade = groupBy(partsOf(item), (part) => part.shade)
+for (const [shade, parts] of byShade) {
+  const geometries = parts.map((part) => cachedGeometry(part).clone().translate(part.center.x, part.center.y, part.center.z))
+  group.add(new THREE.Mesh(mergeGeometries(geometries), materialFor(item.colour, shade)))
+}
+```
+
+Rebuild only changed items:
+
+```ts
+// keep: Map<itemId, { data: Item; group: Group }>
+// on change: for each item, if data !== kept.data → dispose kept.group, build new; remove ids no longer present
+// corner / opening preview: rebuild walls and floors only
+```
+
+## Order of work
+
+1. Cap pixel ratio (one line, biggest fill-rate win).
+2. Rebuild only what changed; walls only during corner/opening drags.
+3. Merge parts by shade with shared materials and cached geometry.
+4. Draw-call counter on the test hook and an e2e budget.
+5. Tablet tier for the lighting and shadow features, and context-loss recovery.
+
+## Sources
+
+- [three.js BatchedMesh docs](https://threejs.org/docs/pages/BatchedMesh.html): one material, many geometries, multi-draw with a slower fallback.
+- [WEBGL_multi_draw on caniuse](https://caniuse.com/wf-webgl-multi-draw): Safari iOS 15+, Chrome; not Firefox.
+- [BatchedMesh high CPU report (three.js forum)](https://discourse.threejs.org/t/significant-performance-drop-and-high-cpu-usage-with-batchedmesh/67324)
+- [Low fps on iOS with full devicePixelRatio (three.js forum)](https://discourse.threejs.org/t/low-fps-on-ios-mobile-with-pixel-ration-set-as-window-devicepixelratio/4963)
+- [HiDPI and fractional scaling pitfalls (three.js forum)](https://discourse.threejs.org/t/hidpi-fractional-scaling-performance-pitfalls-and-best-practices/87114)
+- [Changing pixelRatio based on fps (three.js forum)](https://discourse.threejs.org/t/changing-pixelratio-based-on-fps-good-or-bad-idea/34563)
+- [PlayCanvas optimization guidelines](https://developer.playcanvas.com/user-manual/optimization/guidelines/): ~100–200 draw calls on low-end mobile.
