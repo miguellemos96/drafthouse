@@ -1,6 +1,6 @@
 # Home office
 
-Researched 2026-12-19. Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, MediaMarkt and PcComponentes (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (wall-mounted folding desks, desks with a shelf unit). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, MediaMarkt and PcComponentes (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -32,6 +32,21 @@ Rules of thumb that matter for the plan:
 - A drawer unit is 58–68 high so it fits under a 72–76 desk.
 - A sit-stand desk at its lowest is about 62; the plan only needs its sitting height (72–76).
 
+## Second pass (2026-12-20)
+
+Templates are unchanged since the first pass; #120 and #121 are still open.
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Wall-mounted folding desk | a shallow wall cabinet whose front drops down into a worktop, or a bare top on folding brackets; often with small shelves inside | 60–115 × 15–25 closed, 40–60 open × 50–90 (cabinet height); worktop at about 75 | 80 × 20 × 60 (closed), worktop 80 × 50 | wall cabinet, drop-down front, brackets, inner shelves |
+| Desk with a shelf unit (hutch) | straight desk with an open shelf tower at one end or a shelf row above the top; corner versions too | 100–120 × 50–60 × 135–145 | 110 × 52 × 140 | top, legs or panels, shelf tower or upper shelf |
+
+Notes for the plan:
+
+- A wall-mounted desk hangs on the wall: its height above the floor matters, like the wall-hung TV unit in #150. Closed it is a 20-deep cabinet; open it needs the desk's 90–100 behind it for the chair.
+- The wall desk is the same open/closed problem as the folding dining table in [dining.md](dining.md) and the wall bed in [bedroom.md](bedroom.md): one rule for all three.
+- A desk with a hutch is taller than a window sill (about 90–100), so it clashes with windows a plain desk fits under.
+
 ## Gaps and what was filed
 
 Nothing filed this round: catalog issues are at the cap of 5 (#147, #148, #149, #150, #153).
@@ -43,9 +58,15 @@ Nothing filed this round: catalog issues are at the cap of 5 (#147, #148, #149, 
 | Cube shelf | one of the most sold storage pieces; a grid of dividers is different from shelves | a shelf style in #121 |
 | L-shaped desk | a non-rectangular footprint: needs a decision on how the plan treats an L | later, after checking how items' footprints work in `docs/spec.md` |
 | Sit-stand desk, bookcase, filing cabinet | styles of desk and shelf, or uncommon at home | desk styles in #120, bookcase in #121; filing cabinet later |
+| Desk with a shelf unit | common in kids' and study rooms | a desk style in #120 |
+| Wall-mounted folding desk | small flats; open and closed footprints, mounted on a wall | later, with the folding table and wall bed |
+
+Second pass (2026-12-20): still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed.
 
 ## Sources
 
 - Desks: [IKEA MITTZON sit-stand](https://www.islas.ikea.es/mallorca/es/pd/mittzon-escritorio-elevable-blanco-spr-89528239), [IKEA UPPSPEL](https://www.ikea.com/co/es/p/uppspel-base-escritorio-ajustable-negro-70511352), [Leroy Merlin Rivoli](https://www.leroymerlin.es/productos/mesa-escritorio-rivoli-roble-155x68x76-cm-88264353.html), [Leroy Merlin Iain (straight or L)](https://www.leroymerlin.es/productos/mesa-de-escritorio-iain-blanco-139x92x75-cm-82711006.html), [Leroy Merlin Adapta](https://www.leroymerlin.es/productos/mesa-escritorio-adapta-plus-blanco-artik-y-cemento-136x66x74-cm-90128856.html), [PcComponentes L desk](https://www.pccomponentes.com/vidaxl-escritorio-forma-de-l-madera-contrachapada-blanco-120x140x75-cm)
 - Chairs: [PcComponentes Euromof Sidney](https://www.pccomponentes.com/euromof-sidney-silla-de-oficina-blanca-negra), [PcComponentes Euromof Viena](https://www.pccomponentes.com/euromof-viena-silla-de-oficina-ergonomica-negra), [El Corte Inglés Sayl](https://www.elcorteingles.es/hogar/A40025733-silla-de-escritorio-ergonomica-sayl-herman-miller), [Carrefour Magno](https://www.carrefour.es/silla-de-escritorio-ergonomica-magno-negra/VC4A-34187912/p), [PcComponentes Vinsetto gaming](https://www.pccomponentes.com/vinsetto-silla-gaming-racing-giratoria-cuero-pu-con-altura-ajustable-blanca-negra), [PcComponentes ThunderX3 BC5](https://www.pccomponentes.com/thunderx3-bc5-silla-gaming-negra)
+- Wall-mounted desks: [IKEA NORBERG](https://www.ikea.com/cl/es/p/norberg-mesa-mural-abatible-con-almacenaje-blanco-20497928), [ManoMano wall table 100 × 60](https://www.manomano.es/p/mesa-montada-en-la-pared-abatible-plegable-mesa-de-cocina-escritorio-100-x-60-x-58-cm-color-efecto-de-madera-de-haya-11608976), [Chollometro VCM Teala 115 × 20 × 60](https://www.chollometro.com/ofertas/escritorio-de-madera-escritorio-de-pared-teala-60x115x20-vcm-1997067)
+- Desks with shelves: [Leroy Merlin Double 110 × 52 × 136](https://www.leroymerlin.es/productos/mesa-de-estudio-con-estanteria-double-color-blanco-y-roble-de-110x136x52cm-85238851.html), [Leroy Merlin Double 110 × 50 × 136](https://www.leroymerlin.es/productos/mesa-de-escritorio-con-estante-double-color-blanco-de-110x136x50cm-85201646.html), [IKEA MICKE with shelf](https://www.ikea.com/mx/es/p/micke-escritorio-negro-cafe-s49926749)
 - Storage: [IKEA ALEX drawer unit](https://www.islas.ikea.es/menorca/es/pd/alex-cajonera-con-ruedas-blanco-art-80485423), [IKEA KALLAX](https://www.islas.ikea.es/elhierro/es/pd/kallax-estanteria-blanco-art-00275848), [IKEA BILLY](https://www.islas.ikea.es/elhierro/es/pd/billy-libreria-blanco-art-90522043), [Carrefour metal drawer unit](https://www.carrefour.es/cajonera-metalica/5020073708455/p), [ManoMano filing cabinet](https://www.manomano.es/p/nunca-usado-archivador-colgante-hhg-042-archivador-de-oficina-armario-de-acero-a4-con-cerradura-132x76x46cm-gris-gris-oscuro-76975285)
