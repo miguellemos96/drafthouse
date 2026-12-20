@@ -5,10 +5,19 @@ name: merge
 #     arrives last. A new push needs both again, because both are tied to the commit.
 #   - research/* PRs: once `check` is green, when every file they change is under research/. They need no verifier.
 # Only PRs the owner's account opened from a branch of this repo, never from a fork.
-# Held for the owner, whatever the checks say, with one comment that mentions them:
-#   - a PR that changes .claude/, .github/, scripts/factory/, package.json or package-lock.json
-#   - a PR that changes or deletes an existing test, unless it has the `tests-change-approved` label
+# Held for the owner, whatever the checks say: one comment, and the PR is assigned to them. The rules are in
+# scripts/factory/holds.mjs (read from main, never from the PR):
+#   - a PR that changes .claude/, .github/, scripts/factory/, package files, CLAUDE.md, render.yaml or .node-version
+#   - a PR that deletes or renames an existing test, or removes a line from one other than an import line,
+#     unless it has the `tests-change-approved` label. Adding tests to an existing file doesn't hold.
+#   - a research PR that changes anything outside research/
+# Run it by hand on a commit (Actions → merge → Run workflow) to re-check a PR after these rules change.
 on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Head commit of the PR to check
+        required: true
   status:
   workflow_run:
     workflows: [ci]
@@ -22,17 +31,26 @@ permissions:
 jobs:
   merge:
     if: >-
+      github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'status' && github.event.context == 'verifier' && github.event.state == 'success') ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
       REPO: ${{ github.repository }}
-      SHA: ${{ github.event.sha || github.event.workflow_run.head_sha }}
+      SHA: ${{ github.event.sha || github.event.workflow_run.head_sha || inputs.sha }}
       OWNER: miguellemos96
     steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: scripts/factory
       - name: Merge when the PR's checks passed this commit, unless it's held
         run: |
+          # A failed gh call must stop the run, never feed the hold rules an empty file list.
+          set -o pipefail
+          if ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then echo "not a commit sha: $SHA"; exit 1; fi
           check=$(gh api "repos/$REPO/commits/$SHA/check-runs" --jq '[.check_runs[] | select(.name == "check")][0].conclusion // ""')
           verifier=$(gh api "repos/$REPO/commits/$SHA/status" --jq '[.statuses[] | select(.context == "verifier")][0].state // ""')
           echo "check=$check verifier=$verifier"
@@ -42,28 +60,20 @@ jobs:
             '[.[] | select(.state == "open" and .head.repo.full_name == env.REPO and .user.login == env.OWNER and ((.head.ref | startswith("factory/")) or (.head.ref | startswith("research/"))))][0] | "\(.number // "") \(.head.ref // "")"')
           if [ -z "$pr" ]; then echo "no open factory or research PR at $SHA"; exit 0; fi
 
-          files=$(gh api "repos/$REPO/pulls/$pr/files" --paginate --jq '.[] | "\(.status)\t\(.filename)"')
           labels=$(gh pr view "$pr" --repo "$REPO" --json labels --jq '.labels[].name')
-
-          hold=""
-          machinery=$(echo "$files" | cut -f2 | grep -E '^(\.claude/|\.github/|scripts/factory/|package\.json$|package-lock\.json$)' || true)
-          if [ -n "$machinery" ]; then hold="it changes files only the owner merges: $(echo $machinery)"; fi
-          tests=$(echo "$files" | grep -E '^(modified|removed|renamed|changed)'$'\t' | cut -f2 | grep -E '(\.test\.(ts|mjs)$|\.spec\.ts$)' || true)
-          if [ -n "$tests" ] && ! echo "$labels" | grep -qx tests-change-approved; then hold="${hold:+$hold; }it changes existing tests without tests-change-approved: $(echo $tests)"; fi
+          hold=$(gh api "repos/$REPO/pulls/$pr/files" --paginate --jq '.[]' | REF="$ref" LABELS="$labels" node scripts/factory/holds.mjs)
           case "$ref" in
-            research/*)
-              outside=$(echo "$files" | cut -f2 | grep -v '^research/' || true)
-              if [ -n "$outside" ]; then hold="${hold:+$hold; }a research PR changes files outside research/: $(echo $outside)"; fi ;;
-            *)
-              if [ "$verifier" != success ]; then exit 0; fi ;;
+            research/*) ;;
+            *) if [ "$verifier" != success ]; then exit 0; fi ;;
           esac
 
           if [ -n "$hold" ]; then
             echo "held: $hold"
+            gh pr edit "$pr" --repo "$REPO" --add-assignee "$OWNER"
             if ! gh pr view "$pr" --repo "$REPO" --json comments --jq '.comments[].body' | grep -q '^## Held for the owner'; then
               gh pr comment "$pr" --repo "$REPO" --body "## Held for the owner
 
-          @$OWNER, this PR passed its checks but waits for you to merge it: $hold."
+          This PR passed its checks but waits for you to merge it: $hold."
             fi
             exit 0
           fi
