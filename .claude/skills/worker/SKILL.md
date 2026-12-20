@@ -35,7 +35,7 @@ When you find work outside this issue (a bug you noticed, a missing piece, "this
 - the work needs something only the owner can provide: an account, a password, a key, a payment, a purchase;
 - it would contradict a decision in `docs/spec.md` or the issue;
 - it needs an existing test changed (`tests-change-approved` is the owner's);
-- it would change the factory's own machinery (`.claude/`, `.github/`, `scripts/factory/`);
+- it would change the factory's own machinery or deploy files (`.claude/`, `.github/`, `scripts/factory/`, `CLAUDE.md`, `render.yaml`, `.node-version`);
 - the issue can't be checked at all: no "done when" or acceptance scenarios, and the spec doesn't settle it.
 
 To park:

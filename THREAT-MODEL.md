@@ -173,10 +173,11 @@ Deployment facts:
   - I20 `merge.yml` merges only an open PR whose head branch starts `factory/`, at the exact commit that has a green
     `check` and a green `verifier` status. Enforced: `.github/workflows/merge.yml` job `merge`
     (`--match-head-commit "$SHA"`).
-  - I21 `merge.yml` holds for the owner, with one comment, any PR that changes `.claude/`, `.github/`,
-    `scripts/factory/`, `package.json` or `package-lock.json`, or that modifies, renames or removes an existing test
-    without the `tests-change-approved` label. Enforced: `.github/workflows/merge.yml` job `merge` (`machinery`,
-    `tests`, `hold`), from branch `factory-lanes` (PR #98).
+  - I21 `merge.yml` holds for the owner, with one comment and an assignment, any PR that changes `.claude/`,
+    `.github/`, `scripts/factory/`, the package files, `CLAUDE.md`, `render.yaml` or `.node-version` (under either
+    name of a rename), or that renames or removes an existing test or removes a non-import line from one, without
+    the `tests-change-approved` label. Enforced: `scripts/factory/holds.mjs`, run by `.github/workflows/merge.yml`
+    job `merge` from the default branch, never from the PR.
   - I22 CI runs on pull requests with a read-only token. Enforced: `.github/workflows/ci.yml` `permissions`.
 - sinks: `gh pr merge` in `merge.yml` (token with `contents: write`), Render auto-deploy of `main`, shell commands
   run by factory sessions on the owner's machine, `npm ci` install scripts in CI and in factory sessions.
