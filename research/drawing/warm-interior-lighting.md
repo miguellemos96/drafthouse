@@ -76,6 +76,33 @@ Scene:
 - Physically based rendering in three.js (discover three.js): <https://github.com/looeee/discoverthreejs-site/blob/main/markdown/en/book/first-steps/physically-based-rendering.md>
 - RectAreaLight cost: <https://discourse.threejs.org/t/rectarealight-cost-for-deffered-rendering/47352>
 
+## Revisit 2026-12-20
+
+The lighting in `src/main.ts` is the same as on 2026-12-19: no tone mapping, two pure white lights, no environment, and an uncapped pixel ratio. three is `^0.187.0`. Since then, the code changed in ways that affect the plan above:
+
+| Finding | Where | What it means for the lighting work |
+|---|---|---|
+| Selection and highlight tints **set `emissive`, then reset it to black** | `src/scene/selection.ts:66–74`, `src/scene/home.ts:182`, `src/ui/opening-controls.ts:103` | If a lamp shade glows through `emissive`, selecting the lamp and then deselecting it turns the glow off. Keep each material's resting emissive (for example on `userData.baseEmissive`) and restore that value instead of `0x000000`. Or draw the glow as a separate shade mesh with `MeshBasicMaterial`. Add a test: select and deselect a glowing lamp, and it still glows. |
+| Overlays use `MeshBasicMaterial` and `LineBasicMaterial`, which have `toneMapped: true` by default | selection box and handles, measures, snap guides, corner handles, door arcs | Once tone mapping is on, Neutral compresses bright values above about 0.8, so token colours such as the selection blue and the tape colour would shift a little. Set `toneMapped: false` on every overlay material in the same PR. The `GridHelper` can stay tone mapped. |
+| The toolkit exists, and `Part` has `shape`, `center`, `size`, `shade` and `radius`, but no role | `src/model/toolkit.ts` | Add an optional `glow?: true` (or `role: 'shade'`) to `Part`. Then the model decides which part glows, and the scene only reads the flag. In `lampParts` the shade is the first part for both the floor and the ceiling version. Mark it there and unit-test it. |
+| Floor textures are canvas textures with `colorSpace = SRGBColorSpace` | `src/scene/floor-textures.ts:73` | This is already correct for tone mapping. New code-made furniture textures must do the same. |
+| The renderer uses `alpha: true` (the page shows behind the view) | `src/main.ts` | Tone mapping only changes drawn pixels, so the themed background is unaffected. `RoomEnvironment` only affects lighting and reflections. Never set it as `scene.background`. |
+
+### API checks (three.js source, dev branch)
+
+- `new RoomEnvironment()` takes no arguments (it no longer takes a renderer) and has `dispose()`. Call it after the PMREM bake.
+- `scene.environmentIntensity` (default 1) overrides each material's `envMapIntensity`, so one value per scene is enough. `scene.environmentRotation` can turn the reflections to match the sun.
+- Tone mapping options: `NeutralToneMapping` (7) and `AgXToneMapping` (6) are both available. The choice of Neutral stands.
+- `PointLight` intensity is in **candela**, with `decay` 2 (inverse square) by default. Physical units assume 1 unit = 1 m. Here 1 unit = 1 cm, so at the same real distance the falloff is 10⁴ times stronger. A warm 800 lm bulb is about 64 cd, so set it as about **64 × 10⁴ cd** in this scene. Better still: `lampIntensity(lumens)` in the model returns `lumens / (4π) × 10⁴`, with tests. `distance` stays in cm (300–600).
+
+### Order unchanged
+
+1. Base lighting: Neutral tone mapping, `kelvinToRgb`, and `toneMapped: false` on overlays.
+2. `RoomEnvironment` reflections, together with roughness per finish.
+3. Lamps: a `glow` flag on `Part`, emissive that survives selection, and a pool of 4 point lights in cm-scaled candela.
+
+Sources for the revisit: [RoomEnvironment.js](https://github.com/mrdoob/three.js/blob/dev/examples/jsm/environments/RoomEnvironment.js), [Material.js](https://github.com/mrdoob/three.js/blob/dev/src/materials/Material.js) (`toneMapped`), [PointLight.js](https://github.com/mrdoob/three.js/blob/dev/src/lights/PointLight.js), [Scene.js](https://github.com/mrdoob/three.js/blob/dev/src/scenes/Scene.js), [constants.js](https://github.com/mrdoob/three.js/blob/dev/src/constants.js).
+
 ## Suggested issues (not filed: the drawing issue cap of 3 is full)
 
 1. **Warm, tone-mapped base lighting**: Neutral tone mapping, warm key and bounce from a pure `kelvinToRgb`, overlays kept untoned.
