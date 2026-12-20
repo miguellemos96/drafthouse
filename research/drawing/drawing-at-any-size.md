@@ -74,6 +74,24 @@ Cushions then meet at the seams with their own rounded edges, which is also what
 3. Wardrobe doors by module; drawers by column and row.
 4. Gallery shows each style at minimum, default and maximum size.
 
+## Revisit (2026-12-20, evening)
+
+No changes to `src/model/` since the first round, so the "How the app does today" table still holds. What is new is the open work around it.
+
+| Finding | Detail | What it means |
+|---|---|---|
+| Sofa cushions per seat are already filed | #155 (crowned cushions, blocked by #145) asks for "a base plus one seat cushion per seat (55–75 cm wide each, 0.5–1 cm gaps)" and matching back cushions | The `modules` helper should land with #155, as its first unit-tested piece. A separate cushion-count issue would duplicate it. |
+| Split after the base, not before | `sofaParts` draws each seat as one `cushion` block from the floor (`y0 = 0`) up to `seatHeight`, running under the back | Splitting today's block by module would cut seams through the whole seat down to the floor. Split only the cushion layer that #155 puts on a firm base. The base and the arms stay whole. |
+| Chaise and corner runs | The chaise and the corner's second side are their own `cushion` calls (`sofas.ts`) | Count modules per straight run. The chaise seat is one cushion along its length (a chaise is one long cushion, ~130–170 cm). On a corner sofa, the corner square is its own cushion and each arm of the L is counted separately. |
+| Wardrobe doors still 2 at any width | `templates.ts` `wardrobe`: `doorWidth = (width - gap) / 2`. At the 100 cm default this is right; at 200–250 cm each door is 100–125 cm | Not filed, and not covered by #145, #146 or #155. File it once a `drawing` slot frees up (the label is at its cap of 3): wardrobe doors by `modules(width, 50, 1, 6, gap)`, at least 1 door at ≤ 60 cm. |
+| No other repeated pieces yet | The catalog has no chest of drawers, dresser or headboard with slats. The kitchen pieces (`oven`, `fridge`, `washer`) are single appliances | Drawer rows and columns wait until the catalog lane's dresser or chest template lands. |
+| The gallery doesn't exist yet | The spec describes it (Help, then Gallery), but there's no code for it in `src/` | "Gallery at three sizes" becomes a line in the gallery's own issue, not an issue of its own. |
+| Count changes at the boundaries | `round(length / target)` flips the count at 1.5 × target (≈ 97 cm for 65 cm cushions) | Fine: sizes are typed, not dragged, so the count doesn't flicker. Unit-test both sides of a boundary so the jump is deliberate. |
+
+Updated order of work: (1) `modules` helper, with #155's seat and back cushions; (2) wardrobe doors by module (to file); (3) drawers when a chest template exists; (4) min, default and max sizes on the gallery.
+
+No new issues this round: the `drawing` label is at its cap of 3 open issues (#145, #146, #155).
+
 ## Sources
 
 - [Which?, how to buy a sofa](https://www.which.co.uk/reviews/sofas/article/choosing-a-sofa/how-to-buy-a-sofa): 2-seater 140–180 cm, 3-seater 180–220 cm.
