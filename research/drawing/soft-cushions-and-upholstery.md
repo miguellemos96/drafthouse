@@ -1,11 +1,47 @@
 # Soft cushions and upholstery
 
-Researched 2026-12-19. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md).
+Researched 2026-12-19, revisited 2026-12-20. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md).
 
 ## How the app draws today
 
 - `src/model/sofas.ts`: a sofa is a set of solid boxes. Each seat is one block from the floor to the seat height, the back is a block on top of it at the rear, and the arms are blocks. There are no separate cushions, no crown and no seams.
 - Rounding is filed as #145 (rounded and chamfered edges) on top of the toolkit (#116). On their own, rounded edges make a cushion look like a soft brick, not a cushion.
+
+### Revisit, 2026-12-20
+
+The toolkit (#116) has landed. What changed, and what it means for #155:
+
+| Now | Where | What it means |
+|---|---|---|
+| `cushion(x0, x1, y0, y1, z0, z1, shade)` is a rounded box with one fixed `CUSHION_RADIUS = 5` | `src/model/toolkit.ts` | seat, back, arms and the mattress all share one radius. #155 needs a radius per use (seat 4, back 6, arms and base smaller), so the radius should become an optional argument with 5 as the default, keeping today's tests |
+| The seat is still one 0 → `seatHeight` block per seat area (a 42–45 cm tall rounded box) | `src/model/sofas.ts` `sofaParts` | the base/cushion split in #155 is the change that shows most; the base should use a small radius (1–2), not 5 |
+| Rounded parts use `RoundedBoxGeometry` with `ROUND_SEGMENTS = 3` | `src/scene/items.ts` | see below: this geometry can't carry a crown |
+| Corner sofas have two seat blocks and two back blocks meeting at the corner | `sofaParts` corner branch | the corner square is one cushion of its own (about `depth − back` square), never split; the cushions along each side are counted from that side's free length |
+
+#### Why `RoundedBoxGeometry` can't be crowned
+
+Read from the three.js source: it builds a unit `BoxGeometry` with `2·segments + 1` segments per axis, snaps each vertex to an inner box (the size minus the radius) and pushes it out along a normal by the radius. Only the single middle segment of each axis is flat, so each flat face is one big quad, whatever `segments` is. It then calls `toNonIndexed()`, so vertices are not shared. Moving vertices on that face gives nothing to bend. At `segments = 3`: 7 per axis, 6 × 7 × 7 × 2 = 588 triangles per part.
+
+#### Recommended: one own generator for rounded and crowned boxes
+
+Same idea as the addon, but with separate counts for the arc and the flat part:
+
+1. Make a grid along each axis: `arc` steps across the radius on each side, `flat` steps across the flat part. Place grid lines in cm, so the flat steps are even and the arc steps follow the angle.
+2. For each vertex on the box's surface, take the inner box (half sizes minus `r`). The normal is the direction from the nearest point of the inner box to the vertex; the position is that point plus `normal · r`.
+3. For the crowned face, add `crownOffset(u, v, crown) · faceNormal`, with `u`, `v` from −1 to 1 across the flat part only. The arcs don't move, so the edge radius stays.
+4. Build it indexed, with vertices shared along the face seams, then `computeVertexNormals()` once. Shared vertices close the gaps, and an indexed result also fixes the merge problem in the rounded-boxes notes (no un-indexing of other parts needed).
+
+| Choice | Triangles per cushion | Notes |
+|---|---|---|
+| `arc 3`, `flat 1` (like today) | ≈ 600 | uncrowned arms, bases, mattresses |
+| `arc 3`, `flat 8` along the crowned face's two axes, `flat 1` along the third | ≈ 1 600 | enough for a 2–3 cm crown to read at the silhouette; the four side faces share those steps along their edges, so seams stay shared |
+| `arc 3`, `flat 12` on every axis | ≈ 3 900 | not needed: only the crowned face bulges |
+
+Per sofa (3 seat + 3 back cushions + base + 2 arms) that is ≈ 11 500 triangles: fine on a tablet once parts are merged by shade (see [performance-on-tablets.md](performance-on-tablets.md)). Cache by width, height, depth, radius and crown, rounded to the cm.
+
+#### Cushion count from the width
+
+Use the `modules` helper from [drawing-at-any-size.md](drawing-at-any-size.md): seat cushions = `round(free width / 65)`, at least 1, each 55–75 cm; gaps of 0.75 cm come out of the free width. Back cushions follow the seat count, so seams line up. The chaise is one long seat cushion; its back cushion is over the main seat only.
 
 ## What makes upholstery read as soft
 
@@ -75,3 +111,4 @@ Seat height stays the sofa's `seatHeight`: the cushion's top is at the seat heig
 - [Modifying buffer geometry vertices, three.js forum](https://discourse.threejs.org/t/modifying-buffer-geometry-vertices-for-low-poly-randomness/73108): gaps from unshared vertices, and `mergeVertices`
 - [Custom parametric geometry, Observable](https://observablehq.com/@jwolondon/three-js-adding-custom-geometry): building a grid and `computeVertexNormals`
 - [RoundedBoxGeometry docs, threejs.org](https://threejs.org/docs/pages/RoundedBoxGeometry.html)
+- [RoundedBoxGeometry source, three.js dev branch](https://github.com/mrdoob/three.js/blob/dev/examples/jsm/geometries/RoundedBoxGeometry.js): `2·segments + 1` steps per axis, one flat step, non-indexed output
