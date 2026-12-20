@@ -10,7 +10,7 @@ The research lane takes the topic researched longest ago ("never" first, then th
 | Dining | [dining.md](dining.md) | 2026-12-20 | Second pass: wall-mounted folding tables and high bar tables are missing too, not filed (cap reached); folding pieces need an open and a closed footprint. |
 | Bedroom | [bedroom.md](bedroom.md) | 2026-12-20 | Second pass: floor mirrors, beds with drawers and wall beds are missing too, not filed (cap reached); wall beds need an open and a closed footprint. |
 | Home office | [home-office.md](home-office.md) | 2026-12-20 | Second pass: wall-mounted folding desks and desks with a shelf unit are missing too, not filed (cap reached); office chair still first. |
-| Kitchen | [kitchen.md](kitchen.md) | 2026-12-19 | Appliances exist but no base, wall or tall units, worktop, kitchen sink or dishwasher; not filed (cap reached), base unit and worktop first. |
+| Kitchen | [kitchen.md](kitchen.md) | 2026-12-20 | Second pass: corner base and wall units, base units on legs and open wall shelves are missing too, not filed (cap reached); base unit (plinth and legs) and worktop first. |
 | Bathroom | [bathroom.md](bathroom.md) | 2026-12-19 | Sanitaryware exists; vanity units, shower screens, tall cabinets and wall-hung toilets are missing, not filed (cap reached). |
 | Hallway and storage | [hallway-and-storage.md](hallway-and-storage.md) | 2026-12-20 | Only a plain shelf and wardrobe exist; shoe cabinets, hall consoles, cube shelving and coat racks are missing, not filed (cap reached), shoe cabinet first. |
 | Kids' room | [kids-room.md](kids-room.md) | 2026-12-20 | No kids' pieces exist; bunk and loft beds, trundle beds, cots and children's tables and chairs are missing, not filed (cap reached), bunk bed first. |

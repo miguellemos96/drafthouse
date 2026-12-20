@@ -55,8 +55,28 @@ Nothing filed this round: catalog issues are at the cap of 5 (#147, #148, #149, 
 | Tall unit, microwave, freestanding cooker, American fridge | common but fewer per kitchen; the fridge is a style of `fridge` | later |
 | Island, trolley | an island is base units plus an overhanging top; needs the base unit first | later, after the base unit |
 
+## Second pass (2026-12-20)
+
+Still no kitchen units in `src/model/templates.ts`; nothing filed (catalog issues at the cap of 5: #147, #148, #149, #150, #153). This pass looked at what a kitchen *run* needs beyond straight units.
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Corner base unit (blind) | one door beside a blind section that runs into the corner; the other run butts against the blind part | 106–128 × 58–68 × 77–80 carcass + plinth | 128 × 68 × 88 | carcass, plinth, one door, blind panel |
+| Corner wall unit | L-shaped or blind, one door; fills the corner of the wall row | 60–67 × 35 × 77–102 | 67 × 35 × 77 | carcass, door |
+| Base unit on visible legs | budget style (IKEA ENHET): lower 75 carcass on 12.5 legs, no kick board, open underneath | 40–80 × 60 × 75 + 12.5 legs | 60 × 60 × 87.5 | carcass, four legs, door or drawer fronts |
+| Open wall shelf unit | shelves without doors, often wood; ends a wall row | 30–60 × 35–37 × 38–77 | 60 × 37 × 77 | sides, 2–3 shelves, back |
+| Short wall unit | over the fridge or the hood | 40–60 × 35 × 25–40 | 60 × 35 × 38 | carcass, flap door |
+
+What this changes for the plan:
+
+- **Base unit styles:** "plinth" (recessed kick board) and "legs" (visible legs, no kick board) are the two that matter; they set the look of the whole run.
+- **Corners:** most L-shaped kitchens use one blind corner base unit and one corner wall unit; drawn as a unit with an extra blind width, not a new shape.
+- **Wall unit heights:** short (25–40), standard (77) and tall (102) cover almost every shop; a height measurement with these as presets is enough.
+- **Order to file when slots open:** base unit (plinth and legs styles), worktop, wall unit (with heights above), then the corner base unit as a style of the base unit.
+
 ## Sources
 
+- Second pass: [IKEA METOD corner base unit 128 × 68](https://www.ikea.com/de/en/p/metod-corner-base-cabinet-with-shelf-black-sinarp-brown-s69454828), [IKEA METOD corner base with pull-out](https://www.islas.ikea.es/tenerife/es/pd/metod-armario-bajo-esquinero-ac-extraible-blanco-gris-claro-spr-49605871), [Leroy Merlin Delinia ID corner base 106](https://www.leroymerlin.es/productos/modulo-bajo-rincon-de-cocina-blanco-en-kit-delinia-id-106-x-76-8-x-58-cm-436295.html), [Leroy Merlin Delinia ID corner wall unit 67](https://www.leroymerlin.es/productos/modulo-alto-rincon-de-cocina-blanco-en-kit-delinia-id-67-x-102-4-x-35-cm-436309.html), [Leroy Merlin Delinia ID short wall unit](https://www.leroymerlin.es/productos/modulo-alto-de-cocina-blanco-en-kit-delinia-id-60-x-38-4-x-35-cm-436253.html), [IKEA ENHET kitchen (PT)](https://www.ikea.com/pt/en/p/enhet-kitchen-white-s49337171), [IKEA ENHET buying guide](https://www.ikea.com/cl/es/files/pdf/79/e1/79e11aaf/enhet_buying_guide_cl_final_final.pdf)
 - Base and tall units: [IKEA kitchen planning guide](https://www.ikea.com/es/es/files/pdf/42/b7/42b76661/guia-de-planificacion-de-cocinas-ikea_esp.pdf), [IKEA METOD base unit](https://www.islas.ikea.es/lagomera/es/pd/metod-armario-bajo-con-baldas-spr-49491619), [IKEA METOD tall unit for oven and microwave](https://www.islas.ikea.es/elhierro/es/pd/metod-armario-alto-horno-micro-2p-bld-spr-19492187), [IKEA METOD/MAXIMERA tall microwave unit](https://www.islas.ikea.es/lagomera/es/pd/metod-maximera-armario-para-microondas-puerta-2caj-blanco-blanco-spr-59461160), [Leroy Merlin Delinia ID base unit](https://www.leroymerlin.es/productos/modulo-bajo-de-cocina-blanco-en-kit-delinia-id-60-x-76-8-x-58-cm-436245.html), [Leroy Merlin Delinia ID semi-tall unit](https://www.leroymerlin.es/productos/modulo-semi-columna-de-cocina-blanco-en-kit-delinia-id-60-x-137-6-x-58-cm-436289.html)
 - Wall units: [Leroy Merlin wall units](https://www.leroymerlin.es/productos/cocinas/cocinas-modulares/modulos-de-cocina-completos/modulos-altos-de-cocina/), [Leroy Merlin Delinia ID 60 × 76.8 × 35](https://www.leroymerlin.es/productos/modulo-alto-de-cocina-blanco-en-kit-delinia-id-60-x-76-8-x-35-cm-436273.html), [Leroy Merlin hood unit](https://www.leroymerlin.es/productos/mueble-alto-campana-de-cocina-basic-blanco-1-puerta-60-cm-12196961.html), [Obramat wall unit](https://www.obramat.es/productos/modulo-cocina-blanco-alto-90x60x33cm-10017420.html)
 - Sinks: [Leroy Merlin 1 bowl and drainer](https://www.leroymerlin.es/productos/fregadero-cocina-rodi-okio-line-sobre-encimera-1-seno-escurridor-65x50-cm-acero-inox-mueble-a-partir-de-45-cm-81932872.html), [Obramat 79 × 50](https://www.obramat.es/productos/fregadero-de-cocina-1seno-escurridor-teka-cuadrado-79x50x19-cm-25032865.html), [El Corte Inglés Teka Bahía](https://www.elcorteingles.es/hogar/A5655884-fregadero-teka-bahia-1c-plus/)
