@@ -80,6 +80,37 @@ In the scene (drawing only):
 - Keep a small cache keyed by `shape|w|h|d|radius|segments` (rounded to 0.1 cm): two chairs of the same size share geometry. Dispose geometry from the cache only when no mesh uses it.
 - Share one material per colour and shade instead of one per part, so tinting a clash must clone the material first (or tint by a per-mesh colour attribute).
 
+## Revisit 2026-12-20: after the toolkit (#116, #157)
+
+### Where the app stands now
+
+| Piece | Today | Still missing (see #145, #146) |
+|---|---|---|
+| `Part.radius` in `src/model/toolkit.ts` | yes, in cm, capped at half the smallest side, tested | segments per part; chamfer vs round |
+| `roundedBox` / `cushion` helpers | yes; `cushion` uses `CUSHION_RADIUS = 5` | `arm`, `headboard`, `carcass` defaults from the radius table above |
+| Templates using rounding | measured sofas (`src/model/sofas.ts`: seat, back, arms) and the bed's mattress, all via `cushion` | the plain sofa and armchair template, tables, cabinets, doors, shelves, headboard: all sharp `panel`s |
+| Scene (`src/scene/items.ts`) | `RoundedBoxGeometry` at real size when `radius` is set | one segment count for all (`ROUND_SEGMENTS = 3`), no geometry cache |
+
+### New findings from reading the addon's source
+
+| Fact | Why it matters |
+|---|---|
+| The result is **non-indexed**: it calls `toNonIndexed()` and drops the index. | `BoxGeometry` and `CylinderGeometry` are indexed. `BufferGeometryUtils.mergeGeometries` refuses a mix, so the merge-by-shade plan (see "Performance on tablets") must turn every part non-indexed before merging (or merge rounded and sharp parts separately). |
+| Vertices: `36 · N²`, with `N = 2·segments + 1`. At `segments = 3` that is 1 764 vertices for 588 triangles. | Three times the vertices of an indexed mesh. Still small, but another reason to use 1 segment for panels (324 vertices) and keep 3 for cushions. |
+| `segments = 0` returns a plain 12-triangle box. | A `round: { segments: 0 }` path is free; no special case needed in `partGeometry`. |
+| Normals point from an inner core box to each vertex: smooth around edges, flat on faces. | No `computeVertexNormals` needed after building; do not call it (it would flatten the faces' edges on a non-indexed mesh). |
+| UVs run 0..1 on each face, split in proportion to arc and flat lengths. | Not in cm. Code-made textures (see `code-made-textures.md`) must replace them with box-projected UVs in cm, as for plain boxes. |
+| Radius is clamped only from above; a negative radius is not caught. | The model already guards this: `roundedBox` sets `radius` only when `r > 0`. Keep that test. |
+| Only five parameters: width, height, depth, segments, radius. No per-edge rounding. | A part rounded on top only (a tabletop with a sharp underside) needs the extrude path, or is accepted as fully rounded. |
+
+### Suggested order
+
+1. #145 as filed: `round: { radius, segments }`, segments from the part kind (1 for boards, 2 for frames, 3 for cushions).
+2. Geometry cache keyed by `w|h|d|radius|segments` at 0.1 cm, which also helps resize drags.
+3. When merging by shade lands, convert all part geometries to non-indexed first.
+
+No new issues this round: the drawing cap (3 open: #145, #146, #155) is full, and #145 already covers the work above.
+
 ## Sources
 
 - [RoundedBoxGeometry docs, threejs.org](https://threejs.org/docs/pages/RoundedBoxGeometry.html)
@@ -88,3 +119,4 @@ In the scene (drawing only):
 - [Cheap round-edged box (vertex shader), three.js forum](https://discourse.threejs.org/t/cheap-round-edged-box-vertex-shader/8066)
 - [RoundedBoxGeometry regression in r178, three.js forum](https://discourse.threejs.org/t/problem-with-addon-roundedboxgeometry-in-version-r178/84730)
 - [Round-edged box flat, three.js forum](https://discourse.threejs.org/t/round-edged-box-flat/30012)
+- [RoundedBoxGeometry source, three.js on GitHub](https://github.com/mrdoob/three.js/blob/dev/examples/jsm/geometries/RoundedBoxGeometry.js)
