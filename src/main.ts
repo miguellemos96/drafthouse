@@ -1,9 +1,10 @@
 // Entry point: the saved home (or the sample home) in 3D, with orbit controls, a top view,
 // autosave, undo and redo, Export and Import, versions you switch, duplicate, rename and delete, items you select, move (free or snapped),
 // rotate and edit, products added from a link, rooms you select to rename, change the height of, finish (floor material and
-// colour, a colour per wall) or delete, and doors and windows
-// placed, dragged and edited in the top view. Rooms of any shape are drawn corner by corner in the top view, and a selected
-// room's corners are dragged to change its outline. While an item is dragged, the distances to the walls and the nearest item show;
+// colour, a colour per wall) or delete, walls you select, and doors and windows
+// placed in the top view, and selected, dragged and edited in either view. Rooms of any shape are drawn corner by corner in the top view, and a selected
+// room's corners are dragged to change its outline. While an item is dragged, the distances to the walls and the nearest item show,
+// and while a door or window is dragged, the distances to its wall's ends;
 // the Measure tool measures between two points. Double-click a room, or press Focus in its panel, to focus the camera on it;
 // the rooms list shows or hides each room, as a view setting that isn't saved. Clashing items and blocked doors turn red,
 // live while dragging, and the item panel says what the selected item clashes with.
@@ -18,7 +19,8 @@ import { dragDistances } from './model/distances.ts'
 import { frameRoom } from './model/focus.ts'
 import { currentVersion } from './model/home.ts'
 import type { Item } from './model/item.ts'
-import { wallsOf, type Plan, type Point, type Room } from './model/plan.ts'
+import { openingDistances, wallOf } from './model/openings.ts'
+import { wallsOf, type Plan, type Point, type Room, type Wall } from './model/plan.ts'
 import { newSampleHome } from './model/sample.ts'
 import { createStore, type Store } from './model/store.ts'
 import type { HiddenRooms } from './model/visibility.ts'
@@ -82,6 +84,8 @@ declare global {
       selectedOpeningId: () => string | null
       /** The id of the selected room, or `null`. */
       selectedRoomId: () => string | null
+      /** The selected wall's ends, or `null`. */
+      selectedWall: () => Wall | null
       /** The ids of the hidden rooms (a view setting, not part of the home). */
       hiddenRoomIds: () => string[]
       /** The ids of the items drawn and not hidden. */
@@ -130,12 +134,18 @@ let home: HomeView = buildHome(store.get().plan, currentVersion(store.get()).ite
 scene.add(home.group)
 /** The rooms hidden from the rooms list: a view setting, never in the store. */
 let hiddenRooms: HiddenRooms = new Set()
-/** The wall whose row is hovered in the room panel: tinted in the view. */
+/** The wall whose row is hovered in the room panel, else the selected wall: tinted in the view. */
+let hoveredWall: { a: Point; b: Point } | null = null
+let selectedWall: { a: Point; b: Point } | null = null
 let highlightedWall: { a: Point; b: Point } | null = null
-const highlightWall = (wall: { a: Point; b: Point } | null) => {
-  highlightedWall = wall
-  home.highlightWall(wall)
+const showWall = () => {
+  highlightedWall = hoveredWall ?? selectedWall
+  home.highlightWall(highlightedWall)
   requestRender()
+}
+const highlightWall = (wall: { a: Point; b: Point } | null) => {
+  hoveredWall = wall
+  showWall()
 }
 
 /** The clashes among the items as last drawn or previewed: a warning only, never saved. */
@@ -201,8 +211,7 @@ const tapeMeasure = mountTapeMeasure({ parent: document.body, surface: container
 const setTopView = (on: boolean) => {
   rig.setTopView(on)
   requestRender()
-  // Doors and windows are placed and dragged in the top view only, and rooms drawn there.
-  if (!on) openingControls.deselect()
+  // Doors and windows are placed in the top view only, and rooms drawn there; they're selected and dragged in either.
   openingControls.render()
   drawRoom?.render()
   toggle.render()
@@ -260,6 +269,10 @@ const openingControls: OpeningControls = viewOnly
         if (opening) itemControls.deselect()
         openingPanel?.show(opening)
       },
+      onDrag: (opening, plan) => {
+        const wall = opening && wallOf(plan, opening.wall)
+        measures.showDrag(opening && wall ? openingDistances(opening, wall).map((line) => floorLine(line, 'opening')) : [])
+      },
     })
 const snapToggle = viewOnly ? null : mountSnapToggle(document.body)
 const roomPanel = viewOnly ? null : mountRoomPanel(document.body, store, focusRoom, highlightWall)
@@ -279,10 +292,12 @@ const itemControls: ItemControls = mountItemControls({
     itemPanel.show(item)
     itemPanel.showClashes(item ? clashesOf(clashes, clashItems, item.id) : [])
   },
-  onSelectRoom: (room) => {
+  onSelectRoom: (room, wall) => {
     if (room) openingControls.deselect()
     roomPanel?.show(room)
     cornerControls?.show(room)
+    selectedWall = wall
+    showWall()
   },
   onFocusRoom: focusRoom,
   paused: () => tapeMeasure.active() || drawing(),
@@ -304,6 +319,7 @@ window.drafthouse = {
   viewOnly,
   selectedOpeningId: openingControls.selectedId,
   selectedRoomId: itemControls.selectedRoomId,
+  selectedWall: itemControls.selectedWall,
   hiddenRoomIds: () => [...hiddenRooms],
   shownItemIds: () => home.items.filter((group) => group.visible).map((group) => group.name),
   clashing: () => ({ items: [...clashingItemIds(clashes)], doors: [...blockedDoorIds(clashes)] }),

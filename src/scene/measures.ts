@@ -1,4 +1,4 @@
-// Draws measurements: the lines shown while an item is dragged, the tape measure's line, and the edges of a room being drawn.
+// Draws measurements: the lines shown while an item or a door or window is dragged, the tape measure's line, and the edges of a room being drawn.
 // Each line gets a label with its length, an HTML element kept over the line's middle.
 // The distances themselves come from src/model/distances.ts.
 import * as THREE from 'three'
@@ -14,10 +14,10 @@ const LIFT = 2 // cm above the floor, so floor lines don't flicker against it
 const POINT_RADIUS = 4 // cm
 
 /** One line to draw: its ends in the home, its length, and what it measures (for the label's `data-kind`). */
-export type MeasureLine = { from: Point3; to: Point3; distance: number; kind: Side | 'item' | 'tape' | 'sketch' }
+export type MeasureLine = { from: Point3; to: Point3; distance: number; kind: Side | 'item' | 'tape' | 'sketch' | 'opening' }
 
 export type MeasureView = {
-  /** Shows the lines while an item is dragged; an empty list hides them. */
+  /** Shows the lines while an item or a door or window is dragged; an empty list hides them. */
   showDrag: (lines: MeasureLine[]) => void
   /** Shows the tape: its start point alone, or both points and the line between them; `null` hides it. */
   showTape: (start: Point3 | null, end: Point3 | null, distance: number | null) => void

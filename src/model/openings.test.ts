@@ -7,9 +7,11 @@ import {
   moveOpening,
   newOpening,
   openingAt,
+  openingDistances,
   openingProblems,
   openingsOf,
   removeOpening,
+  roomOnSide,
   swingArc,
   wallPieces,
   type Door,
@@ -232,5 +234,44 @@ describe('moveCorner', () => {
     const moved = moveCorner(plan, { x: 400, y: 0 }, { x: 450, y: 0 })
     expect(openingsOf(moved)[0].wall).toEqual({ a: { x: 0, y: 0 }, b: { x: 450, y: 0 } })
     expect(openingProblems(moved, openingsOf(moved)[0])).toEqual([])
+  })
+})
+
+describe('openingDistances', () => {
+  it('measures from each end of the wall to the near edge of the opening, along the wall', () => {
+    const lines = openingDistances(window('w', 100), BOTTOM)
+    expect(lines).toEqual([
+      { from: { x: 0, z: 0 }, to: { x: 100, z: 0 }, distance: 100 },
+      { from: { x: 220, z: 0 }, to: { x: 400, z: 0 }, distance: 180 },
+    ])
+  })
+
+  it('measures the same way when the opening names its wall the other way round', () => {
+    const reversed = window('w', 100, { wall: { a: BOTTOM.b, b: BOTTOM.a } })
+    // 100 cm from (400, 0) means the window spans x = 180 to 300.
+    expect(openingDistances(reversed, BOTTOM)).toEqual([
+      { from: { x: 0, z: 0 }, to: { x: 180, z: 0 }, distance: 180 },
+      { from: { x: 300, z: 0 }, to: { x: 400, z: 0 }, distance: 100 },
+    ])
+  })
+
+  it('leaves out a side where the opening touches the end of the wall', () => {
+    expect(openingDistances(window('w', 0), BOTTOM)).toEqual([{ from: { x: 120, z: 0 }, to: { x: 400, z: 0 }, distance: 280 }])
+  })
+})
+
+describe('roomOnSide', () => {
+  // Two rooms sharing the wall at x = 400.
+  const two: Plan = {
+    rooms: [
+      createRoom({ id: 'left', name: 'L', height: 250, corners: [{ x: 0, y: 0 }, { x: 400, y: 0 }, { x: 400, y: 300 }, { x: 0, y: 300 }] }),
+      createRoom({ id: 'right', name: 'R', height: 250, corners: [{ x: 400, y: 0 }, { x: 700, y: 0 }, { x: 700, y: 300 }, { x: 400, y: 300 }] }),
+    ],
+  }
+  const shared = wallsOf(two).find((w) => w.rooms.length === 2)!
+
+  it('is the room on the side of the given point', () => {
+    expect(roomOnSide(two, shared, { x: 395, y: 150 })).toBe('left')
+    expect(roomOnSide(two, shared, { x: 405, y: 150 })).toBe('right')
   })
 })
