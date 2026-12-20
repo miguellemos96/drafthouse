@@ -288,25 +288,57 @@ export const safeFetch = async (url: URL, deps: FetchDeps, limits: Limits = LIMI
 // --- Rate limit ------------------------------------------------------------
 
 /**
- * A sliding-window counter kept in memory (fine for one instance).
- * Returns a function that records one request for `key` and says whether it is allowed.
+ * The key a client is counted under: an IPv4 address as it is, an IPv4-mapped IPv6 address as its
+ * IPv4 address, any other IPv6 address as its /64, since one client usually holds a whole /64 (#189).
+ * Anything that isn't an address is kept as it is.
  */
-export const createRateLimiter = (limit = 20, windowMs = 10 * 60_000, now: () => number = Date.now) => {
+export const rateLimitKey = (ip: string): string => {
+  if (parseIPv4(ip) !== undefined) return ip
+  const v6 = parseIPv6(ip)
+  if (v6 === undefined) return ip
+  if (inV6(v6, ['::ffff:0:0', 96])) {
+    const v4 = Number(v6 & 0xffffffffn)
+    return [v4 >>> 24, (v4 >>> 16) & 255, (v4 >>> 8) & 255, v4 & 255].join('.')
+  }
+  const groups = [3n, 2n, 1n, 0n].map((i) => ((v6 >> (64n + 16n * i)) & 0xffffn).toString(16))
+  return `${groups.join(':')}::/64`
+}
+
+/**
+ * A sliding-window counter kept in memory (fine for one instance), per `rateLimitKey`.
+ * Returns a function that records one request for a client and says whether it is allowed.
+ * It keeps at most `maxKeys` clients: when full, the one whose last allowed request is oldest is dropped.
+ */
+export const createRateLimiter = (
+  limit = 20, windowMs = 10 * 60_000, now: () => number = Date.now, maxKeys = 10_000,
+) => {
+  // Clients in the order of their last allowed request, oldest first, so expired ones come off the front.
   const hits = new Map<string, number[]>()
-  const allow = (key: string): boolean => {
+  const allow = (ip: string): boolean => {
     const t = now()
-    if (hits.size > 10_000) {
-      for (const [k, times] of hits) if (times[times.length - 1] <= t - windowMs) hits.delete(k)
+    for (const [k, times] of hits) {
+      if (times[times.length - 1] > t - windowMs) break
+      hits.delete(k)
     }
+    const key = rateLimitKey(ip)
     const recent = (hits.get(key) ?? []).filter((time) => time > t - windowMs)
     // A refused request is not recorded, so a list never holds more than `limit` times.
-    const allowed = recent.length < limit
-    if (allowed) recent.push(t)
-    if (recent.length > 0) hits.set(key, recent)
-    else hits.delete(key)
-    return allowed
+    if (recent.length >= limit) {
+      if (recent.length > 0) hits.set(key, recent)
+      return false
+    }
+    recent.push(t)
+    hits.delete(key)
+    if (hits.size >= maxKeys) {
+      const oldest = hits.keys().next().value
+      if (oldest !== undefined) hits.delete(oldest)
+    }
+    hits.set(key, recent)
+    return true
   }
-  /** How many request times are stored for `key`, for tests. */
-  const size = (key: string): number => hits.get(key)?.length ?? 0
-  return Object.assign(allow, { size })
+  /** How many request times are stored for a client, for tests. */
+  const size = (ip: string): number => hits.get(rateLimitKey(ip))?.length ?? 0
+  /** How many clients are stored, for tests. */
+  const keys = (): number => hits.size
+  return Object.assign(allow, { size, keys })
 }

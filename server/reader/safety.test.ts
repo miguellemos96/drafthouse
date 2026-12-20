@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  checkUrl, createRateLimiter, isPublicAddress, safeFetch, type FetchDeps, type FetchOnce, type RawResponse,
+  checkUrl, createRateLimiter, isPublicAddress, rateLimitKey, safeFetch, type FetchDeps, type FetchOnce, type RawResponse,
 } from './safety.ts'
 
 const encoder = new TextEncoder()
@@ -267,5 +267,53 @@ describe('createRateLimiter', () => {
     expect(allow('a')).toBe(false)
     now = 61_000
     expect(allow('a')).toBe(true)
+  })
+
+  // #189: an IPv6 client holds a whole /64, so every address in it must share one limit.
+  it('counts two addresses in one IPv6 /64 against one limit', () => {
+    const allow = createRateLimiter(2, 60_000, () => 0)
+    expect(allow('2a01:4f8:1:2::1')).toBe(true)
+    expect(allow('2a01:4f8:1:2:ffff:ffff:ffff:9')).toBe(true)
+    expect(allow('2A01:04F8:0001:0002:0:0:0:abcd')).toBe(false)
+    expect(allow('2a01:4f8:1:3::1')).toBe(true)
+  })
+
+  it('counts an IPv4-mapped IPv6 address as its IPv4 address', () => {
+    const allow = createRateLimiter(1, 60_000, () => 0)
+    expect(allow('203.0.113.7')).toBe(true)
+    expect(allow('::ffff:203.0.113.7')).toBe(false)
+    expect(allow('::ffff:cb00:7107')).toBe(false)
+  })
+
+  it('keeps at most maxKeys addresses, dropping the one with the oldest request', () => {
+    let now = 0
+    const allow = createRateLimiter(20, 600_000, () => now, 100)
+    for (let i = 0; i < 1000; i++) {
+      now += 1
+      allow(`10.0.${i >> 8}.${i & 255}`)
+    }
+    expect(allow.size('10.0.0.0')).toBe(0)
+    expect(allow.size('10.0.3.231')).toBe(1)
+    expect(allow.keys()).toBe(100)
+  })
+
+  it('drops addresses whose requests have all left the window', () => {
+    let now = 0
+    const allow = createRateLimiter(20, 60_000, () => now)
+    for (let i = 0; i < 50; i++) allow(`10.0.0.${i}`)
+    now = 60_001
+    allow('10.0.1.1')
+    expect(allow.keys()).toBe(1)
+  })
+})
+
+describe('rateLimitKey', () => {
+  it('keeps IPv4 and non-addresses as they are, and groups IPv6 by /64', () => {
+    expect(rateLimitKey('203.0.113.1')).toBe('203.0.113.1')
+    expect(rateLimitKey('unknown')).toBe('unknown')
+    expect(rateLimitKey('2a01:4f8:1:2::1')).toBe('2a01:4f8:1:2::/64')
+    expect(rateLimitKey('2a01:4f8:1:2::1%eth0')).toBe('2a01:4f8:1:2::/64')
+    expect(rateLimitKey('::ffff:203.0.113.1')).toBe('203.0.113.1')
+    expect(rateLimitKey('::1')).toBe('0:0:0:0::/64')
   })
 })
