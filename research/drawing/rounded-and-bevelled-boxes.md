@@ -111,6 +111,15 @@ In the scene (drawing only):
 
 No new issues this round: the drawing cap (3 open: #145, #146, #155) is full, and #145 already covers the work above.
 
+## Check 2026-12-20, 20:00
+
+| Question | Answer |
+|---|---|
+| Did the app change since the revisit? | No. `src/scene/items.ts` still uses one `ROUND_SEGMENTS = 3` for every rounded part and has no geometry cache; only `sofas.ts` and the mattress call `cushion`/`roundedBox`. The only model or scene commit since is #107 (3D door and window edits). |
+| Is the r178 size regression a risk? | No. Upstream fixed it in "Fix parameters of the parent class" (three.js #31319, June 2025, r178/r179); the app pins `^0.187.0`. The bounding-box test from the sketch is still cheap insurance. |
+| Did the addon change upstream? | No behaviour change since July 2025 (#31340 added `type`, `parameters` and `toJSON`; later commits are typos). Output is still non-indexed with one segment count for all edges. |
+| Issues | None filed: the cap is full (#145, #146, #155 open). #145 is still the next step for this topic. |
+
 ## Sources
 
 - [RoundedBoxGeometry docs, threejs.org](https://threejs.org/docs/pages/RoundedBoxGeometry.html)
@@ -120,3 +129,4 @@ No new issues this round: the drawing cap (3 open: #145, #146, #155) is full, an
 - [RoundedBoxGeometry regression in r178, three.js forum](https://discourse.threejs.org/t/problem-with-addon-roundedboxgeometry-in-version-r178/84730)
 - [Round-edged box flat, three.js forum](https://discourse.threejs.org/t/round-edged-box-flat/30012)
 - [RoundedBoxGeometry source, three.js on GitHub](https://github.com/mrdoob/three.js/blob/dev/examples/jsm/geometries/RoundedBoxGeometry.js)
+- [RoundedBoxGeometry commit history, three.js on GitHub](https://github.com/mrdoob/three.js/commits/dev/examples/jsm/geometries/RoundedBoxGeometry.js)
