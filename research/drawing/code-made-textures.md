@@ -2,7 +2,44 @@
 
 Researched 2026-12-19. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [legs-and-frames.md](legs-and-frames.md).
 
-## How the app draws today
+## Revisit 2026-12-20
+
+What changed since the first round: the drawing toolkit landed (`src/model/toolkit.ts`, #116). Parts now carry `shape`, `size`, `shade` and `radius`, and cushions are rounded boxes. Nothing about textures moved yet.
+
+| Where | Today | What a texture needs |
+|---|---|---|
+| `Part` in `src/model/toolkit.ts` | no finish, no grain axis | `finish?: 'wood' \| 'fabric' \| 'metal' \| 'plain'` and `grain?: 'x' \| 'y' \| 'z'` on the part; the toolkit sets them (`legs` → wood, grain `y`; `cushion` → fabric; `panel` → wood, grain along the longest side) so templates mostly get them for free |
+| `src/scene/items.ts` | a new `MeshStandardMaterial` per part, default roughness 1, metalness 0, no map | a material per finish and colour (or per shade, once parts merge), with the finish's shared texture and roughness |
+| `BoxGeometry` / `CylinderGeometry` UVs | 0–1 per face: stretch with size | overwrite the `uv` attribute in cm (box projection), cached with the geometry |
+| `RoundedBoxGeometry` UVs | also 0–1 per face (arc length around the round edges, divided by the face's size) | the same overwrite: it's non-indexed and has normals, so project each vertex by its normal's main axis. Seams fall on the round edges, where they don't show |
+| `floorTexture` | grey canvas, `repeat = 1 / cm`, no `anisotropy` | add `anisotropy` (the default of 1 blurs plank lines and grout at grazing angles); share the helper with furniture finishes |
+
+### Fit with the planned merge by shade
+
+[performance-on-tablets.md](performance-on-tablets.md) plans to merge each item's parts by shade into one mesh. Textures fit that plan if:
+
+- every part has a `uv` attribute **before** merging (`mergeGeometries` refuses a mix of geometries with and without an attribute), so write the cm UVs on every part, textured or not;
+- merging groups by **finish and shade**, not shade alone: a wood leg and a fabric cushion of the same shade need different maps and roughness. Expect about one mesh per finish per item (2–3 for a sofa, 1–2 for a table);
+- or merge by finish only and carry the shade as a vertex colour (`vertexColors: true`): the map, the vertex colour and the material colour multiply in the standard shader, so one material per finish and item colour covers all shades.
+
+### Cost check
+
+| Piece | Memory | Frame cost |
+|---|---|---|
+| Wood grain, 512² grey canvas + mipmaps | ≈ 1.4 MB | one texture read per pixel |
+| Fabric weave, 128² bump map | ≈ 0.09 MB | a few extra texture reads per pixel for the bump slope |
+| Anisotropy 4 on tablets, up to 8 on desktop | none | small; the extension is missing on some phones, so read `renderer.capabilities.getMaxAnisotropy()` and take the smaller |
+| cm UVs | 2 floats per vertex, already in the buffer | none; computed once per cached geometry |
+
+### Order of work (when a drawing slot frees up)
+
+1. **cm UVs for every part** (pure `boxUv` in the model, tested; the scene writes it into each geometry's `uv`). Nothing visible yet, but it unblocks the rest and the merge.
+2. **Finishes on toolkit pieces**: `finish` and `grain` on `Part`, roughness and metalness per finish, then the wood grain map and the fabric bump map. Improves every template at once.
+3. **Anisotropy** on floor and furniture textures, capped at 4 on tablets: a one-line change that could ride along with 2.
+
+Still not filed: the drawing issue cap of 3 is full (#145, #146, #155).
+
+## How the app draws today (first round, 2026-12-19)
 
 - `src/scene/floor-textures.ts`: floors get a grey pattern drawn once on a 256 px canvas (planks, a tile grid, a concrete speckle; carpet is flat). The floor colour multiplies it, so one texture serves every colour. Floors take UVs from plan coordinates in cm, and `repeat = 1 / cm` sets the pattern's real size. This is the right model to extend.
 - `src/scene/items.ts`: furniture parts have a plain colour and no texture. `BoxGeometry` and `CylinderGeometry` give each face UVs from 0 to 1, so a texture put on them would stretch with the part's size.
@@ -69,3 +106,8 @@ In the scene:
 - [tsl-textures, GitHub](https://github.com/boytchev/tsl-textures): procedural textures in three.js shading language (for reference; not adopted)
 - [Extending three.js materials with GLSL](https://medium.com/@pailhead011/extending-three-js-materials-with-glsl-78ea7bbb9270): `onBeforeCompile` and its trade-offs
 - [Three.js Shading Language, threejs.org](https://threejs.org/docs/TSL.html)
+- [Rounded cube with checkerboard texture, three.js forum](https://discourse.threejs.org/t/rounded-cube-with-checkerboard-texture/30397): `RoundedBoxGeometry` has UVs
+- [Round-edged box flat, three.js forum](https://discourse.threejs.org/t/round-edged-box-flat/30012): writing your own UVs for a rounded box
+- [How to texture merged geometries?, three.js forum](https://discourse.threejs.org/t/how-to-texture-merged-geometries/38507/2) and [Merging geometries with different attributes, three.js forum](https://discourse.threejs.org/t/using-mergebuffergeometries-with-geometries-that-have-different-attributes/19166): every merged geometry needs the same attributes
+- [How to increase MaxAnisotropy?, three.js forum](https://discourse.threejs.org/t/how-to-increase-maxanisotropy/252) and [Anisotropic filtering not supported on mobile, three.js forum](https://discourse.threejs.org/t/three-webglrenderer-ext-texture-filter-anisotropic-extension-not-supported-only-in-mobile/23138)
+- [EXT_texture_filter_anisotropic, MDN](https://developer.mozilla.org/docs/Web/API/EXT_texture_filter_anisotropic)
