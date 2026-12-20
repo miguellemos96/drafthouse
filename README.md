@@ -29,7 +29,7 @@ Four lanes of scheduled Claude Code sessions run every day from 14:00 to 21:00. 
 | Drawing researcher | `drafthouse-drawing` | finds better ways to draw furniture, writes `research/drawing/`, files `drawing` issues (at most 3 open) |
 
 Builders work bugs first, then your issues, then `catalog` and `drawing` ones, oldest first. A separate verify step judges each PR and posts a `verifier` status. [merge.yml](.github/workflows/merge.yml) merges:
-- a factory PR once its latest commit has a green `check` and a green `verifier`;
+- a factory PR once its latest commit has a green `check` and a green `verifier`, and every check passes again on the PR merged into the latest main (the `with-main` status). If that fails, a builder merges main into the PR and fixes it, as for a conflict. CI then runs on main after the merge;
 - a research PR once `check` is green and it only touches `research/`.
 
 It **holds for you**, with a comment, and **assigns the PR to you**, when a PR:

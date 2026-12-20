@@ -2,8 +2,13 @@ name: merge
 
 # Merges the factory's PRs, because the factory itself can't (guard-bash refuses `gh pr merge`).
 #   - factory/* PRs: once the head commit has a green `check` (ci.yml) and a green `verifier` status, whichever
-#     arrives last. A new push needs both again, because both are tied to the commit.
-#   - research/* PRs: once `check` is green, when every file they change is under research/. They need no verifier.
+#     arrives last. A new push needs both again, because both are tied to the commit. Then the `test` job runs every
+#     check on the PR merged into the latest main, and the PR merges only if they pass and main hasn't changed since
+#     outside research/. Each PR's own CI only tested it with main as it was then, and two PRs that pass alone can
+#     break main together. The result is posted as a `with-main` status. A failure sends the PR back to a builder,
+#     which merges main into it (next-step.mjs treats it like a conflict). After the merge, ci.yml runs on main.
+#   - research/* PRs: once `check` is green, when every file they change is under research/. They need no verifier
+#     and no test with main.
 # Only PRs the owner's account opened from a branch of this repo, never from a fork.
 # Held for the owner, whatever the checks say: one comment, and the PR is assigned to them. The rules are in
 # scripts/factory/holds.mjs (read from main, never from the PR):
@@ -23,30 +28,43 @@ on:
     workflows: [ci]
     types: [completed]
 
-permissions:
-  contents: write
-  pull-requests: write
-  issues: write
+# Each job asks for only what it needs. The `test` job runs the PR's code, so it gets a read-only token.
+permissions: {}
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  REPO: ${{ github.repository }}
+  OWNER: miguellemos96
+  MAIN: ${{ github.event.repository.default_branch }}
 
 jobs:
-  merge:
+  decide:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event_name == 'status' && github.event.context == 'verifier' && github.event.state == 'success') ||
       (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request' && github.event.workflow_run.conclusion == 'success')
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: read
+      statuses: read
+      pull-requests: write
+      issues: write
     env:
-      GH_TOKEN: ${{ github.token }}
-      REPO: ${{ github.repository }}
       SHA: ${{ github.event.sha || github.event.workflow_run.head_sha || inputs.sha }}
-      OWNER: miguellemos96
+    outputs:
+      action: ${{ steps.decide.outputs.action }}
+      pr: ${{ steps.decide.outputs.pr }}
+      sha: ${{ steps.decide.outputs.sha }}
+      main: ${{ steps.decide.outputs.main }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
           sparse-checkout: scripts/factory
-      - name: Merge when the PR's checks passed this commit, unless it's held
+      - name: Decide whether the PR merges, is held, or needs a test with main first
+        id: decide
         run: |
           # A failed gh call must stop the run, never feed the hold rules an empty file list.
           set -o pipefail
@@ -63,8 +81,8 @@ jobs:
           labels=$(gh pr view "$pr" --repo "$REPO" --json labels --jq '.labels[].name')
           hold=$(gh api "repos/$REPO/pulls/$pr/files" --paginate --jq '.[]' | REF="$ref" LABELS="$labels" node scripts/factory/holds.mjs)
           case "$ref" in
-            research/*) ;;
-            *) if [ "$verifier" != success ]; then exit 0; fi ;;
+            research/*) action=merge ;;
+            *) if [ "$verifier" != success ]; then exit 0; fi; action=test ;;
           esac
 
           if [ -n "$hold" ]; then
@@ -78,7 +96,97 @@ jobs:
             exit 0
           fi
 
-          issues=$(gh pr view "$pr" --repo "$REPO" --json closingIssuesReferences --jq '.closingIssuesReferences[].number')
-          gh pr merge "$pr" --repo "$REPO" --squash --delete-branch --match-head-commit "$SHA"
+          main=$(gh api "repos/$REPO/commits/$MAIN" --jq .sha)
+          echo "PR #$pr: $action, main at $main"
+          { echo "action=$action"; echo "pr=$pr"; echo "sha=$SHA"; echo "main=$main"; } >> "$GITHUB_OUTPUT"
+
+  test:
+    needs: decide
+    if: needs.decide.outputs.action == 'test'
+    runs-on: ubuntu-latest
+    # The PR's code runs here: read-only token, no saved credentials, and no npm cache, so it can't write to main's cache.
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.decide.outputs.main }}
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Merge the PR into the latest main
+        env:
+          PR: ${{ needs.decide.outputs.pr }}
+          SHA: ${{ needs.decide.outputs.sha }}
+        run: |
+          git fetch --no-tags origin "refs/pull/$PR/head"
+          if [ "$(git rev-parse FETCH_HEAD)" != "$SHA" ]; then echo "the PR moved past $SHA"; exit 1; fi
+          git -c user.name=merge-check -c user.email=merge-check@localhost merge --no-edit "$SHA"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run check
+      - run: npx playwright install --with-deps chromium
+      - run: npm run e2e
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-with-main
+          path: test-results/
+
+  report:
+    needs: [decide, test]
+    if: always() && needs.decide.outputs.action == 'test'
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    steps:
+      - name: Post the with-main status on the PR's head
+        env:
+          RESULT: ${{ needs.test.result }}
+          SHA: ${{ needs.decide.outputs.sha }}
+          TESTED: ${{ needs.decide.outputs.main }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          state=$([ "$RESULT" = success ] && echo success || echo failure)
+          gh api -X POST "repos/$REPO/statuses/$SHA" -f context=with-main -f state="$state" -f target_url="$RUN" \
+            -f description="Checks merged with main at ${TESTED:0:7}: $RESULT"
+
+  merge:
+    needs: [decide, test]
+    if: >-
+      always() && (needs.decide.outputs.action == 'merge' ||
+      (needs.decide.outputs.action == 'test' && needs.test.result == 'success'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+    env:
+      ACTION: ${{ needs.decide.outputs.action }}
+      PR: ${{ needs.decide.outputs.pr }}
+      SHA: ${{ needs.decide.outputs.sha }}
+      TESTED: ${{ needs.decide.outputs.main }}
+    steps:
+      - name: Merge, unless main changed since the test
+        run: |
+          set -o pipefail
+          if [ "$ACTION" = test ]; then
+            # Main moved during the test. Research notes can't break it; anything else means testing again.
+            tip=$(gh api "repos/$REPO/commits/$MAIN" --jq .sha)
+            if [ "$tip" != "$TESTED" ]; then
+              changed=$(gh api "repos/$REPO/compare/$TESTED...$tip" --jq '.files[].filename' | grep -v '^research/' || true)
+              if [ -n "$changed" ]; then
+                echo "main changed since the test ($TESTED → $tip): testing again"
+                gh workflow run merge.yml --repo "$REPO" --ref "$MAIN" -f sha="$SHA"
+                exit 0
+              fi
+            fi
+          fi
+          issues=$(gh pr view "$PR" --repo "$REPO" --json closingIssuesReferences --jq '.closingIssuesReferences[].number')
+          gh pr merge "$PR" --repo "$REPO" --squash --delete-branch --match-head-commit "$SHA"
           # A merge made with the workflow's own token doesn't apply "Closes #N", so close them here.
-          for n in $issues; do gh issue close "$n" --repo "$REPO" --reason completed --comment "Done in #$pr."; done
+          for n in $issues; do gh issue close "$n" --repo "$REPO" --reason completed --comment "Done in #$PR."; done
+          # Nor does it start ci.yml's push run, so run it on main by hand. Research notes need none.
+          if [ "$ACTION" = test ]; then gh workflow run ci.yml --repo "$REPO" --ref "$MAIN"; fi

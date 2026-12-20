@@ -66,9 +66,15 @@ const countComments = (pr, heading) => (pr.comments ?? []).filter((c) => c.body.
 export const MERGED_MAIN = '## Merged main'
 export const CONFLICTS_PARKED = '## Conflicts: parked'
 
-/** True when the factory should merge main into this PR: it conflicts, the worker hasn't given up on it, and it has rounds left. */
+/** True when merge.yml tested this PR's head merged with the latest main and the checks failed. */
+export const failsWithMain = (pr) => (pr.statusCheckRollup ?? []).some((c) => c.context === 'with-main' && c.state === 'FAILURE')
+
+/**
+ * True when the factory should merge main into this PR: it conflicts with main or fails its checks merged with it,
+ * the worker hasn't given up on it, and it has rounds left.
+ */
 export const needsConflictFix = (pr, maxRounds) => {
-  if (pr.mergeable !== 'CONFLICTING') return false
+  if (pr.mergeable !== 'CONFLICTING' && !failsWithMain(pr)) return false
   const outcomes = (pr.comments ?? []).filter((c) => c.body.startsWith(MERGED_MAIN) || c.body.startsWith(CONFLICTS_PARKED))
   // A park waits for the human: they resolve the conflict, or delete the park comment to let the factory try again.
   if (outcomes.at(-1)?.body.startsWith(CONFLICTS_PARKED)) return false

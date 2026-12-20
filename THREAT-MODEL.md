@@ -179,6 +179,12 @@ Deployment facts:
     the `tests-change-approved` label. Enforced: `scripts/factory/holds.mjs`, run by `.github/workflows/merge.yml`
     job `merge` from the default branch, never from the PR.
   - I22 CI runs on pull requests with a read-only token. Enforced: `.github/workflows/ci.yml` `permissions`.
+  - I23 A factory PR merges only after its checks pass merged into the latest main, and only if main hasn't changed
+    outside `research/` since. The PR's code runs in that test with a read-only token, no saved credentials and no
+    npm cache; the jobs that post the status and merge run no PR code. Enforced: `.github/workflows/merge.yml` jobs
+    `test`, `report`, `merge`. Accepted: the test job runs in main's context, so the PR's code could still write a
+    cache entry through the runner's own token. The same code already runs on the owner's machine with the owner's
+    login (see #180).
 - sinks: `gh pr merge` in `merge.yml` (token with `contents: write`), Render auto-deploy of `main`, shell commands
   run by factory sessions on the owner's machine, `npm ci` install scripts in CI and in factory sessions.
 
