@@ -175,7 +175,9 @@ const CURRENCY_SYMBOLS: Record<string, string> = { '€': 'EUR', '£': 'GBP', '$
 
 /** Amazon's visible price ("€55.90"), from the price block at the top of the page. */
 const visiblePrice = (root: HTMLElement): Partial<Product> => {
-  const raw = text(root.querySelector('#corePrice_feature_div .a-offscreen')?.text)
+  // Two steps, not '#corePrice_feature_div .a-offscreen': the library checks that descendant selector by walking
+  // up from every .a-offscreen on the page, which is quadratic on deeply nested pages (#175).
+  const raw = text(root.querySelector('#corePrice_feature_div')?.querySelector('.a-offscreen')?.text)
   const price = number(raw?.replace(/[^\d.,]/g, ''))
   if (price === undefined) return {}
   const symbol = Object.keys(CURRENCY_SYMBOLS).find((s) => raw!.includes(s))

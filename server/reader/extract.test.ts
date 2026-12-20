@@ -149,6 +149,24 @@ describe('extractProduct', () => {
       expect(extractProduct('<div>Seat height</div><div>Width: 60 cm</div>', PAGE)).toEqual({ width: 60 })
     })
   })
+
+  describe('visible price', () => {
+    it('reads the price inside the price block only', () => {
+      const html = '<span class="a-offscreen">€9.99</span><div id="corePrice_feature_div"><span class="a-offscreen">€55.90</span></div>'
+      expect(extractProduct(html, PAGE)).toEqual({ price: 55.9, currency: 'EUR' })
+    })
+
+    it('reads the price quickly past many deeply nested price elements, so one page cannot block the server (#175)', () => {
+      const depth = 3_000
+      const tower = '<i class="a-offscreen">'.repeat(depth) + '</i>'.repeat(depth)
+      const html = tower.repeat(40) + '<div id="corePrice_feature_div"><span class="a-offscreen">€55.90</span></div>'
+      const start = performance.now()
+      const product = extractProduct(html, PAGE)
+      const elapsed = performance.now() - start
+      expect(product).toEqual({ price: 55.9, currency: 'EUR' })
+      expect(elapsed).toBeLessThan(2000)
+    })
+  })
 })
 
 describe('guessTemplate', () => {
