@@ -119,4 +119,17 @@ describe('parseDimensions', () => {
   it('ignores packaged-product rows', () => {
     expect(parseDimensions('Produto embalado: largura (em cm)\n77.5')).toEqual({})
   })
+
+  it.each([
+    ['a long run of digits', '1'.repeat(100_000), {}],
+    ['a number then a long run of spaces', '1' + ' '.repeat(100_000), {}],
+    ['a short label then a long run of spaces', 'L' + ' '.repeat(100_000), {}],
+    ['a long label then a long run of spaces', 'Width' + ' '.repeat(100_000), {}],
+    ['a long run of digits before a size', '1'.repeat(100_000) + ' Size 80 x 40 cm', { unlabeled: [80, 40] }],
+  ])('reads %s without slowing down', (_, text, expected) => {
+    // The size patterns used to backtrack over the whole run at every position: quadratic (#182).
+    const started = performance.now()
+    expect(parseDimensions(text)).toEqual(expected)
+    expect(performance.now() - started).toBeLessThan(500)
+  }, 120_000)
 })

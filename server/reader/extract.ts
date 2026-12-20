@@ -108,15 +108,18 @@ const number = (value: Json): number | undefined => {
 // UN/CEFACT codes used by schema.org's QuantitativeValue.unitCode.
 const UNIT_CODES: Record<string, string> = { CMT: 'cm', MMT: 'mm', MTR: 'm', INH: 'in' }
 
+// A size or its unit is a few characters ("80 cm", "centimetres"). Longer strings aren't read (#182).
+const MAX_SIZE_TEXT = 64
+
 const size = (value: Json): number | undefined => {
   const node = first(value)
   if (isObject(node)) {
     const unit = UNIT_CODES[String(node.unitCode ?? '').toUpperCase()] ?? text(node.unitText)
     const amount = number(node.value)
-    return amount === undefined || !unit ? undefined : sizeFromText(`${amount} ${unit}`)
+    return amount === undefined || !unit || unit.length > MAX_SIZE_TEXT ? undefined : sizeFromText(`${amount} ${unit}`)
   }
   const raw = text(node)
-  return raw === undefined ? undefined : sizeFromText(raw)
+  return raw === undefined || raw.length > MAX_SIZE_TEXT ? undefined : sizeFromText(raw)
 }
 
 /** "80 cm", "400 mm", "0.75 m" → cm. Reuses the text parser's units by labelling the value. */

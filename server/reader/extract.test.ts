@@ -88,6 +88,14 @@ describe('extractProduct', () => {
       expect(extractProduct(html, PAGE)).toMatchObject({ width: 80, depth: 40, height: 75 })
     })
 
+    it('ignores a long size string without slowing down', () => {
+      // A width of "1" and a long run of spaces used to backtrack quadratically (#182).
+      const html = jsonLd({ '@type': 'Product', width: '1' + ' '.repeat(100_000) + '!', height: '9'.repeat(100_000) })
+      const started = performance.now()
+      expect(extractProduct(html, PAGE)).toEqual({})
+      expect(performance.now() - started).toBeLessThan(500)
+    }, 120_000)
+
     it('ignores a size with no unit', () => {
       const html = jsonLd({ '@type': 'Product', width: { value: 80 }, depth: '40' })
       expect(extractProduct(html, PAGE)).toEqual({})

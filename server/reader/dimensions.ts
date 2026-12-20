@@ -52,20 +52,27 @@ const UNIT = String.raw`(?:${alternation(UNIT_WORDS)}|mm|cm|m|inches|inch|in|"|�
 const LETTER = String.raw`[dwhl](?!\p{L})`
 const QUALIFIER = alternation([...QUALIFIERS])
 
+// The patterns never put two `\s*` side by side, and a number never starts in the middle
+// of a run of digits: either one would let a long run of spaces or digits backtrack
+// quadratically (#182).
+const COLON = String.raw`\s*(?::\s*)?`
 // A value has a label before it ("L 80") or a letter after it ("80W"), never both.
-const ITEM = String.raw`(?:(?<!\p{L})(?:${ANY_LABEL})\s*:?\s*${NUM}|${NUM}(?:${LETTER})?)\s*(?:${UNIT})?`
+const ITEM = String.raw`(?:(?<!\p{L})(?:${ANY_LABEL})${COLON}${NUM}|(?<!\d)${NUM}(?:${LETTER})?)(?:\s*${UNIT})?`
 const SEP = String.raw`\s*[x×]\s*`
 const SEQUENCE = new RegExp(String.raw`${ITEM}(?:${SEP}${ITEM}){1,2}`, 'giu')
-const SEQUENCE_PART = new RegExp(String.raw`^(?:(${ANY_LABEL})\s*:?\s*)?(${NUM})(${LETTER})?\s*(${UNIT})?$`, 'iu')
+const SEQUENCE_PART = new RegExp(String.raw`^(?:(${ANY_LABEL})${COLON})?(${NUM})(${LETTER})?\s*(${UNIT})?$`, 'iu')
 // "(L x W x H)" right after a sequence.
 const TRAILING_LABELS = /^\s*\(\s*(\p{L})\s*[x×]\s*(\p{L})(?:\s*[x×]\s*(\p{L}))?\s*\)/u
 // "Width: 210 cm", or a table row with the unit in its label: "Largura (em cm)", then "241".
 const SINGLE = new RegExp(
   String.raw`(?<!\p{L})(${LONG})(?:\s+(?:${QUALIFIER}))?\s*` +
-  String.raw`(?:\(\s*(?:em|en|in)\s+(${UNIT})\s*\)\s*:?\s*(${NUM})(?![\p{L}\d])|:?\s*(${NUM})\s*(${UNIT}))`,
+  String.raw`(?:\(\s*(?:em|en|in)\s+(${UNIT})\s*\)${COLON}(${NUM})(?![\p{L}\d])|(?::\s*)?(${NUM})\s*(${UNIT}))`,
   'giu',
 )
-const VALUE_WITH_UNIT = new RegExp(String.raw`${NUM}\s*${UNIT}`, 'giu')
+const VALUE_WITH_UNIT = new RegExp(String.raw`(?<!\d)${NUM}\s*${UNIT}`, 'giu')
+
+// Characters of text read, so that no page makes the parser slow (#182). Real product pages are far below it.
+const MAX_TEXT = 200_000
 
 const toCm = (number: string, unit: string): number => {
   const value = Number(number.replace(',', '.'))
@@ -136,7 +143,7 @@ const readSingles = (text: string, result: Dimensions) => {
 
 export const parseDimensions = (text: string): Dimensions => {
   const result: Dimensions = {}
-  const normalised = text.replaceAll(String.fromCharCode(0xa0), ' ') // non-breaking spaces
+  const normalised = text.slice(0, MAX_TEXT).replaceAll(String.fromCharCode(0xa0), ' ') // non-breaking spaces
   readSequences(normalised, result)
   readSingles(normalised, result)
   return result
