@@ -88,6 +88,14 @@ describe('extractProduct', () => {
       expect(extractProduct(html, PAGE)).toMatchObject({ width: 80, depth: 40, height: 75 })
     })
 
+    it('ignores a long size string without slowing down', () => {
+      // A width of "1x2cm 1x2cm …" with no separators used to take quadratic time to parse (#176).
+      const html = jsonLd({ '@type': 'Product', width: '1x2cm '.repeat(20_000), depth: { value: 40, unitText: 'cm'.repeat(40) } })
+      const started = performance.now()
+      expect(extractProduct(html, PAGE)).toEqual({})
+      expect(performance.now() - started).toBeLessThan(500)
+    }, 120_000)
+
     it('ignores a size with no unit', () => {
       const html = jsonLd({ '@type': 'Product', width: { value: 80 }, depth: '40' })
       expect(extractProduct(html, PAGE)).toEqual({})
