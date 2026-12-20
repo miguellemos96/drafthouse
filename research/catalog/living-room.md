@@ -1,6 +1,6 @@
 # Living room
 
-Researched 2026-12-19. Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour and Sklum in Spain (see Sources). They are typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (TVs, recliners, display cabinets, wall shelves). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour and Sklum in Spain (see Sources). They are typical market ranges, not a standard.
 
 ## What the app has
 
@@ -33,6 +33,17 @@ From `src/model/templates.ts`. No template has styles yet: styles arrive with #1
 | Rug | rectangular, round, runner; see #121 | 160 × 230, 200 × 290/300, 240 × 340; round Ø 120–200 | 200 × 290 | flat slab; edge thickness 1–2 |
 | Floor lamp | see #121 | base Ø 25–40, H 150–180 | 40 × 40 × 160 | base, pole, shade |
 
+### Second pass: kinds the first pass skipped
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| TV (flat screen) | on a stand (central foot or two side feet), wall-mounted (thin slab a few cm off the wall) | 16:9 panel: 43" ≈ 97 × 56, 55" ≈ 122–124 × 69–73, 65" ≈ 144 × 83; depth 3–8 bare, 18–26 with stand; height with stand 55" ≈ 77 | 124 × 25 × 77 (55" on stand) | thin dark panel with a narrow bezel, stand (foot or two feet); wall-mounted: panel only |
+| Recliner armchair | manual lever, electric (often with a lift-up function), "relax" with a pop-up footrest | sitting 71–85 × 86–95 × 96–110; reclined depth 136–145, height drops to 78–86 | 78 × 92 × 100 | thick padded back, wide padded arms, seat, footrest folded under the seat (front panel); no visible legs or short hidden feet |
+| Display cabinet (vitrina) | tall glass-door cabinet on a plinth, often with drawers below; classic (panelled, crown top), modern (thin frame, metal or white) | 80–90 × 36–40 × 160–200; wide combinations 180–270 | 90 × 37 × 197 | carcass, glass doors (frame + pane), glass shelves, drawers below, plinth or short legs |
+| Wall shelf (floating) | floating plank with hidden brackets, plank on visible metal brackets, U-shaped shelf, wall cube units | 30–120 × 10–25 × 2.5–5 (plank); cube units ≈ 36–70 × 32 × 139 | 60 × 20 × 4 | plank, optional brackets; mounted on a wall at any height |
+
+Sitting and reclined depths matter for the plan: a recliner needs 50 cm or so free behind or in front, which the clash check could later show as a swing area, like a door's.
+
 ## Style cues (to make a style recognisable)
 
 - **Scandi / mid-century:** thin tapered wooden legs splayed slightly, rounded edges, light wood.
@@ -50,6 +61,10 @@ From `src/model/templates.ts`. No template has styles yet: styles arrive with #1
 | TV unit styles | the TV unit is a plain box; legs, plinth or wall-hung change the look the most | issue |
 | Sofa bed | closed it's a sofa; a style or a "sofa bed" flag can wait for #119 | not filed |
 | Round coffee table, round rug | handled as styles in #120 and #121 | not filed |
+| TV (screen) | on nearly every TV unit; a box looks like a cabinet, not a screen | not filed (cap reached, 5 open); file first when a slot frees |
+| Display cabinet | common in Spanish and Portuguese living and dining rooms; also listed in dining.md | not filed (cap reached) |
+| Recliner armchair | very common "sillón relax"; could be an armchair style once #120 lands | not filed (cap reached) |
+| Wall shelf | needs a wall mount like the lamp's; check how mounts work before filing | not filed (cap reached) |
 
 ## Sources
 
@@ -59,4 +74,8 @@ From `src/model/templates.ts`. No template has styles yet: styles arrive with #1
 - Poufs: [Leroy Merlin 38 cm cube](https://www.leroymerlin.es/productos/puff-decorativo-poliester-cuadrado-terciopelo-beige-38x38x38cm-83431164.html), [Sklum round storage Ø 70](https://www.sklum.com/es/comprar-puffs/195221-puff-redondo-con-almacenaje-tapizado-o70-cm-cleo.html), [Carrefour footstool](https://www.carrefour.es/producto-hogar-lsf14gyz/6955880324422/p)
 - Side tables: [Carrefour 38 × 38 × 42](https://www.carrefour.es/mesa-auxiliar-beige-latte-38x38x42cm/3560231135355/p), [Sklum Ø 45](https://www.sklum.com/es/comprar-mesas-bajas-y-auxiliares/174282-mesa-auxiliar-redonda-en-hierro-y-mimbre-sintetico-o45-cm-acapulco.html)
 - Sofas and sofa beds: [Sklum sofa size guide](https://www.sklum.com/blog/como-elegir-un-sofa/), [El Corte Inglés 2-seat](https://www.elcorteingles.es/hogar/A30353587-sofa-de-2-plazas-arlington-room-el-corte-ingles), [IKEA VRETSTORP](https://www.islas.ikea.es/ibiza/es/pd/vretstorp-sofa-cama-3-plazas-beige-claro-spr-79491236), [IKEA LYCKSELE](https://www.islas.ikea.es/elhierro/es/pd/lycksele-murbo-sofa-cama-de-2-plazas-natural-spr-49387019)
+- TVs: [LG 55" spec sheet](https://www.lg.com/cl/televisores/lg-55LF5950), [PcComponentes size guide](https://www.pccomponentes.com/medidas-televisores-pulgadas-y-centimetros), [LG how to measure](https://www.lg.com/mx/lg-experience/how-to-measure-and-read-tv-sizes/)
+- Recliners: [Carrefour brown fabric](https://www.carrefour.es/sillon-reclinable-de-tela-marron/2008761748108/p), [Carrefour cream fabric](https://www.carrefour.es/sillon-reclinable-de-tela-crema/2163001805093/p), [Carrefour electric](https://www.carrefour.es/sillon-reclinable-electrico-de-tela-gris-oscuro/2221117665991/p), [El Corte Inglés Bonnie](https://www.elcorteingles.es/hogar/A54921357-sillon-relax-manual-bonnie/), [IKEA MUREN](https://www.ikea.com/mx/es/p/muren-sillon-reclinable-remmarn-gris-oscuro-80438554)
+- Display cabinets: [IKEA HEMNES with drawers](https://www.islas.ikea.es/menorca/es/pd/hemnes-vitrina-con-cajones-marron-claro-art-50413507), [IKEA HEMNES 270](https://www.islas.ikea.es/lagomera/es/pd/hemnes-mueble-salon-blanco-tinte-marron-claro-spr-79649982), [IKEA BRIMNES](https://www.ikea.com/es/gl/p/brimnes-vitrina-branco-90409872), [Leroy Merlin glass cabinet](https://www.leroymerlin.es/productos/vitrina-de-exposicion-de-vidrio-mueble-de-almacenamiento-con-4-estantes-y-2-puertas-164-3-x-80-5-x-36-3-cm-salon-despacho-blanco-99320815.html), [Sklum PT](https://www.sklum.com/pt/comprar-vitrines/226093-vitrine-em-mdf-e-vidro-temperado-walia.html)
+- Wall shelves: [Leroy Merlin acacia 40 × 20](https://www.leroymerlin.es/productos/estante-pared-estanteria-pared-estante-flotante-rectangular-madera-acacia-borde-vivo-40x20x2-5-cm-cfw36625-93135487.html), [Spaceo U shelf 60](https://www.leroymerlin.es/productos/estante-mural-en-u-spaceo-en-color-roble-de-60x10x4-5-cm-y-carga-max-de-5-kg-91271641.html), [Leroy Merlin PT cube unit](https://www.leroymerlin.pt/produtos/estante-de-parede-4-cubos-bege-36-x-31-7-x-139-3-cm-spaceo-kub-82010822.html)
 - Rugs: [Leroy Merlin 160 × 230](https://www.leroymerlin.es/productos/vounot-alfombra-moderna-para-salon-160x230-cm-crema-96512095.html), [Leroy Merlin 200 × 290](https://www.leroymerlin.es/productos/rugura-alfombra-salon-moderna-unicolor-lavable-antideslizante-pelo-corto-y-suave-200x290cm-beige-94310273.html)
