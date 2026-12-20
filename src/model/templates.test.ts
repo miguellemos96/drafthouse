@@ -94,6 +94,14 @@ describe('templates', () => {
     expect(tall).toHaveLength(2 + 6)
   })
 
+  it('caps a shelf at 30 shelves, however tall it is (#186)', () => {
+    // A shared file could set a huge height: one part per 35 cm used to build millions of parts.
+    expect(shelfCount(1000)).toBe(29)
+    expect(shelfCount(1e9)).toBe(30)
+    expect(shelfCount(1e12)).toBe(30)
+    expect(templates.shelf.parts({ width: 80, depth: 30, height: 1e9 })).toHaveLength(2 + 30)
+  })
+
   it('builds a TV unit from one low body', () => {
     const parts = templates['tv-unit'].parts(templates['tv-unit'].defaultSize)
     expect(parts).toHaveLength(1)
