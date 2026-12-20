@@ -168,8 +168,16 @@ const fromMeta = (root: HTMLElement): Partial<Product> => {
  * Amazon has no og:title, and its titles end in " : Amazon.es: Home & Kitchen".
  * The product name is what comes before. Other shops' titles are not used.
  */
-const AMAZON_TITLE = /^(.*?)\s+:\s+Amazon\.[a-z.]+(?::.*)?$/is
-const pageTitle = (title: string | undefined) => text(AMAZON_TITLE.exec(title ?? '')?.[1])
+// Each match has to start at a ':', so the search is linear. The old single regex, /^(.*?)\s+:\s+Amazon…/,
+// backtracked quadratically on a long run of spaces (#183).
+const AMAZON_SEPARATOR = /:\s+Amazon\.[a-z.]+(?=:|$)/gi
+const pageTitle = (title: string | undefined): string | undefined => {
+  if (!title) return undefined
+  for (const match of title.matchAll(AMAZON_SEPARATOR)) {
+    if (/\s/.test(title[match.index - 1] ?? '')) return text(title.slice(0, match.index))
+  }
+  return undefined
+}
 
 const CURRENCY_SYMBOLS: Record<string, string> = { '€': 'EUR', '£': 'GBP', '$': 'USD' }
 

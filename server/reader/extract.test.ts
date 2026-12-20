@@ -117,6 +117,36 @@ describe('extractProduct', () => {
     })
   })
 
+  describe('Amazon page title', () => {
+    const titled = (title: string) => `<title>${title}</title>`
+
+    it('reads the product name before " : Amazon."', () => {
+      expect(extractProduct(titled('Mesa de centro roble : Amazon.es: Hogar y cocina'), PAGE).name).toBe('Mesa de centro roble')
+      expect(extractProduct(titled('Lamp, 30 cm : Amazon.co.uk: Home'), PAGE).name).toBe('Lamp, 30 cm')
+      expect(extractProduct(titled('Lamp : AMAZON.DE'), PAGE).name).toBe('Lamp')
+    })
+
+    it('cuts at the first Amazon separator and keeps colons in the name', () => {
+      expect(extractProduct(titled('Sofa: grey : Amazon.es: Sofa : Amazon.es: Home'), PAGE).name).toBe('Sofa: grey')
+    })
+
+    it('ignores titles that are not Amazon titles', () => {
+      expect(extractProduct(titled('Sofa grey | Shop'), PAGE).name).toBeUndefined()
+      expect(extractProduct(titled('Sofa:Amazon.es'), PAGE).name).toBeUndefined()
+      expect(extractProduct(titled('Sofa : Amazon.es extra'), PAGE).name).toBeUndefined()
+      expect(extractProduct(titled(' : Amazon.es'), PAGE).name).toBeUndefined()
+    })
+
+    it('reads a long whitespace title quickly, so one page cannot block the server (#183)', () => {
+      const html = titled('x' + ' '.repeat(100_000) + 'x')
+      const start = performance.now()
+      const product = extractProduct(html, PAGE)
+      const elapsed = performance.now() - start
+      expect(product.name).toBeUndefined()
+      expect(elapsed).toBeLessThan(500)
+    })
+  })
+
   describe('merging sources', () => {
     it('fills fields JSON-LD lacks from meta tags', () => {
       const html = jsonLd({ '@type': 'Product', name: 'Chair' }) +
