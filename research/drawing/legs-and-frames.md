@@ -1,6 +1,6 @@
 # Legs and frames
 
-Researched 2026-12-19. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [soft-cushions-and-upholstery.md](soft-cushions-and-upholstery.md).
+Researched 2026-12-19, revisited 2026-12-20. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [soft-cushions-and-upholstery.md](soft-cushions-and-upholstery.md).
 
 ## How the app draws today
 
@@ -8,6 +8,22 @@ Researched 2026-12-19. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bev
 - Sofas and armchairs (`upholstered`) have no legs: the seat block stands on the floor. Desks stand on two full-depth side boards. The bed has a solid base.
 - `src/scene/items.ts`: every part is its own mesh with its own `MeshStandardMaterial`, so every leg is one draw call. A dining set of a table and six chairs is 28 leg draw calls.
 - The toolkit draft (#116, branch `factory/116-drawing-toolkit`) moves this into `src/model/toolkit.ts` as `legs(size, thickness, height, shape)`, `sidePanels` and `frame`. Same shapes: straight, in the corners, no inset, no taper.
+
+### Revisit, 2026-12-20
+
+The toolkit (#116) has landed on `main`. What it does with legs and frames now:
+
+| Now | Where | What it means |
+|---|---|---|
+| `legs(size, thickness, height, shape)` puts four straight legs flush in the footprint's corners: no inset, taper or splay | `src/model/toolkit.ts` | a `leg` piece can be added beside it, keeping `legs` as the "inset 0, taper 1" case, so existing tests stay |
+| Chairs: round legs `min(4, 15 % of width or depth)`; tables: square legs `min(6, 10 %)`; desk: two side boards | `src/model/templates.ts` | the share caps stay; inset should shrink before the leg does on small sizes |
+| Sofas and armchairs still stand on the floor (no legs) | `src/model/sofas.ts` | raising them needs the base/cushion split from #155 first: legs lift the base, the seat height stays |
+| Every cylinder is a unit `CylinderGeometry(0.5, 0.5, 1, 24)` scaled to its diameters and height | `src/scene/items.ts` | a taper is a ratio of radii, so `CylinderGeometry(0.5, 0.5 · taper, 1, …)` scaled the same way keeps it: scaling does not stretch a taper. (The earlier note above was too strict.) 24 segments ≈ 96 triangles per leg; 12 are enough for legs under 6 cm |
+| One mesh and one material per part | `src/scene/items.ts` | a dining set (table + 6 chairs) is still 28 leg draw calls; merging by shade is still unfiled |
+
+Open catalog issues that would use a `leg` piece and a plinth: #147 (side table), #149 (sideboard on legs or plinth), #150 (TV units on legs or plinth), #153 (bar stool). If they land first, each will invent its own inset legs, so the `leg` piece is worth filing as soon as a drawing slot frees up, and ahead of new catalog work that needs legs.
+
+Order for the suggested issues below, once slots are free: 1 (leg piece), then 3 (merge by shade), then 2 (sofas on legs, after #155), then 4 (tube and edge frames).
 
 ## What makes legs and frames read right
 
@@ -25,7 +41,7 @@ Researched 2026-12-19. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bev
 
 | Technique | What it does | Cost | Notes |
 |---|---|---|---|
-| Tapered cylinder | `CylinderGeometry(radiusTop, radiusBottom, height, 12–16)` | 24–32 triangles plus caps; 1 draw call per leg as drawn today | the cheapest big win. A part needs a `taper` (foot size ÷ top size, 0.5–1). Keep the radii in cm, never scale a unit cylinder, or an oval leg's taper stretches |
+| Tapered cylinder | `CylinderGeometry(radiusTop, radiusBottom, height, 12–16)` | 24–32 triangles plus caps; 1 draw call per leg as drawn today | the cheapest big win. A part needs a `taper` (foot size ÷ top size, 0.5–1). The app's scaled unit cylinder keeps a taper ratio at any size (see the revisit) |
 | Tapered square leg | a box whose bottom four vertices are pulled in | 12 triangles | build it from a `BoxGeometry` by moving the vertices with `y < 0`, or a 4-sided `CylinderGeometry` rotated 45° (flat shading) |
 | Splay | rotate a leg about its top end, outward along the diagonal (or along X only for a bench) | free | the model should give the foot's position, not an angle alone, so the footprint and clash checks know where the feet land. The foot must stay inside the item's box: work the angle back from a foot inset |
 | Hairpin / bent rod | `TubeGeometry` along a `CatmullRomCurve3` or a `CurvePath` of lines and arcs, 6–8 radial segments | ≈ 200–600 triangles per leg | the path must be a curve object, not an array of points. Single radius only: fine for rods |
