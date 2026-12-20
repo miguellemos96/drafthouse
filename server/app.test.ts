@@ -144,4 +144,32 @@ describe('server', () => {
       expect(response.status).toBe(404)
     }
   })
+
+  it('sends security headers and a CSP on every response (#132)', async () => {
+    const base = await start()
+    const responses = [
+      await fetch(`${base}/`),
+      await fetch(`${base}/assets/app.js`),
+      await fetch(`${base}/assets/missing.js`),
+      await fetch(`${base}/healthz`),
+      await fetch(`${base}/api/read-link`),
+      await post(base, JSON.stringify({ url: 'https://shop.example/cama' })),
+    ]
+    for (const response of responses) {
+      const csp = response.headers.get('content-security-policy') ?? ''
+      const directives = new Map(csp.split(';').map((d) => d.trim().split(/\s+/)).map(([name, ...values]) => [name, values]))
+      expect(directives.get('default-src')).toEqual(["'self'"])
+      expect(directives.get('script-src')).toEqual(["'self'"])
+      expect(directives.get('connect-src')).toEqual(["'self'"])
+      expect(directives.get('object-src')).toEqual(["'none'"])
+      expect(directives.get('frame-ancestors')).toEqual(["'none'"])
+      // Shop photo thumbnails and measurement drawings load straight from the shop.
+      expect(directives.get('img-src')).toEqual(["'self'", 'https:', 'data:'])
+      expect(response.headers.get('x-content-type-options')).toBe('nosniff')
+      expect(response.headers.get('referrer-policy')).toBe('no-referrer')
+      expect(response.headers.get('x-frame-options')).toBe('DENY')
+      expect(response.headers.get('permissions-policy')).toContain('camera=()')
+      expect(response.headers.get('permissions-policy')).toContain('geolocation=()')
+    }
+  })
 })
