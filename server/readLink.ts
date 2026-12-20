@@ -3,15 +3,24 @@
 import type { Product } from './reader/extract.ts'
 import { extractWithin } from './reader/extract-limit.ts'
 import { photoColour } from './reader/photo.ts'
-import { checkUrl, safeFetch, safeFetchBytes, type FetchDeps, type Limits, type ReadError } from './reader/safety.ts'
+import {
+  checkUrl, createInFlightLimit, LIMITS, safeFetch, safeFetchBytes,
+  type FetchDeps, type InFlightLimit, type Limits, type ReadError,
+} from './reader/safety.ts'
 
 export interface ReadLinkDeps extends FetchDeps {
   /** Records one request from this visitor and says whether it is allowed. */
   allow: (ip: string) => boolean
+  /** Reads running at once across all visitors. Defaults to the one shared `READS_IN_FLIGHT`. */
+  inFlight?: InFlightLimit
   limits?: Limits
 }
 
 export type ReadLinkResponse = { status: number; json: Product | { error: ReadError } }
+
+/** Reads one instance runs at once, across all visitors (#142). Each holds a page, a parser worker and a photo. */
+export const MAX_READS_IN_FLIGHT = 4
+export const READS_IN_FLIGHT = createInFlightLimit(MAX_READS_IN_FLIGHT)
 
 export const STATUS: Record<ReadError, number> = {
   'invalid-url': 400,
@@ -26,27 +35,40 @@ export const STATUS: Record<ReadError, number> = {
 const fail = (error: ReadError): ReadLinkResponse => ({ status: STATUS[error], json: { error } })
 
 export const readLink = async (body: unknown, ip: string, deps: ReadLinkDeps): Promise<ReadLinkResponse> => {
-  if (!deps.allow(ip)) return fail('rate-limited')
+  // A full instance refuses before the visitor's count is touched: being turned away for load costs them nothing.
+  const inFlight = deps.inFlight ?? READS_IN_FLIGHT
+  if (!inFlight.enter()) return fail('rate-limited')
+  try {
+    if (!deps.allow(ip)) return fail('rate-limited')
+    return await read(body, deps)
+  } finally {
+    inFlight.leave()
+  }
+}
+
+const read = async (body: unknown, deps: ReadLinkDeps): Promise<ReadLinkResponse> => {
   const raw = typeof body === 'object' && body !== null ? (body as { url?: unknown }).url : undefined
   const url = checkUrl(raw)
   if (!url) return fail('invalid-url')
 
-  const page = await safeFetch(url, deps, deps.limits)
+  const limits = deps.limits ?? LIMITS
+  const page = await safeFetch(url, deps, limits)
   if (!page.ok) return fail(page.error)
 
   // In a worker with a time limit: a page that is slow to parse never blocks the server (#174).
-  const product = await extractWithin(page.body, page.url)
+  // Never more than the size limit reaches the parser (#142).
+  const product = await extractWithin(page.body, page.url, undefined, limits.maxBytes)
   if (product === 'timeout') return fail('timeout')
   if (Object.keys(product).length === 0) return fail('nothing-found')
-  const colour = await colourOf(product.photoUrl, deps)
+  const colour = await colourOf(product.photoUrl, deps, limits)
   return { status: 200, json: colour ? { ...product, colour } : product }
 }
 
 /** The photo's main colour, or undefined if it can't be fetched by the same rules or decoded. */
-const colourOf = async (photoUrl: string | undefined, deps: ReadLinkDeps): Promise<string | undefined> => {
+const colourOf = async (photoUrl: string | undefined, deps: ReadLinkDeps, limits: Limits): Promise<string | undefined> => {
   const url = checkUrl(photoUrl)
   if (!url) return undefined
-  const photo = await safeFetchBytes(url, deps, deps.limits)
+  const photo = await safeFetchBytes(url, deps, limits)
   if (!photo.ok) return undefined
   return photoColour(photo.bytes)
 }

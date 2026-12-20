@@ -3,11 +3,20 @@
 // can't block the server for other visitors, and the worker is stopped once the limit is up.
 import { Worker } from 'node:worker_threads'
 import type { Product } from './extract.ts'
+import { LIMITS } from './safety.ts'
 
 export const EXTRACT_TIMEOUT_MS = 3000
 
-/** The product, or 'timeout' when extraction took longer than `ms`. Rejects if extraction throws. */
-export const extractWithin = (html: string, url: string, ms = EXTRACT_TIMEOUT_MS): Promise<Product | 'timeout'> =>
+/**
+ * The product, or 'timeout' when extraction took longer than `ms`. Rejects if extraction throws.
+ * Only the first `maxChars` characters of `html` reach the parser (#142).
+ */
+export const extractWithin = (
+  html: string,
+  url: string,
+  ms = EXTRACT_TIMEOUT_MS,
+  maxChars = LIMITS.maxBytes,
+): Promise<Product | 'timeout'> =>
   new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./extract-worker.ts', import.meta.url))
     let settled = false
@@ -22,5 +31,5 @@ export const extractWithin = (html: string, url: string, ms = EXTRACT_TIMEOUT_MS
     worker.once('message', (product: Product) => settle(() => resolve(product)))
     worker.once('error', (error) => settle(() => reject(error)))
     worker.once('exit', (code) => settle(() => reject(new Error(`extraction worker exited with code ${code}`))))
-    worker.postMessage({ html, url })
+    worker.postMessage({ html: html.length > maxChars ? html.slice(0, maxChars) : html, url })
   })

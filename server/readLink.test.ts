@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs'
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
-import { readLink, type ReadLinkDeps } from './readLink.ts'
+import { MAX_READS_IN_FLIGHT, READS_IN_FLIGHT, readLink, type ReadLinkDeps } from './readLink.ts'
 import { photoColour } from './reader/photo.ts'
-import { createRateLimiter, type FetchOnce, type RawResponse } from './reader/safety.ts'
+import { createInFlightLimit, createRateLimiter, type FetchOnce, type RawResponse } from './reader/safety.ts'
 
 const fixture = (name: string) => readFileSync(new URL(`./reader/fixtures/${name}`, import.meta.url), 'utf8')
 
@@ -227,5 +227,57 @@ describe('readLink', () => {
       expect(result.status).toBe(200)
       expect(result.json).not.toHaveProperty('colour')
     })
+  })
+})
+
+describe('reads in flight across all visitors (#142)', () => {
+  /** A shop whose pages answer only once `open()` is called. */
+  const heldShop = () => {
+    let open!: () => void
+    const gate = new Promise<void>((done) => (open = done))
+    const fetchOnce: FetchOnce = async () => {
+      await gate
+      return html('<meta property="og:title" content="Sofa">')
+    }
+    return { fetchOnce, open }
+  }
+
+  it(`the ${MAX_READS_IN_FLIGHT + 1}th read at once, from any visitor, gets rate-limited; once one ends, the next goes ahead`, async () => {
+    const { fetchOnce, open } = heldShop()
+    const deps = fakeDeps({}, { fetchOnce })
+    const running = Array.from({ length: MAX_READS_IN_FLIGHT }, (_, i) =>
+      readLink({ url: `https://shop.example/p/${i}` }, `203.0.113.${i}`, deps))
+    await new Promise((done) => setTimeout(done, 10))
+    expect(READS_IN_FLIGHT.size()).toBe(MAX_READS_IN_FLIGHT)
+    expect(await readLink({ url: 'https://shop.example/p/x' }, '198.51.100.9', deps))
+      .toEqual({ status: 429, json: { error: 'rate-limited' } })
+
+    open()
+    for (const result of await Promise.all(running)) expect(result).toMatchObject({ status: 200, json: { name: 'Sofa' } })
+    expect(READS_IN_FLIGHT.size()).toBe(0)
+    expect(await readLink({ url: 'https://shop.example/p/x' }, '198.51.100.9', deps))
+      .toMatchObject({ status: 200, json: { name: 'Sofa' } })
+  })
+
+  it('a read turned away for load does not count against the visitor, and every outcome frees its slot', async () => {
+    const inFlight = createInFlightLimit(1)
+    const allow = createRateLimiter(1, 60_000, () => 0)
+    const { fetchOnce, open } = heldShop()
+    const deps = fakeDeps({}, { fetchOnce, inFlight, allow })
+    const first = readLink({ url: 'https://shop.example/p/1' }, '203.0.113.1', deps)
+    await new Promise((done) => setTimeout(done, 10))
+    expect((await readLink({ url: 'https://shop.example/p/2' }, IP, deps)).json).toEqual({ error: 'rate-limited' })
+    expect(allow.size(IP)).toBe(0)
+    open()
+    await first
+    expect(inFlight.size()).toBe(0)
+
+    // Refused by the visitor's own limit, an invalid URL and a fetch error all give the slot back.
+    expect((await readLink({ url: 'ftp://x/' }, IP, deps)).json).toEqual({ error: 'invalid-url' })
+    expect((await readLink({ url: 'ftp://x/' }, IP, deps)).json).toEqual({ error: 'rate-limited' })
+    expect(inFlight.size()).toBe(0)
+    const failing = fakeDeps({}, { inFlight, fetchOnce: async () => { throw new Error('reset') } })
+    expect((await readLink({ url: 'https://shop.example/p/3' }, IP, failing)).json).toEqual({ error: 'fetch-failed' })
+    expect(inFlight.size()).toBe(0)
   })
 })

@@ -1,6 +1,6 @@
 import sharp from 'sharp'
 import { describe, expect, it } from 'vitest'
-import { photoColour } from './photo.ts'
+import { MAX_INPUT_PIXELS, photoColour } from './photo.ts'
 
 const solid = (format: 'png' | 'jpeg' | 'webp' | 'gif', hex: string) =>
   sharp({ create: { width: 10, height: 10, channels: 3, background: hex } })[format]({ quality: 100 } as never).toBuffer()
@@ -45,5 +45,26 @@ describe('photoColour', () => {
   it('returns undefined for bytes that are not an image', async () => {
     expect(await photoColour(new TextEncoder().encode('<html>not a photo</html>'))).toBeUndefined()
     expect(await photoColour(new Uint8Array())).toBeUndefined()
+  })
+})
+
+describe('photoColour limits (#142)', () => {
+  it('refuses an image above the pixel limit, but decodes a large product photo', async () => {
+    const side = Math.ceil(Math.sqrt(MAX_INPUT_PIXELS)) + 1
+    const huge = await sharp({ create: { width: side, height: side, channels: 3, background: '#336699' } }).png().toBuffer()
+    expect(await photoColour(huge)).toBeUndefined()
+    const large = await sharp({ create: { width: 3000, height: 3000, channels: 3, background: '#336699' } }).png().toBuffer()
+    expect(await photoColour(large)).toBe('#336699')
+  })
+
+  it('a decompression bomb (a tiny file of 50 megapixels) is refused', async () => {
+    const bomb = await sharp({ create: { width: 10_000, height: 5_000, channels: 3, background: '#000000' } }).png().toBuffer()
+    expect(bomb.byteLength).toBeLessThan(1024 * 1024)
+    expect(await photoColour(bomb)).toBeUndefined()
+  })
+
+  it('sharp runs one thread per image and keeps no cache', () => {
+    expect(sharp.concurrency()).toBe(1)
+    expect(sharp.cache()).toMatchObject({ memory: { max: 0 }, files: { max: 0 }, items: { max: 0 } })
   })
 })

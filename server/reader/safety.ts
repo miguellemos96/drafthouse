@@ -287,6 +287,31 @@ export const safeFetch = async (url: URL, deps: FetchDeps, limits: Limits = LIMI
 
 // --- Rate limit ------------------------------------------------------------
 
+export interface InFlightLimit {
+  /** Takes a slot if one is free and says whether it did. */
+  enter: () => boolean
+  /** Gives back a slot taken with `enter`. */
+  leave: () => void
+  /** Reads running now, for tests. */
+  size: () => number
+}
+
+/** At most `max` reads at once across all visitors, so one instance never runs more than it can hold (#142). */
+export const createInFlightLimit = (max: number): InFlightLimit => {
+  let running = 0
+  return {
+    enter: () => {
+      if (running >= max) return false
+      running++
+      return true
+    },
+    leave: () => {
+      running = Math.max(0, running - 1)
+    },
+    size: () => running,
+  }
+}
+
 /**
  * A sliding-window counter kept in memory (fine for one instance).
  * Returns a function that records one request for `key` and says whether it is allowed.
