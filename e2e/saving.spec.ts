@@ -1,6 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import type { Home } from '../src/model/home.ts'
+import { toFile } from '../src/model/saveFile.ts'
 
 const ready = (page: Page) => page.waitForFunction(() => window.drafthouse !== undefined)
 const getHome = (page: Page) => page.evaluate(() => window.drafthouse.store.get())
@@ -62,6 +63,37 @@ test('Export then Import of the same file gives an equal home', async ({ page })
   await page.getByRole('button', { name: 'Export' }).click()
   expect((await named).suggestedFilename()).toBe('Flat.drafthouse.json')
   expect(JSON.parse(await readFile(path, 'utf8'))).toEqual(original)
+})
+
+test('an imported home that fails to draw is not saved, so the saved home opens after a reload (#185)', async ({ page }) => {
+  await page.goto('/')
+  await ready(page)
+  const saved = { ...(await getHome(page)), name: 'Saved', plan: studio }
+  await setHome(page, saved)
+
+  // A valid file can no longer make drawing throw (#186 bounds every size), so break drawing itself:
+  // a tile floor draws its pattern on a new 2D canvas the first time it's used, and here that canvas fails.
+  // The reload below brings back a working canvas.
+  const broken: Home = {
+    ...saved,
+    name: 'Broken',
+    versions: saved.versions.map((v) => ({ ...v, finishes: { rooms: { studio: { floor: 'tile' } } } })),
+  }
+  await page.evaluate(() => {
+    HTMLCanvasElement.prototype.getContext = () => {
+      throw new Error('no canvas')
+    }
+  })
+  const choosing = page.waitForEvent('filechooser')
+  await page.getByRole('button', { name: 'Import' }).click()
+  await (await choosing).setFiles({ name: 'broken.drafthouse.json', mimeType: 'application/json', buffer: Buffer.from(toFile(broken)) })
+  await expect.poll(() => getHome(page).then((home) => home.name)).toBe('Broken')
+
+  expect(JSON.parse((await page.evaluate(() => localStorage.getItem('drafthouse.home')))!)).toEqual(saved)
+  await page.reload()
+  await ready(page)
+  expect(await getHome(page)).toEqual(saved)
+  await expect(page.locator('#view canvas')).toBeVisible()
 })
 
 test('a file that is not a home shows a translated message and keeps the current home', async ({ page }) => {

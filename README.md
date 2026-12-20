@@ -29,12 +29,15 @@ Four lanes of scheduled Claude Code sessions run every day from 14:00 to 21:00. 
 | Drawing researcher | `drafthouse-drawing` | finds better ways to draw furniture, writes `research/drawing/`, files `drawing` issues (at most 3 open) |
 
 Builders work bugs first, then your issues, then `catalog` and `drawing` ones, oldest first. A separate verify step judges each PR and posts a `verifier` status. [merge.yml](.github/workflows/merge.yml) merges:
-- a factory PR once its latest commit has a green `check` and a green `verifier`;
+- a factory PR once its latest commit has a green `check` and a green `verifier`, and every check passes again on the PR merged into the latest main (the `with-main` status). If that fails, a builder merges main into the PR and fixes it, as for a conflict. CI then runs on main after the merge;
 - a research PR once `check` is green and it only touches `research/`.
 
-It **holds for you**, with a comment that mentions you, any PR that:
-- changes `.claude/`, `.github/`, `scripts/factory/`, `package.json` or `package-lock.json`;
-- changes an existing test without `tests-change-approved`.
+It **holds for you**, with a comment, and **assigns the PR to you**, when a PR:
+- changes `.claude/`, `.github/`, `scripts/factory/`, the package files, `CLAUDE.md`, `render.yaml` or `.node-version`;
+- deletes or renames an existing test, or removes a line from one other than an import line, without `tests-change-approved` (adding tests to an existing file is fine);
+- is a research PR that changes anything outside `research/`.
+
+The rules live in [holds.mjs](scripts/factory/holds.mjs). Everything waiting for you: [PRs assigned to you](https://github.com/miguellemos96/drafthouse/pulls/assigned/miguellemos96). After changing the rules, re-check a held PR with Actions → merge → Run workflow and its head commit.
 
 To hold any other factory PR back, mark it as a draft before the verifier runs.
 

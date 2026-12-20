@@ -6,6 +6,7 @@ import http, { type IncomingMessage, type ServerResponse } from 'node:http'
 import path from 'node:path'
 import { clientIp } from './clientIp.ts'
 import { readLink, type ReadLinkDeps } from './readLink.ts'
+import { SECURITY_HEADERS } from './securityHeaders.ts'
 
 export interface AppOptions {
   distDir: string
@@ -98,6 +99,7 @@ const serveStatic = async (req: IncomingMessage, res: ServerResponse, distDir: s
 
 export const createApp = (options: AppOptions) =>
   http.createServer((req, res) => {
+    for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value)
     const handle = async () => {
       const pathname = (req.url ?? '/').split('?')[0]
       if (pathname === '/healthz') {

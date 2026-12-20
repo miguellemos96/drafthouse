@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { HOME_KEY, loadHome, saveHome } from './autosave.ts'
+import { BACKUP_KEY, drawThenSave, HOME_KEY, loadHome, openHome, saveHome } from './autosave.ts'
+import { createStore } from './store.ts'
 import { addItem, newHome, type Home } from './home.ts'
 import { sampleHome } from './sample.ts'
 import { fileName, fromFile, migrate, MIGRATIONS, toFile, type Migration } from './saveFile.ts'
@@ -63,6 +64,23 @@ describe('toFile and fromFile', () => {
       { ...good, name: 7 },
     ]
     for (const file of broken) expect(fromFile(JSON.stringify(file))).toEqual({ ok: false, error: 'not-a-home' })
+  })
+
+  it('refuses an item whose size, position or elevation is out of bounds (#186)', () => {
+    const good = JSON.parse(toFile(furnished()))
+    const item = good.versions[0].items[0]
+    const withItem = (change: object) => ({ ...good, versions: [{ ...good.versions[0], items: [{ ...item, ...change }] }] })
+    const broken = [
+      withItem({ size: { ...item.size, height: 1e9 } }),
+      withItem({ size: { ...item.size, width: 1001 } }),
+      withItem({ position: { x: 1e12, z: 0 } }),
+      withItem({ position: { x: 0, z: -100_001 } }),
+      withItem({ elevation: 1e9 }),
+      withItem({ elevation: -100_001 }),
+    ]
+    for (const file of broken) expect(fromFile(JSON.stringify(file))).toEqual({ ok: false, error: 'not-a-home' })
+    const atLimits = withItem({ size: { width: 1000, depth: 1000, height: 1000 }, position: { x: 100_000, z: -100_000 }, elevation: 100_000 })
+    expect(fromFile(JSON.stringify(atLimits)).ok).toBe(true)
   })
 
   it('names the file after the home, or "home"', () => {
@@ -181,5 +199,58 @@ describe('autosave', () => {
     vi.stubGlobal('localStorage', undefined)
     expect(() => saveHome(furnished())).not.toThrow()
     expect(loadHome(sample).plan).toEqual(sampleHome())
+  })
+
+  // #185: a home that fails to draw must never replace the saved home, and the app must still open.
+  const broken = (): Home => ({ ...furnished(), name: 'Broken' })
+  const build = (home: Home): string => {
+    if (home.name === 'Broken') throw new RangeError('Invalid array length')
+    return `drawn ${home.name ?? 'sample'}`
+  }
+
+  it('does not save a home whose draw throws, and keeps the saved home', () => {
+    const saved = furnished()
+    saveHome(saved)
+    const store = createStore(saved)
+    drawThenSave(store, build)
+
+    expect(() => store.set(broken())).toThrow(RangeError)
+    expect(localStorage.getItem(HOME_KEY)).toBe(toFile(saved))
+
+    const changed = { ...saved, name: 'Flat 2' }
+    store.set(changed)
+    expect(localStorage.getItem(HOME_KEY)).toBe(toFile(changed))
+  })
+
+  it('opens the saved home when it draws, and keeps it as the backup', () => {
+    const saved = furnished()
+    saveHome(saved)
+    expect(openHome(sample, build)).toEqual({ home: saved, built: 'drawn Flat' })
+    expect(localStorage.getItem(BACKUP_KEY)).toBe(toFile(saved))
+  })
+
+  it('falls back to the backup when the saved home fails to draw at startup', () => {
+    const backup = furnished()
+    localStorage.setItem(BACKUP_KEY, toFile(backup))
+    localStorage.setItem(HOME_KEY, toFile(broken()))
+    expect(openHome(sample, build)).toEqual({ home: backup, built: 'drawn Flat' })
+    expect(localStorage.getItem(BACKUP_KEY)).toBe(toFile(backup))
+  })
+
+  it('falls back to the sample when neither the saved home nor the backup draws', () => {
+    const text = toFile(broken())
+    localStorage.setItem(HOME_KEY, text)
+    localStorage.setItem(BACKUP_KEY, text)
+    const opened = openHome(sample, build)
+    expect(opened.home.plan).toEqual(sampleHome())
+    expect(opened.built).toBe('drawn sample')
+    expect(localStorage.getItem(HOME_KEY)).toBe(text)
+  })
+
+  it('opens the sample without writing anything when nothing is saved or storage is blocked', () => {
+    expect(openHome(sample, build).home.plan).toEqual(sampleHome())
+    expect(localStorage.length).toBe(0)
+    vi.stubGlobal('localStorage', undefined)
+    expect(openHome(sample, build).home.plan).toEqual(sampleHome())
   })
 })

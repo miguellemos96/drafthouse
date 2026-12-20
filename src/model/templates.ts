@@ -90,7 +90,11 @@ const upholstered = (size: Size): Part[] => sofaParts('straight', sofaDefaults(s
 /** Height per shelf: one shelf per ~35 cm of height, and at least one. */
 const SHELF_SPACING = 35
 
-export const shelfCount = (height: number): number => Math.max(1, Math.round(height / SHELF_SPACING))
+/** At most this many shelves: a 1000 cm shelf, the tallest an item can be, has 29 (#186). */
+const MAX_SHELVES = 30
+
+export const shelfCount = (height: number): number =>
+  Math.min(MAX_SHELVES, Math.max(1, Math.round(height / SHELF_SPACING)))
 
 // Two sides and shelves from the bottom to the top, evenly spaced.
 function shelfParts({ width, depth, height }: Size): Part[] {

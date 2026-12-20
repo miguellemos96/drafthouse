@@ -173,11 +173,18 @@ Deployment facts:
   - I20 `merge.yml` merges only an open PR whose head branch starts `factory/`, at the exact commit that has a green
     `check` and a green `verifier` status. Enforced: `.github/workflows/merge.yml` job `merge`
     (`--match-head-commit "$SHA"`).
-  - I21 `merge.yml` holds for the owner, with one comment, any PR that changes `.claude/`, `.github/`,
-    `scripts/factory/`, `package.json` or `package-lock.json`, or that modifies, renames or removes an existing test
-    without the `tests-change-approved` label. Enforced: `.github/workflows/merge.yml` job `merge` (`machinery`,
-    `tests`, `hold`), from branch `factory-lanes` (PR #98).
+  - I21 `merge.yml` holds for the owner, with one comment and an assignment, any PR that changes `.claude/`,
+    `.github/`, `scripts/factory/`, the package files, `CLAUDE.md`, `render.yaml` or `.node-version` (under either
+    name of a rename), or that renames or removes an existing test or removes a non-import line from one, without
+    the `tests-change-approved` label. Enforced: `scripts/factory/holds.mjs`, run by `.github/workflows/merge.yml`
+    job `merge` from the default branch, never from the PR.
   - I22 CI runs on pull requests with a read-only token. Enforced: `.github/workflows/ci.yml` `permissions`.
+  - I23 A factory PR merges only after its checks pass merged into the latest main, and only if main hasn't changed
+    outside `research/` since. The PR's code runs in that test with a read-only token, no saved credentials and no
+    npm cache; the jobs that post the status and merge run no PR code. Enforced: `.github/workflows/merge.yml` jobs
+    `test`, `report`, `merge`. Accepted: the test job runs in main's context, so the PR's code could still write a
+    cache entry through the runner's own token. The same code already runs on the owner's machine with the owner's
+    login (see #180).
 - sinks: `gh pr merge` in `merge.yml` (token with `contents: write`), Render auto-deploy of `main`, shell commands
   run by factory sessions on the owner's machine, `npm ci` install scripts in CI and in factory sessions.
 

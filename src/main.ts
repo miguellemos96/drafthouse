@@ -13,7 +13,7 @@
 // Rooms, items and panels are added issue by issue (see docs/spec.md).
 import * as THREE from 'three'
 import { loadLanguage, t } from './i18n/index.ts'
-import { HOME_KEY, loadHome, saveHome } from './model/autosave.ts'
+import { drawThenSave, HOME_KEY, openHome } from './model/autosave.ts'
 import { blockedDoorIds, clashesOf, clashingItemIds, findClashes, type Clash } from './model/clashes.ts'
 import { dragDistances } from './model/distances.ts'
 import { frameRoom } from './model/focus.ts'
@@ -63,8 +63,12 @@ loadTheme()
 const viewOnly = isViewOnly(currentDevice())
 enableStripWheel()
 
-const store = createStore(loadHome(newSampleHome))
-store.subscribe(saveHome)
+// The saved home, else the backup, else the sample: the first that draws (#185).
+const opened = openHome(newSampleHome, (saved) => {
+  const version = currentVersion(saved)
+  return buildHome(saved.plan, version.items, version.finishes)
+})
+const store = createStore(opened.home)
 // Another tab saved the home: reload, so this tab never saves its older copy over it.
 // The event only fires in the other tabs, never in the one that saved.
 window.addEventListener('storage', (event) => {
@@ -130,7 +134,7 @@ const frame = () => {
 const frames = createFrameScheduler(frame, (callback) => requestAnimationFrame(callback))
 const { requestRender } = frames
 
-let home: HomeView = buildHome(store.get().plan, currentVersion(store.get()).items, currentVersion(store.get()).finishes)
+let home: HomeView = opened.built
 scene.add(home.group)
 /** The rooms hidden from the rooms list: a view setting, never in the store. */
 let hiddenRooms: HiddenRooms = new Set()
@@ -183,7 +187,8 @@ const draw = (plan: Plan) => {
 }
 
 // The scene redraws whenever the home changes: the plan, the items, the version, undo and redo, import.
-store.subscribe((next) => {
+// The home is saved only once it has drawn, so one that fails to draw never replaces the saved home (#185).
+drawThenSave(store, (next) => {
   draw(next.plan)
   requestRender()
 })

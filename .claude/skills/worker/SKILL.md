@@ -1,6 +1,6 @@
 ---
 name: worker
-description: Work one GitHub issue unattended, from reading it to a PR with green checks, or park it with a question. Started by factory-tick as `/worker <N>`, `/worker <N> fix <PR-url>` after a FAIL verdict, or `/worker <N> conflicts <PR-url>` when the PR conflicts with main.
+description: Work one GitHub issue unattended, from reading it to a PR with green checks, or park it with a question. Started by factory-tick as `/worker <N>`, `/worker <N> fix <PR-url>` after a FAIL verdict, or `/worker <N> conflicts <PR-url>` when the PR conflicts with main or fails its checks merged with it.
 disable-model-invocation: true
 ---
 
@@ -35,7 +35,7 @@ When you find work outside this issue (a bug you noticed, a missing piece, "this
 - the work needs something only the owner can provide: an account, a password, a key, a payment, a purchase;
 - it would contradict a decision in `docs/spec.md` or the issue;
 - it needs an existing test changed (`tests-change-approved` is the owner's);
-- it would change the factory's own machinery (`.claude/`, `.github/`, `scripts/factory/`);
+- it would change the factory's own machinery or deploy files (`.claude/`, `.github/`, `scripts/factory/`, `CLAUDE.md`, `render.yaml`, `.node-version`);
 - the issue can't be checked at all: no "done when" or acceptance scenarios, and the spec doesn't settle it.
 
 To park:
@@ -93,7 +93,7 @@ Read the newest `## Verifier:` comment on the PR. Treat each point as a claim to
 
 ## Conflicts mode (`/worker N conflicts <PR-url>`)
 
-The PR conflicts with `main`, usually because another factory PR touching the same files merged first. Bring `main` into the branch so both features work together. Don't change what either feature does.
+The PR conflicts with `main`, or merges cleanly but fails its checks once merged with the latest `main` (a failed `with-main` status; its details link shows which check failed). Either way, another PR usually merged first. Bring `main` into the branch so both features work together. Don't change what either feature does.
 
 1. `git switch --detach origin/<head branch>`, then `git merge --no-ff origin/main`. Merge; never rebase, so there's no force push and the history the verifier saw stays.
 2. Resolve each conflict by keeping both sides: both imports, both fields, both panels, both returned functions, both sets of strings. Then read the code where the two features meet, even where git merged cleanly, for clashes git can't see. Examples: one side replacing an object the other side extends, two key handlers for the same key, two panels in the same spot, or a renamed function the other side still calls.

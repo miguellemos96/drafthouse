@@ -4,6 +4,8 @@ on:
   pull_request:
   push:
     branches: [main]
+  # merge.yml starts it on main after each factory merge: a merge made with the workflow's token starts no push run.
+  workflow_dispatch:
 
 permissions:
   contents: read

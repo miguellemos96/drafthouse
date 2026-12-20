@@ -6,6 +6,7 @@
 import { FORMAT_VERSION, type Home } from './home.ts'
 import { FLOOR_MATERIALS, type FloorMaterial } from './finishes.ts'
 import type { Mount } from './item.ts'
+import { ITEM_SIZE_LIMITS } from './newItem.ts'
 import { createRoom } from './plan.ts'
 import { templateFor } from './placement.ts'
 import { resolveMeasured } from './templates.ts'
@@ -109,15 +110,24 @@ const hasValidMeasurements = (item: Data) => {
   return resolved === null || resolved.problems.length === 0
 }
 
+// Bounds, so that a shared file can't make the app build or draw a huge item (#186). Sizes
+// use the app's own item limit. Positions and elevations allow a kilometre each way.
+const MAX_COORDINATE = 100_000
+const isSize = (value: unknown) =>
+  isObject(value) && ['width', 'depth', 'height'].every((k) => isNumber(value[k]) && value[k] <= ITEM_SIZE_LIMITS.max)
+const isCoordinate = (value: unknown) => isNumber(value) && Math.abs(value) <= MAX_COORDINATE
+
 const isItem = (item: unknown) =>
   isObject(item) &&
   isString(item.id) &&
   isString(item.name) &&
   isString(item.templateId) &&
-  hasNumbers(item.size, ['width', 'depth', 'height']) &&
+  isSize(item.size) &&
   isString(item.colour) &&
-  hasNumbers(item.position, ['x', 'z']) &&
-  isNumber(item.elevation) &&
+  isObject(item.position) &&
+  isCoordinate(item.position.x) &&
+  isCoordinate(item.position.z) &&
+  isCoordinate(item.elevation) &&
   isNumber(item.rotation) &&
   MOUNTS.includes(item.mount as Mount) &&
   (item.product === undefined || isProduct(item.product)) &&

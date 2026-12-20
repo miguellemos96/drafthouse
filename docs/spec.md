@@ -313,7 +313,7 @@ In this order, where an earlier source wins for each field:
 - The host must resolve to a public address. Loopback, private, link-local and other reserved ranges are refused, and every redirect is checked again.
 - At most 3 redirects, a 10-second timeout and 5 MB per response (page or image).
 - The product is read from the page in a worker thread, so a page that is slow to parse never holds up other visitors. After 3 seconds the server stops it and returns `timeout`.
-- A rate limit of 20 reads per visitor per 10 minutes, and at most 4 reads at once across all visitors. A read past either limit returns `rate-limited`.
+- A rate limit of 20 reads per visitor per 10 minutes, and at most 4 reads at once across all visitors. A read past either limit returns `rate-limited`. A visitor is an IPv4 address or an IPv6 /64, and at most 10,000 visitors are tracked at once.
 - The parser sees at most the first 5 MB of a page. A photo larger than 4096 × 4096 pixels is not decoded. Decoding uses one thread per image and keeps no cache, and the colour is counted on a 200-pixel thumbnail.
 - The endpoint returns only the extracted fields, never the raw page.
 - Error codes: `invalid-url`, `blocked-address`, `fetch-failed`, `too-large`, `timeout`, `rate-limited` and `nothing-found`. The form opens anyway, with no fields filled.

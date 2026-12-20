@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { blockersOf, CONFLICTS_PARKED, inLane, inWindow, lockHolds, MERGED_MAIN, needsConflictFix, orderQueue, pickStep, verdictOf, withOpenBlockers } from './next-step.mjs'
+import { blockersOf, CONFLICTS_PARKED, failsWithMain, inLane, inWindow, lockHolds, MERGED_MAIN, needsConflictFix, orderQueue, pickStep, verdictOf, withOpenBlockers } from './next-step.mjs'
 
 const config = { start: '21:00', cutoff: '03:00', maxFixRounds: 2, maxInconclusive: 2, maxConflictRounds: 5, branchPrefix: 'factory/' }
 const night = new Date('2026-11-06T23:00:00')
@@ -132,6 +132,15 @@ test('needsConflictFix: only CONFLICTING, not after a park, and at most maxConfl
   assert.equal(needsConflictFix(pr({ mergeable: 'CONFLICTING', comments: [merged, parked] }), 5), false)
   // The human deleted the park comment, or a later round resolved it: the factory may try again.
   assert.equal(needsConflictFix(pr({ mergeable: 'CONFLICTING', comments: [parked, merged] }), 5), true)
+})
+
+test('a PR that fails its checks merged with the latest main goes to a conflicts round, like a conflict', () => {
+  const withMain = (state) => [{ context: 'verifier', state: 'SUCCESS' }, { context: 'with-main', state }]
+  const failing = pr({ url: 'https://example/pr/7', number: 7, mergeable: 'MERGEABLE', statusCheckRollup: withMain('FAILURE'), closingIssuesReferences: [{ number: 45 }] })
+  assert.equal(failsWithMain(failing), true)
+  assert.equal(failsWithMain(pr({ statusCheckRollup: withMain('SUCCESS') })), false)
+  assert.deepEqual(pick({ prs: [failing] }), { step: 'conflicts', pr: 'https://example/pr/7', issue: 45 })
+  assert.equal(needsConflictFix({ ...failing, comments: [{ body: `${CONFLICTS_PARKED}\nThey disagree.` }] }, 5), false)
 })
 
 test('lanes: b1 takes odd issues, b2 even, an unlisted folder everything', () => {
