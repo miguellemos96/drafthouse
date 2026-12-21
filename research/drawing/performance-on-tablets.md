@@ -100,3 +100,28 @@ No new issues this round: the `drawing` label is at its cap of 3 open issues (#1
 - [How to fix context lost on Android and iOS (three.js forum)](https://discourse.threejs.org/t/how-to-fix-context-lost-android-iphone-ios/56829)
 - [Resizing a WebGL canvas in iOS Safari leaks memory (Apple forums)](https://developer.apple.com/forums/thread/668999)
 - [PlayCanvas optimization guidelines](https://developer.playcanvas.com/user-manual/optimization/guidelines/): ~100–200 draw calls on low-end mobile.
+
+## Revisit 2026-12-21
+
+None of the earlier steps has landed yet: the ratio is still uncapped (`src/main.ts:110`), `resize()` (`:394`) still doesn't re-apply it, `draw()` (`:165`) still disposes and rebuilds every mesh on each change, and there is no context-loss listener. What changed, and new angles:
+
+| Finding | Where | What to do |
+|---|---|---|
+| Camera damping now goes by elapsed time, not by frame count (#229) | `src/model/damping.ts`, `src/scene/camera.ts` | A slow tablet no longer draws ~200 frames after each orbit. It also makes **a lower ratio while moving** safe: a cheaper frame no longer changes how long the glide lasts. That step is ready to do. |
+| Every input on the page asks for a frame | `src/main.ts:414–416`: 11 event types (`pointermove`, `wheel`, `input`…) on `window`, in the capture phase | The scheduler (`src/scene/frames.ts`) merges requests into at most one frame per animation tick. Even so, dragging a finger over a panel, or typing in a size field, redraws the whole 3D view every tick while the picture stays the same. Later: only ask for a frame when the event's target is the canvas, or when a tool says it changed something. Count frames on the test hook (`frames` already exists) to check it: scrolling a panel should add 0 frames. |
+| iOS fires `resize` when the address bar or the keyboard shows or hides | `#view` is `position: fixed; inset: 0`, so the canvas does follow those changes | In `resize()`, skip `setSize` when width, height and ratio haven't changed, so the WebGL drawing buffer isn't reallocated for nothing. Re-apply the ratio cap there too. |
+| `antialias` is fixed when the context is created | `new THREE.WebGLRenderer({ antialias: true, alpha: true })` | MSAA costs about 10–15 % of frame time on mobile GPUs (Meta's measurement at 4×) and uses extra memory bandwidth, while at ratio ≥ 2 the jagged edges are hard to see. For the tablet tier, pick `antialias: false` at start when the pointer is coarse and the capped ratio is ≥ 2. Desktop keeps MSAA. It can't be switched later without a new renderer. |
+| A home is saved only after it draws (#185) | `drawThenSave` in `src/main.ts:189` | A context loss won't corrupt the save, but the view stays blank. Listen for `webglcontextrestored` on the canvas, then run `draw(currentPlan)` and `requestRender()`. Since `draw()` rebuilds every mesh from the store, the GPU gets fresh buffers whatever three.js re-uploads by itself (forum reports are mixed, especially for canvas textures). three.js already calls `preventDefault()` on `webglcontextlost`, so the browser may restore. Test it in e2e with `renderer.forceContextLoss()` / `forceContextRestore()` through the test hook. |
+| CI draws with a software GPU (the #229 report) | the e2e job | Assert budgets in e2e by **draw calls and frame counts**, never by time: CI timings say nothing about tablets. |
+
+Updated order of work: (1) cap the ratio and skip no-op resizes; (2) a lower ratio while the camera moves; (3) keep item groups during corner and opening drags; (4) merge by shade; (5) the draw-call counter and a budget in e2e; (6) restore the view after a context loss; (7) the tablet tier: no MSAA, `compileAsync`, a fixed light count, no shadow map.
+
+Still not filed: the `drawing` label is at its cap of 3 (#145, #146, #155). Steps 1, 2 and 6 are small and touch only `src/main.ts`. File them first when a slot frees up.
+
+Sources for this revisit:
+- [Handling context restoration (three.js forum)](https://discourse.threejs.org/t/handling-context-restoration-in-2021/29371)
+- [Handling context lost (Khronos WebGL wiki)](https://wikis.khronos.org/webgl/HandlingContextLost)
+- [Phantom resize events in iOS (John Kavanagh)](https://johnkavanagh.co.uk/articles/understanding-phantom-window-resize-events-in-ios/)
+- [Canvas jumps when the iOS address bar hides (three.js forum)](https://discourse.threejs.org/t/three-js-canvas-jumps-on-mobile-when-address-bar-hides-shows-100vh-issue/87435)
+- [Mobile MSAA analysis (Meta)](https://developers.meta.com/horizon/documentation/native/android/mobile-msaa-analysis/)
+- [Disabling MSAA on high-DPI mobile (Mozilla bug 912551)](https://bugzilla.mozilla.org/show_bug.cgi?id=912551)
