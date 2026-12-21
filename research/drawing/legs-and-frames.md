@@ -1,6 +1,6 @@
 # Legs and frames
 
-Researched 2026-12-19, revisited 2026-12-20. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [soft-cushions-and-upholstery.md](soft-cushions-and-upholstery.md).
+Researched 2026-12-19, revisited 2026-12-20 and 2026-12-21. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [soft-cushions-and-upholstery.md](soft-cushions-and-upholstery.md).
 
 ## How the app draws today
 
@@ -24,6 +24,49 @@ The toolkit (#116) has landed on `main`. What it does with legs and frames now:
 Open catalog issues that would use a `leg` piece and a plinth: #147 (side table), #149 (sideboard on legs or plinth), #150 (TV units on legs or plinth), #153 (bar stool). If they land first, each will invent its own inset legs, so the `leg` piece is worth filing as soon as a drawing slot frees up, and ahead of new catalog work that needs legs.
 
 Order for the suggested issues below, once slots are free: 1 (leg piece), then 3 (merge by shade), then 2 (sofas on legs, after #155), then 4 (tube and edge frames).
+
+### Revisit, 2026-12-21: round bases and turned legs
+
+No change to the legs code since the last revisit (`legs` in `src/model/toolkit.ts` is still flush and straight). The drawing slots are still full (#145, #146, #155), and #147, #149, #150 and #153 are still open. This round covers a gap: pieces that stand on a **round base** rather than four legs. The catalog notes ask for them in several places:
+
+| Need | Catalog note | Base |
+|---|---|---|
+| Round side table, round coffee table (#147) | living-room.md | disc foot + column |
+| Round dining table | dining.md | column + wide foot |
+| Swivel bar stool (#153) | — | disc foot + column, footrest ring |
+| Office chair | home-office.md | five-star base with castors + gas column |
+| Pedestal basin | bathroom.md, kitchen.md | flared column |
+| Classic pieces | living-room.md ("turned legs") | turned legs |
+
+#### One tool for all of them: `LatheGeometry`
+
+Read from the three.js source ([LatheGeometry.js](https://github.com/mrdoob/three.js/blob/dev/src/geometries/LatheGeometry.js)):
+
+| Fact | What it means |
+|---|---|
+| Spins a 2D profile (x = radius, y = height) around +Y | a profile in cm is a real-size shape: a foot, a column, a turned leg, a tulip base |
+| Indexed output | merges cleanly with indexed parts (see the indexed generator in [soft-cushions-and-upholstery.md](soft-cushions-and-upholstery.md)) |
+| No end caps; a profile point at x = 0 closes the end to a point | start and end the profile on the axis (x = 0) for a closed solid; the closing triangles have zero area at the tip, which is harmless |
+| Normals averaged across profile corners (smooth) | a sharp rim (the edge of a disc foot) needs the corner point **twice**: the zero-length segment between them gives no normal, so each copy takes only its own side's normal and the edge stays crisp |
+| (S + 1) × P vertices, 2 × S × (P − 1) triangles | P profile points, S segments around |
+
+| Piece | Profile points | Segments | Triangles | Note |
+|---|---|---|---|---|
+| Disc foot + column (side table) | 8 (with doubled rims) | 24 | ≈ 340 | one part; foot Ø 35–45, 2–3 thick; column Ø 5–8 |
+| Tulip / flared pedestal (dining table, basin) | 10–14 | 24 | ≈ 430–620 | a curve: sample a quadratic from column to foot, 6–8 points |
+| Turned leg (classic) | 10–16 | 12 | ≈ 220–360 | beads and coves as a few points each; 12 segments is plenty under 6 cm |
+| Five-star base (office chair) | — | — | ≈ 200 | not a lathe: 5 tapered boxes turned 72° apart + a lathe hub + 5 small spheres (castors Ø 5–6) |
+
+Compared with four straight legs at 24 segments (≈ 4 × 96 = 384 triangles, 4 draw calls today), a pedestal is about the same triangle count in **one** part.
+
+#### Fits the toolkit as
+
+- A model piece `turned(profile: [radius, height][], shade)`: the profile is real size in cm, so nothing stretches. Pure helpers build the common profiles: `pedestalProfile(footRadius, footThickness, columnRadius, height)`, `tulipProfile(...)`, `turnedLegProfile(thickness, height)`. Unit tests: radii never exceed the footprint's half width; the profile starts and ends at x = 0; height matches.
+- `Part.shape` gains `'lathe'` with the profile on the part; the scene builds `new LatheGeometry(points, segments)` and caches it by the rounded profile. No scaling, so no stretching.
+- Footprint and clashes: the base's footprint is the foot's circle (or the top's, whichever is larger); the model already knows both.
+- Segments: 24 for bases over 20 cm across, 12 for legs (same rule as cylinders in the note above).
+
+Order once a slot frees: this lands well after the `leg` piece (1 above), but before #147's round styles; if #147 is picked up first, it can draw a pedestal as two cylinders (foot + column) and switch to `turned` later.
 
 ## What makes legs and frames read right
 
@@ -109,6 +152,7 @@ A sofa's seat height stays its `seatHeight`: raising it on legs shortens the bas
 ## Sources
 
 - [CylinderGeometry, threejs.org](https://threejs.org/docs/pages/CylinderGeometry.html): separate top and bottom radii
+- [LatheGeometry, threejs.org](https://threejs.org/docs/pages/LatheGeometry.html) and [its source](https://github.com/mrdoob/three.js/blob/dev/src/geometries/LatheGeometry.js): profile spun around Y, indexed, no caps, averaged normals, vertex and triangle counts
 - [TubeGeometry, threejs.org](https://threejs.org/docs/pages/TubeGeometry.html) and [CatmullRomCurve3, threejs.org](https://threejs.org/docs/pages/CatmullRomCurve3.html): tubes along curves
 - [Tubes for railings, three.js forum](https://discourse.threejs.org/t/how-can-i-make-good-tube-with-three-js-for-example-railings/79506): the path must be a curve, not an array
 - [Merging or instancing geometries?, three.js forum](https://discourse.threejs.org/t/merging-or-instancing-geometries/28713) and [InstancedMesh vs BatchedMesh, three.js forum](https://discourse.threejs.org/t/how-to-choose-between-instancedmesh-and-batchedmesh/81221): when each cuts draw calls
