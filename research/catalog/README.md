@@ -6,7 +6,7 @@ The research lane takes the topic researched longest ago ("never" first, then th
 
 | Topic | File | Last researched | Summary |
 |---|---|---|---|
-| Living room | [living-room.md](living-room.md) | 2026-12-20 | Second pass: a TV screen, display cabinet, recliner and wall shelf are missing too, not filed (cap reached), TV first. |
+| Living room | [living-room.md](living-room.md) | 2026-12-21 | Third pass: curtains, large potted plants, console tables, cube shelving, wood stoves and wall mirrors are missing too, not filed (cap reached); TV then curtains first. |
 | Dining | [dining.md](dining.md) | 2026-12-20 | Second pass: wall-mounted folding tables and high bar tables are missing too, not filed (cap reached); folding pieces need an open and a closed footprint. |
 | Bedroom | [bedroom.md](bedroom.md) | 2026-12-20 | Second pass: floor mirrors, beds with drawers and wall beds are missing too, not filed (cap reached); wall beds need an open and a closed footprint. |
 | Home office | [home-office.md](home-office.md) | 2026-12-20 | Second pass: wall-mounted folding desks and desks with a shelf unit are missing too, not filed (cap reached); office chair still first. |
