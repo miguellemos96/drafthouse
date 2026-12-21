@@ -1,13 +1,13 @@
 // The server, in-process: listens on a free port on 127.0.0.1 and is closed after each test.
 
 import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
-import type { AddressInfo } from 'node:net'
+import net, { type AddressInfo } from 'node:net'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest'
-import { createApp } from './app.ts'
+import { createApp, TIMEOUTS, type AppOptions } from './app.ts'
 import type { ReadLinkDeps } from './readLink.ts'
-import { createRateLimiter } from './reader/safety.ts'
+import { createRateLimiter, LIMITS } from './reader/safety.ts'
 
 let distDir: string
 let close: (() => Promise<void>) | undefined
@@ -171,5 +171,61 @@ describe('server', () => {
       expect(response.headers.get('permissions-policy')).toContain('camera=()')
       expect(response.headers.get('permissions-policy')).toContain('geolocation=()')
     }
+  })
+})
+
+describe('timeouts (#141)', () => {
+  /** Opens a raw connection, sends `text`, and resolves with what the server sent back once it closes the connection. */
+  const stall = (base: string, text: string) =>
+    new Promise<{ reply: string; ms: number }>((resolve, reject) => {
+      const { hostname, port } = new URL(base)
+      const started = Date.now()
+      let reply = ''
+      const socket = net.connect(Number(port), hostname, () => socket.write(text))
+      socket.setEncoding('utf8')
+      socket.on('data', (chunk) => (reply += chunk))
+      socket.on('error', reject)
+      socket.on('close', () => resolve({ reply, ms: Date.now() - started }))
+    })
+
+  const startWith = async (timeouts: AppOptions['timeouts']) => {
+    const server = createApp({ distDir, readLink: deps, timeouts })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    close = () => new Promise((resolve) => server.close(() => resolve()))
+    return { server, base: `http://127.0.0.1:${(server.address() as AddressInfo).port}` }
+  }
+
+  it('sets header, request and body time limits that leave room for a 10-second link read', () => {
+    const server = createApp({ distDir, readLink: deps })
+    expect(server.headersTimeout).toBe(TIMEOUTS.headersMs)
+    expect(server.requestTimeout).toBe(TIMEOUTS.requestMs)
+    expect(TIMEOUTS.headersMs).toBeLessThanOrEqual(TIMEOUTS.requestMs)
+    expect(TIMEOUTS.bodyMs).toBeLessThan(TIMEOUTS.requestMs)
+    // The link read happens after the request has arrived, so these limits never cut it short;
+    // they only need to be long enough for a slow phone to send a small request.
+    expect(TIMEOUTS.headersMs).toBeGreaterThanOrEqual(5_000)
+    expect(TIMEOUTS.requestMs).toBeLessThanOrEqual(30_000)
+    expect(LIMITS.timeoutMs).toBe(10_000)
+  })
+
+  it('closes a request that stalls sending its body, with 408', async () => {
+    const { base } = await startWith({ bodyMs: 200 })
+    const head = 'POST /api/read-link HTTP/1.1\r\nHost: x\r\nContent-Type: application/json\r\nContent-Length: 100\r\n\r\n'
+    const { reply, ms } = await stall(base, `${head}{"url":`)
+    expect(reply).toMatch(/^HTTP\/1\.1 408 /)
+    expect(reply).toContain('"error":"timeout"')
+    expect(ms).toBeLessThan(5_000)
+  })
+
+  it('closes a connection that stalls sending its headers', async () => {
+    const { base } = await startWith({ headersMs: 200, requestMs: 400, checkEveryMs: 50 })
+    const { ms } = await stall(base, 'POST /api/read-link HTTP/1.1\r\nHost: x\r\n')
+    expect(ms).toBeLessThan(5_000)
+  })
+
+  it('still reads a request whose body arrives in time', async () => {
+    const { base } = await startWith({ bodyMs: 2_000 })
+    const response = await post(base, JSON.stringify({ url: 'https://shop.example/cama' }))
+    expect(response.status).toBe(200)
   })
 })

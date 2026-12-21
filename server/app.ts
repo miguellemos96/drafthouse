@@ -13,7 +13,22 @@ export interface AppOptions {
   readLink: ReadLinkDeps
   /** The header with the visitor IP, set by a trusted proxy (`CLIENT_IP_HEADER`). */
   clientIpHeader?: string
+  /** Shorter time limits, for tests. */
+  timeouts?: Partial<Timeouts>
 }
+
+/**
+ * How long a client may take to send a request, so a slow client can't hold connections open (#141).
+ * They count only while the request arrives: the link read (up to 10 s, see LIMITS in reader/safety.ts)
+ * starts after that and is never cut short by them.
+ * - `headersMs`: all the headers.
+ * - `requestMs`: the whole request, headers and body.
+ * - `bodyMs`: the body of an API call, from when its headers arrived.
+ * - `checkEveryMs`: how often Node checks the first two.
+ */
+export type Timeouts = { headersMs: number; requestMs: number; bodyMs: number; checkEveryMs: number }
+
+export const TIMEOUTS: Timeouts = { headersMs: 10_000, requestMs: 15_000, bodyMs: 5_000, checkEveryMs: 1_000 }
 
 const MAX_REQUEST_BYTES = 16 * 1024
 
@@ -39,15 +54,29 @@ const sendJson = (res: ServerResponse, status: number, json: unknown) => {
   res.end(body)
 }
 
-/** The request body as JSON, or undefined if it is too big or not JSON. */
-const readJson = async (req: IncomingMessage): Promise<unknown> => {
+const TIMED_OUT = Symbol('timed out')
+
+/** The request body as JSON, undefined if it is too big or not JSON, or TIMED_OUT if it doesn't all arrive within `ms`. */
+const readJson = async (req: IncomingMessage, ms: number): Promise<unknown> => {
   const chunks: Buffer[] = []
   let size = 0
-  for await (const chunk of req as AsyncIterable<Buffer>) {
-    size += chunk.length
-    if (size > MAX_REQUEST_BYTES) return undefined
-    chunks.push(chunk)
+  const read = (async () => {
+    for await (const chunk of req as AsyncIterable<Buffer>) {
+      size += chunk.length
+      if (size > MAX_REQUEST_BYTES) return false
+      chunks.push(chunk)
+    }
+    return true
+  })()
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<typeof TIMED_OUT>((resolve) => (timer = setTimeout(() => resolve(TIMED_OUT), ms)))
+  const result = await Promise.race([read, late]).finally(() => clearTimeout(timer))
+  if (result === TIMED_OUT) {
+    // Stop reading: the connection is closed once the answer is sent.
+    read.catch(() => {})
+    return TIMED_OUT
   }
+  if (!result) return undefined
   try {
     return JSON.parse(Buffer.concat(chunks).toString('utf8'))
   } catch {
@@ -97,8 +126,10 @@ const serveStatic = async (req: IncomingMessage, res: ServerResponse, distDir: s
   createReadStream(file).pipe(res)
 }
 
-export const createApp = (options: AppOptions) =>
-  http.createServer((req, res) => {
+export const createApp = (options: AppOptions) => {
+  const timeouts = { ...TIMEOUTS, ...options.timeouts }
+  const limits = { headersTimeout: timeouts.headersMs, requestTimeout: timeouts.requestMs, connectionsCheckingInterval: timeouts.checkEveryMs }
+  return http.createServer(limits, (req, res) => {
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value)
     const handle = async () => {
       const pathname = (req.url ?? '/').split('?')[0]
@@ -111,7 +142,13 @@ export const createApp = (options: AppOptions) =>
           res.writeHead(405, { allow: 'POST' }).end()
           return
         }
-        const body = await readJson(req)
+        const body = await readJson(req, timeouts.bodyMs)
+        if (body === TIMED_OUT) {
+          res.shouldKeepAlive = false
+          sendJson(res, 408, { error: 'timeout' })
+          res.on('finish', () => req.socket.destroy())
+          return
+        }
         const ip = clientIp(req.headers, req.socket.remoteAddress, options.clientIpHeader)
         const result = await readLink(body, ip, options.readLink)
         sendJson(res, result.status, result.json)
@@ -124,3 +161,4 @@ export const createApp = (options: AppOptions) =>
       else res.destroy()
     })
   })
+}
