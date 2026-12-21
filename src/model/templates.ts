@@ -6,7 +6,7 @@
 
 import type { FloorRect, Mount, Size } from './item.ts'
 import { sofaDefaults, sofaMeasured, sofaParts } from './sofas.ts'
-import { box, cushion, cylinder, disc, frame, LEG_SHADE, legs, panel, sidePanels, type Part } from './toolkit.ts'
+import { box, cushion, cylinder, disc, frame, LEG_SHADE, legs, panel, roundedSlab, sidePanels, type Part } from './toolkit.ts'
 
 export type { Part }
 
@@ -128,6 +128,45 @@ function lampParts({ width, depth, height }: Size, mount: Mount = 'floor'): Part
   ]
 }
 
+/** How a tabletop or a rug looks from above: square corners, rounded corners, or an oval with round ends half the depth across. */
+export type Outline = 'square' | 'rounded' | 'oval'
+
+/** A tabletop's corner radius in plan, in cm: the allowed range and the default. */
+export const TABLETOP_RADIUS = { min: 3, max: 15, default: 5 }
+/** A tabletop's edge bevel, in cm. */
+export const TABLETOP_BEVEL = { min: 0.3, max: 1, default: 0.5 }
+/** A rug's corner radius in plan, in cm. */
+export const RUG_RADIUS = { min: 2, max: 10, default: 3 }
+
+const clamp = (value: number, { min, max }: { min: number; max: number }) => Math.min(max, Math.max(min, value))
+
+/** The corner radius for an outline: an oval's is half the depth, which the toolkit caps at half the shorter side. */
+const outlineRadius = (outline: Outline, depth: number, radius: number) =>
+  outline === 'square' ? 0 : outline === 'oval' ? depth / 2 : radius
+
+/**
+ * A table: a top on four legs. The top is square by default, and can have rounded corners (see TABLETOP_RADIUS
+ * and TABLETOP_BEVEL) or be oval. The legs move in from the corners so they stay under a rounded or oval top.
+ */
+export function tableParts(
+  size: Size, outline: Outline = 'square', cornerRadius = TABLETOP_RADIUS.default, bevel = TABLETOP_BEVEL.default,
+): Part[] {
+  const top = Math.min(4, size.height * 0.1)
+  const leg = Math.min(6, size.width * 0.1, size.depth * 0.1)
+  const legHeight = size.height - top
+  const radius = outlineRadius(outline, size.depth, clamp(cornerRadius, TABLETOP_RADIUS))
+  const slab = roundedSlab(0, legHeight, 0, size.width, top, size.depth, radius, clamp(bevel, TABLETOP_BEVEL))
+  // A leg's outer corner sits on the arc of the top's underside, which the bevel pulls in.
+  const r = slab.cornerRadius ?? 0
+  const inset = r > 0 ? r - (r - (slab.bevel ?? 0)) / Math.SQRT2 : 0
+  return [slab, ...legs({ width: size.width - 2 * inset, depth: size.depth - 2 * inset }, leg, legHeight, 'box')]
+}
+
+/** A rug: one flat slab, at most 1 cm thick, square by default (see RUG_RADIUS for rounded corners). */
+export function rugParts({ width, depth, height }: Size, outline: Outline = 'square', cornerRadius = RUG_RADIUS.default): Part[] {
+  return [roundedSlab(0, 0, 0, width, Math.min(1, height), depth, outlineRadius(outline, depth, clamp(cornerRadius, RUG_RADIUS)))]
+}
+
 export const templates = {
   box: {
     defaultSize: { width: 50, depth: 50, height: 50 },
@@ -165,12 +204,7 @@ export const templates = {
   table: {
     defaultSize: { width: 160, depth: 90, height: 75 },
     defaultMount: 'floor',
-    parts: (size) => {
-      const top = Math.min(4, size.height * 0.1)
-      const leg = Math.min(6, size.width * 0.1, size.depth * 0.1)
-      const legHeight = size.height - top
-      return [panel(0, legHeight, 0, size.width, top, size.depth), ...legs(size, leg, legHeight, 'box')]
-    },
+    parts: (size) => tableParts(size),
   },
   desk: {
     defaultSize: { width: 120, depth: 60, height: 75 },
@@ -228,7 +262,7 @@ export const templates = {
   rug: {
     defaultSize: { width: 200, depth: 140, height: 1 },
     defaultMount: 'floor',
-    parts: ({ width, depth, height }) => [box(0, 0, 0, width, Math.min(1, height), depth)],
+    parts: (size) => rugParts(size),
   },
   lamp: {
     defaultSize: { width: 40, depth: 40, height: 160 },

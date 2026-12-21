@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { box, CUSHION_RADIUS, cushion, cylinder, disc, frame, LEG_SHADE, legs, panel, roundedBox, sidePanels, span, type Part } from './toolkit.ts'
-import { templates } from './templates.ts'
+import { box, CUSHION_RADIUS, cushion, cylinder, disc, frame, LEG_SHADE, legs, panel, roundedBox, roundedSlab, sidePanels, span, type Part } from './toolkit.ts'
+import { RUG_RADIUS, rugParts, TABLETOP_BEVEL, TABLETOP_RADIUS, tableParts, templates } from './templates.ts'
 import { sofaDefaults, sofaParts } from './sofas.ts'
 import type { Size } from './item.ts'
 
@@ -175,5 +175,141 @@ describe('templates drawn with the toolkit keep the real size of arms, legs and 
       expect(mattress.size.height).toBe(20)
       expect(mattress.radius).toBe(CUSHION_RADIUS)
     }
+  })
+})
+
+describe('roundedSlab', () => {
+  it('covers the given footprint and thickness, standing on y0', () => {
+    const part = roundedSlab(5, 71, -2, 160, 4, 90, 5, 0.5, 0.1)
+    expect(part.shape).toBe('roundedRect')
+    expect(bounds(part)).toEqual({ x0: -75, x1: 85, y0: 71, y1: 75, z0: -47, z1: 43 })
+    expect(part.shade).toBe(0.1)
+  })
+
+  it('keeps its corner radius and bevel whatever its size', () => {
+    for (const [width, depth] of [[160, 90], [300, 120], [60, 60]]) {
+      const part = roundedSlab(0, 0, 0, width, 4, depth, 5, 0.5)
+      expect(part.cornerRadius).toBe(5)
+      expect(part.bevel).toBe(0.5)
+    }
+  })
+
+  it('caps the corner radius at half the shorter plan side: an oval, or a circle when square', () => {
+    expect(roundedSlab(0, 0, 0, 160, 4, 90, 100).cornerRadius).toBe(45)
+    expect(roundedSlab(0, 0, 0, 40, 4, 120, 100).cornerRadius).toBe(20)
+    expect(roundedSlab(0, 0, 0, 80, 4, 80, 100).cornerRadius).toBe(40)
+  })
+
+  it('caps the bevel at a quarter of its thickness and at its corner radius', () => {
+    expect(roundedSlab(0, 0, 0, 160, 1, 90, 5, 0.5).bevel).toBe(0.25)
+    expect(roundedSlab(0, 0, 0, 160, 4, 90, 0.2, 0.5).bevel).toBe(0.2)
+  })
+
+  it('has no bevel when the bevel is 0', () => {
+    expect('bevel' in roundedSlab(0, 0, 0, 200, 1, 140, 3)).toBe(false)
+  })
+
+  it('is a plain block with no corner radius', () => {
+    expect(roundedSlab(0, 0, 0, 200, 1, 140, 0, 0.5)).toEqual(box(0, 0, 0, 200, 1, 140))
+  })
+})
+
+describe('tables and rugs with round-cornered and oval outlines', () => {
+  const size = templates.table.defaultSize
+
+  it('a table top is square by default, as before', () => {
+    expect(templates.table.parts(size)).toEqual(tableParts(size, 'square'))
+    expect(templates.table.parts(size)[0].shape).toBe('box')
+  })
+
+  it('a table can have a rounded-corner top, with the default radius and bevel', () => {
+    const [top] = tableParts(size, 'rounded')
+    expect(top.shape).toBe('roundedRect')
+    expect(top.cornerRadius).toBe(TABLETOP_RADIUS.default)
+    expect(top.bevel).toBe(TABLETOP_BEVEL.default)
+    expect(bounds(top)).toEqual({ x0: -80, x1: 80, y0: 71, y1: 75, z0: -45, z1: 45 })
+  })
+
+  it('a tabletop keeps its corner radius when the table is resized', () => {
+    for (const s of [size, { width: 300, depth: 120, height: 75 }, { width: 80, depth: 80, height: 75 }]) {
+      expect(tableParts(s, 'rounded')[0].cornerRadius).toBe(5)
+    }
+  })
+
+  it('a tabletop corner radius stays between 3 and 15 cm, and the bevel between 0.3 and 1 cm', () => {
+    expect(tableParts(size, 'rounded', 1, 0.1)[0]).toMatchObject({ cornerRadius: 3, bevel: 0.3 })
+    expect(tableParts(size, 'rounded', 40, 3)[0]).toMatchObject({ cornerRadius: 15, bevel: 1 })
+    expect(tableParts(size, 'rounded', 12, 0.8)[0]).toMatchObject({ cornerRadius: 12, bevel: 0.8 })
+  })
+
+  it('an oval tabletop has round ends half the depth across, over the same footprint', () => {
+    const [top] = tableParts(size, 'oval')
+    expect(top.cornerRadius).toBe(45)
+    expect(bounds(top)).toEqual({ x0: -80, x1: 80, y0: 71, y1: 75, z0: -45, z1: 45 })
+  })
+
+  it('fits a rounded or oval table or rug inside its size box, with positive parts, at any size from 10 to 400 cm', () => {
+    const lengths = [10, 17, 35, 52, 100, 173, 250, 333, 400]
+    for (const width of lengths) {
+      for (const depth of lengths) {
+        for (const height of lengths) {
+          const s = { width, depth, height }
+          for (const outline of ['rounded', 'oval'] as const) {
+            for (const part of [...tableParts(s, outline), ...rugParts(s, outline)]) {
+              const b = bounds(part)
+              expect(Math.min(part.size.width, part.size.depth, part.size.height)).toBeGreaterThan(0)
+              expect(b.x0).toBeGreaterThanOrEqual(-width / 2 - 1e-9)
+              expect(b.x1).toBeLessThanOrEqual(width / 2 + 1e-9)
+              expect(b.z0).toBeGreaterThanOrEqual(-depth / 2 - 1e-9)
+              expect(b.z1).toBeLessThanOrEqual(depth / 2 + 1e-9)
+              expect(b.y0).toBeGreaterThanOrEqual(-1e-9)
+              expect(b.y1).toBeLessThanOrEqual(height + 1e-9)
+              if (part.shape === 'roundedRect') {
+                expect(part.cornerRadius!).toBeLessThanOrEqual(Math.min(width, depth) / 2)
+                expect(part.bevel ?? 0).toBeLessThanOrEqual(part.size.height / 4)
+              }
+            }
+          }
+        }
+      }
+    }
+  })
+
+  it('a table keeps its legs under a rounded or oval top', () => {
+    for (const outline of ['rounded', 'oval'] as const) {
+      const [top, ...legParts] = tableParts(size, outline)
+      const r = top.cornerRadius!
+      const inner = r - top.bevel!
+      expect(legParts).toHaveLength(4)
+      for (const leg of legParts) {
+        // The leg's outer corner lies within the top's underside, which the bevel pulls in.
+        const b = bounds(leg)
+        const cx = Math.max(Math.abs(b.x0), Math.abs(b.x1))
+        const cz = Math.max(Math.abs(b.z0), Math.abs(b.z1))
+        const dx = Math.max(0, cx - (size.width / 2 - r))
+        const dz = Math.max(0, cz - (size.depth / 2 - r))
+        expect(Math.hypot(dx, dz)).toBeLessThanOrEqual(inner + 1e-9)
+        expect(leg.size.width).toBe(6)
+      }
+    }
+  })
+
+  it('a rug is square by default and can have rounded corners or be oval, 1 cm thick over its footprint', () => {
+    const rug = templates.rug.defaultSize
+    expect(templates.rug.parts(rug)[0].shape).toBe('box')
+    const [rounded] = rugParts(rug, 'rounded')
+    expect(rounded.shape).toBe('roundedRect')
+    expect(rounded.cornerRadius).toBe(RUG_RADIUS.default)
+    expect(rounded.bevel).toBeUndefined()
+    expect(bounds(rounded)).toEqual({ x0: -100, x1: 100, y0: 0, y1: 1, z0: -70, z1: 70 })
+    const [oval] = rugParts(rug, 'oval')
+    expect(oval.cornerRadius).toBe(70)
+    expect(bounds(oval)).toEqual(bounds(rounded))
+  })
+
+  it('a rug keeps its corner radius when resized, between 2 and 10 cm', () => {
+    expect(rugParts({ width: 300, depth: 200, height: 1 }, 'rounded')[0].cornerRadius).toBe(3)
+    expect(rugParts({ width: 300, depth: 200, height: 1 }, 'rounded', 1)[0].cornerRadius).toBe(2)
+    expect(rugParts({ width: 300, depth: 200, height: 1 }, 'rounded', 25)[0].cornerRadius).toBe(10)
   })
 })

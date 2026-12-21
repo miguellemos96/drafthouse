@@ -11,8 +11,10 @@ export interface Part {
    * A cylinder stands upright; its width and depth are its diameters along X and Z.
    * With `axis: 'z'` it lies along Z instead, facing the front: its width and height are its
    * diameters along X and Y, and its depth is its length.
+   * A rounded slab (`roundedRect`) is a flat block, such as a tabletop or a rug, with its corners rounded in
+   * plan by `cornerRadius` and its top and bottom edges bevelled by `bevel`.
    */
-  shape: 'box' | 'cylinder'
+  shape: 'box' | 'cylinder' | 'roundedRect'
   axis?: 'z'
   center: { x: number; y: number; z: number }
   size: Size
@@ -20,6 +22,10 @@ export interface Part {
   shade?: number
   /** A box's edges and corners are rounded with this radius, in cm. Never more than half its smallest side. */
   radius?: number
+  /** A rounded slab's corner radius in plan, in cm. Never more than half its shorter plan side. */
+  cornerRadius?: number
+  /** A rounded slab's edge bevel, in cm. Never more than a quarter of its thickness, nor its corner radius. */
+  bevel?: number
 }
 
 /** The darker shade of legs, sides and other structure. */
@@ -49,6 +55,25 @@ export function roundedBox(x: number, y0: number, z: number, width: number, heig
   const part = box(x, y0, z, width, height, depth, shade)
   const r = Math.min(radius, width / 2, height / 2, depth / 2)
   if (r > 0) part.radius = r
+  return part
+}
+
+/**
+ * A slab with its corners rounded in plan, such as a tabletop or a rug, centred on `x` and `z`, standing on
+ * `y0`. The corner radius stays the same at any size, capped at half the shorter plan side: a full radius
+ * gives an oval, or a circle when the slab is square. The bevel rounds off its top and bottom edges. With no
+ * corner radius it is a plain block.
+ */
+export function roundedSlab(
+  x: number, y0: number, z: number, width: number, height: number, depth: number, cornerRadius: number, bevel = 0, shade?: number,
+): Part {
+  const part = box(x, y0, z, width, height, depth, shade)
+  const r = Math.min(cornerRadius, width / 2, depth / 2)
+  if (!(r > 0)) return part
+  part.shape = 'roundedRect'
+  part.cornerRadius = r
+  const b = Math.min(bevel, height / 4, r)
+  if (b > 0) part.bevel = b
   return part
 }
 

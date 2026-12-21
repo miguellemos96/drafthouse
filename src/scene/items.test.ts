@@ -5,7 +5,9 @@ import type { Item } from '../model/item.ts'
 import { partCentre, partsOf, shadeColour } from '../model/placement.ts'
 import { sampleHome, sampleItems } from '../model/sample.ts'
 import { buildHome } from './home.ts'
-import { buildItem, type ItemMesh } from './items.ts'
+import { buildItem, CORNER_SEGMENTS, partGeometry, roundedRectShape, type ItemMesh } from './items.ts'
+import { rugParts, tableParts } from '../model/templates.ts'
+import { roundedSlab } from '../model/toolkit.ts'
 
 const sofa = (changes: Partial<Item> = {}): Item => ({
   id: 'sofa',
@@ -121,6 +123,54 @@ describe('buildItem', () => {
     const after = meshes(buildItem(sofa({ colour: '#ff0000' }))).map(hex)
     expect(after).not.toEqual(before)
     expect(after[0]).toBe('#ff0000')
+  })
+})
+
+describe('rounded slabs', () => {
+  const boundsOf = (geometry: THREE.BufferGeometry) => {
+    geometry.computeBoundingBox()
+    return geometry.boundingBox!
+  }
+
+  it('draws a rounded table top as an extruded rounded rectangle exactly the size of its part, centred on it', () => {
+    const [top] = tableParts({ width: 160, depth: 90, height: 75 }, 'rounded')
+    const geometry = partGeometry(top)
+    expect(geometry).toBeInstanceOf(THREE.ExtrudeGeometry)
+    const box = boundsOf(geometry)
+    expect(box.min.x).toBeCloseTo(-80)
+    expect(box.max.x).toBeCloseTo(80)
+    expect(box.min.z).toBeCloseTo(-45)
+    expect(box.max.z).toBeCloseTo(45)
+    expect(box.min.y).toBeCloseTo(-top.size.height / 2)
+    expect(box.max.y).toBeCloseTo(top.size.height / 2)
+  })
+
+  it('draws rounded, oval and round slabs, with and without a bevel, at the size of their part', () => {
+    const parts = [
+      tableParts({ width: 160, depth: 90, height: 75 }, 'rounded', 15, 1)[0],
+      tableParts({ width: 160, depth: 90, height: 75 }, 'oval')[0],
+      tableParts({ width: 40, depth: 120, height: 75 }, 'oval')[0],
+      roundedSlab(0, 0, 0, 80, 4, 80, 100, 0.5),
+      rugParts({ width: 200, depth: 140, height: 1 }, 'rounded')[0],
+      rugParts({ width: 200, depth: 140, height: 1 }, 'oval')[0],
+    ]
+    for (const part of parts) {
+      const geometry = partGeometry(part)
+      expect(geometry).toBeInstanceOf(THREE.ExtrudeGeometry)
+      const size = boundsOf(geometry).getSize(new THREE.Vector3())
+      expect(size.x).toBeCloseTo(part.size.width)
+      expect(size.y).toBeCloseTo(part.size.height)
+      expect(size.z).toBeCloseTo(part.size.depth)
+      expect(geometry.boundingBox!.getCenter(new THREE.Vector3()).length()).toBeCloseTo(0)
+    }
+  })
+
+  it('rounds each plan corner with 6 segments', () => {
+    expect(CORNER_SEGMENTS).toBe(6)
+    // A 100 × 60 rectangle with 10 cm corners: 4 corners of 6 segments, 7 points each, and no point twice.
+    const points = roundedRectShape(100, 60, 10).getPoints(CORNER_SEGMENTS / 2)
+    const unique = new Set(points.map((p) => `${p.x.toFixed(6)},${p.y.toFixed(6)}`))
+    expect(unique.size).toBe(4 * (CORNER_SEGMENTS + 1))
   })
 })
 
