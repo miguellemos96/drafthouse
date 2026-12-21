@@ -34,6 +34,8 @@ const partMesh = (item: Item, part: Part): ItemMesh => {
   const mesh = new THREE.Mesh(partGeometry(part), material)
   mesh.userData.colour = material.color.getHex()
   mesh.position.set(part.center.x, part.center.y, part.center.z)
+  mesh.castShadow = true
+  mesh.receiveShadow = true
   return mesh
 }
 

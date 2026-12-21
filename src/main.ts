@@ -18,6 +18,7 @@ import { blockedDoorIds, clashesOf, clashingItemIds, findClashes, type Clash } f
 import { dragDistances } from './model/distances.ts'
 import { frameRoom } from './model/focus.ts'
 import { currentVersion } from './model/home.ts'
+import { LIGHTING, QUALITY, nextQuality, startQuality, type Quality } from './model/lighting.ts'
 import type { Item } from './model/item.ts'
 import { openingDistances, wallOf } from './model/openings.ts'
 import { wallsOf, type Plan, type Point, type Room, type Wall } from './model/plan.ts'
@@ -28,6 +29,7 @@ import { createCameraRig, type CameraRig } from './scene/camera.ts'
 import { buildHome, type HomeView } from './scene/home.ts'
 import { createCornerHandles } from './scene/corner-handles.ts'
 import { createFrameScheduler } from './scene/frames.ts'
+import { createLights } from './scene/lights.ts'
 import { createMeasureView, floorLine } from './scene/measures.ts'
 import { createSelectionView } from './scene/selection.ts'
 import { createSnapGuides } from './scene/snap-guides.ts'
@@ -100,6 +102,10 @@ declare global {
       toScreen: (x: number, y: number, z: number) => { x: number; y: number }
       /** How many frames the view has drawn: it draws only when something changes. */
       readonly frames: number
+      /** How much the view draws: 'high', or 'low' on a tablet or a slow device. */
+      quality: () => Quality
+      /** Draws one frame now, waits for the GPU to finish it, and returns how long that took in ms. With `shadow`, the sun's shadow is drawn again too. */
+      timeFrame: (shadow?: boolean) => number
     }
   }
 }
@@ -107,27 +113,51 @@ declare global {
 const container = document.getElementById('view')!
 // The view is see-through: the page behind it shows the --color-view token, so the theme sets the background.
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
-renderer.setPixelRatio(window.devicePixelRatio)
+// The soft architectural look (src/model/lighting.ts): tone mapping that keeps materials' colours true, and soft shadows.
+renderer.toneMapping = THREE.NeutralToneMapping
+renderer.toneMappingExposure = LIGHTING.exposure
+renderer.shadowMap.enabled = true
+renderer.shadowMap.type = THREE.PCFShadowMap
+/** How much the view draws: less on a tablet or a slow device, and less again once moving it turns out slow. */
+let quality: Quality = startQuality({
+  coarsePointer: currentDevice().coarsePointer,
+  cores: navigator.hardwareConcurrency || undefined,
+  memory: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
+})
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, QUALITY[quality].pixelRatio))
 container.appendChild(renderer.domElement)
 
 const scene = new THREE.Scene()
 const grid = new THREE.GridHelper(2000, 40) // 20 m, 50 cm squares; 1 unit = 1 cm
 grid.position.y = -1 // just under the floors, so they don't flicker against it
 scene.add(grid)
-scene.add(new THREE.HemisphereLight(0xffffff, 0x888888, 2))
-const sun = new THREE.DirectionalLight(0xffffff, 1.2)
-sun.position.set(-300, 800, 500)
-scene.add(sun)
+const lights = createLights(scene, quality)
+/** The times between the frames of a moving view, newest last, to step the quality down on a slow device. */
+const frameTimes: number[] = []
+let lastFrame: number | null = null
+const timeFrame = (moving: boolean) => {
+  const now = performance.now()
+  if (lastFrame !== null) frameTimes.push(now - lastFrame)
+  if (frameTimes.length > 60) frameTimes.shift()
+  // Only a run of frames counts: the gap before a frame that follows a still view is idle time, not drawing.
+  lastFrame = moving ? now : null
+  const next = nextQuality(quality, frameTimes)
+  if (next === quality) return
+  quality = next
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, QUALITY[quality].pixelRatio))
+  lights.setQuality(quality)
+}
 
 /** One frame: what the view does each time it draws. True while the camera is still moving. */
 const frame = () => {
   const focusing = rig.update()
   const damping = controls.update()
   // Looking straight down, every room is already open to view: nothing fades.
-  home.applyFade(rig.isTopView() ? null : camera.position)
+  if (home.applyFade(rig.isTopView() ? null : camera.position)) lights.redrawShadow()
   home.showArcs(rig.isTopView())
   renderer.render(scene, camera)
   measures.update()
+  timeFrame(focusing || damping)
   return focusing || damping
 }
 // The view draws only when the picture can have changed, not 60 times a second.
@@ -136,6 +166,7 @@ const { requestRender } = frames
 
 let home: HomeView = opened.built
 scene.add(home.group)
+lights.place(store.get().plan)
 /** The rooms hidden from the rooms list: a view setting, never in the store. */
 let hiddenRooms: HiddenRooms = new Set()
 /** The wall whose row is hovered in the room panel, else the selected wall: tinted in the view. */
@@ -176,6 +207,7 @@ const draw = (plan: Plan) => {
   home = buildHome(plan, version.items, version.finishes)
   home.applyHidden(hiddenRooms)
   scene.add(home.group)
+  lights.place(plan)
   // Make the new home match the screen now, not at the next frame: a click before that frame
   // would otherwise hit solid, unfaded walls, or items whose world positions aren't computed yet.
   home.applyFade(rig.isTopView() ? null : camera.position)
@@ -307,7 +339,11 @@ const itemControls: ItemControls = mountItemControls({
   onFocusRoom: focusRoom,
   paused: () => tapeMeasure.active() || drawing(),
   // A move or turn in progress: the clashes follow the item before it reaches the store.
-  onPreview: (items) => showClashes(store.get().plan, items),
+  onPreview: (items) => {
+    showClashes(store.get().plan, items)
+    // The contact shadows follow the drag; the sun's shadow is drawn again when it ends.
+    home.previewShadows(items)
+  },
   onDrag: (item) => {
     if (!item) return measures.showDrag([])
     const home = store.get()
@@ -330,6 +366,15 @@ window.drafthouse = {
   clashing: () => ({ items: [...clashingItemIds(clashes)], doors: [...blockedDoorIds(clashes)] }),
   get frames() {
     return frames.count()
+  },
+  quality: () => quality,
+  timeFrame: (shadow = false) => {
+    if (shadow) lights.redrawShadow()
+    const gl = renderer.getContext()
+    const start = performance.now()
+    renderer.render(scene, camera)
+    gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)) // waits for the GPU
+    return performance.now() - start
   },
   toScreen: (x, y, z) => {
     const ndc = new THREE.Vector3(x, y, z).project(camera)
@@ -364,6 +409,7 @@ const roomsList = mountRoomsList({
   onChange: (hidden) => {
     hiddenRooms = hidden
     home.applyHidden(hidden)
+    lights.redrawShadow()
     requestRender()
     // What can't be seen can't stay selected.
     const item = itemControls.selectedId()
