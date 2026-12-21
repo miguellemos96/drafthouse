@@ -6,13 +6,14 @@
 // For a measured template (the sofa) it shows the layout pictures, a labelled drawing and a field per
 // measurement in place of the plain sizes; the width, depth and height fields move in among them.
 // Add is blocked while a measurement breaks the limits (see src/model/measuredItem.ts).
+// For a table or a rug it also shows the outline from above: Square, Rounded or Oval.
 import { t, type StringKey } from '../i18n/index.ts'
 import { DEFAULT_ITEM_COLOUR, type Size } from '../model/item.ts'
 import { addAllowed, assignChip, chipSizes, type ChipAssignment, type ReadError } from '../model/linkProduct.ts'
 import { measuredItemValues, measurementErrors, measurementsFor } from '../model/measuredItem.ts'
 import { ITEM_SIZE_LIMITS, itemFormErrors, SIZE_FIELDS, type ItemFormField, type ItemFormValues, type SizeField } from '../model/newItem.ts'
 import { templateFor } from '../model/placement.ts'
-import { templateIds, type MeasuredTemplate, type Measurements } from '../model/templates.ts'
+import { OUTLINES, templateIds, type MeasuredTemplate, type Measurements, type Outline } from '../model/templates.ts'
 import { createLayoutPicker, createMeasureFields, measurementLabel, type LayoutPicker, type MeasureFields } from './measured-fields.ts'
 
 export type ItemFormPrefill = Partial<Omit<ItemFormValues, 'size'>> & {
@@ -74,6 +75,10 @@ export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormV
       return [f, entry]
     }),
   ) as Record<SizeField, ReturnType<typeof inputField>>
+  const outline = labelled('item-outline', document.createElement('select'))
+  for (const value of OUTLINES) outline.input.append(new Option('', value))
+  const showOutline = () => (outline.label.hidden = !templateFor(template.input.value).outlines)
+  template.input.addEventListener('change', showOutline)
   const colour = inputField('item-colour', 'color')
   const price = inputField('item-price', 'number')
   price.input.min = '0'
@@ -264,6 +269,8 @@ export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormV
     template.text.textContent = t('item.form.template')
     for (const option of template.input.options) option.textContent = t(`template.${option.value}` as StringKey)
     for (const f of SIZE_FIELDS) sizes[f].text.textContent = t(`item.form.${f}` satisfies StringKey)
+    outline.text.textContent = t('item.form.outline')
+    for (const option of outline.input.options) option.textContent = t(`item.outline.${option.value as Outline}`)
     colour.text.textContent = t('item.form.colour')
     price.text.textContent = t('item.form.price')
     currency.text.textContent = t('item.form.currency')
@@ -328,6 +335,8 @@ export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormV
       }
     }
     fillDefaultSizes()
+    outline.input.value = prefill.outline ?? 'square'
+    showOutline()
     colour.input.value = prefill.colour ?? DEFAULT_ITEM_COLOUR
     price.input.value = prefill.price === undefined ? '' : String(prefill.price)
     currency.input.value = prefill.currency ?? DEFAULT_CURRENCY
@@ -360,6 +369,7 @@ export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormV
       size,
       colour: colour.input.value,
     }
+    if (templateFor(values.templateId).outlines && outline.input.value !== 'square') values.outline = outline.input.value as Outline
     if (priceValue !== undefined) values.price = priceValue
     if (currencyValue) values.currency = currencyValue
     if (link) values.url = link.url
@@ -381,6 +391,7 @@ export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormV
     chipBox,
     sizeBox,
     measuredBox,
+    outline.label,
     colour.label,
     price.label,
     currency.label,

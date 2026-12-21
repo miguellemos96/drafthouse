@@ -2,14 +2,15 @@
 // See "Saving" in docs/spec.md. Doors and windows (`plan.openings`) came without a format bump: a file
 // without them is a home with no openings, so there is nothing to migrate.
 // Version 2 added measured items (`layout` and `measurements` on items). Both are optional, so a version 1
-// file is already a valid version 2 file.
+// file is already a valid version 2 file. A table's or a rug's `outline` came without a format bump: a file
+// without it draws them square.
 import { FORMAT_VERSION, type Home } from './home.ts'
 import { FLOOR_MATERIALS, type FloorMaterial } from './finishes.ts'
 import type { Mount } from './item.ts'
 import { ITEM_SIZE_LIMITS } from './newItem.ts'
 import { createRoom } from './plan.ts'
 import { templateFor } from './placement.ts'
-import { resolveMeasured } from './templates.ts'
+import { OUTLINES, resolveMeasured, type Outline } from './templates.ts'
 
 export type FileError = 'not-json' | 'not-a-home' | 'newer-version'
 
@@ -131,6 +132,7 @@ const isItem = (item: unknown) =>
   isNumber(item.rotation) &&
   MOUNTS.includes(item.mount as Mount) &&
   (item.product === undefined || isProduct(item.product)) &&
+  (item.outline === undefined || OUTLINES.includes(item.outline as Outline)) &&
   hasValidMeasurements(item)
 
 const isStringRecord = (value: unknown) => isObject(value) && Object.values(value).every(isString)

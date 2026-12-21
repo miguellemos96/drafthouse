@@ -7,9 +7,10 @@
 // A measured item (a sofa) shows its layout pictures and a field per measurement in place of the sizes;
 // a change that breaks the limits shows a message and isn't saved (see src/model/measuredItem.ts). On a
 // phone it shows the layout name and the measurements as text.
+// A table or a rug also shows its outline from above (Square, Rounded, Oval); each choice is one undo step.
 // In both modes it lists what the item clashes with ("Overlaps Sofa", "Blocks the door"); see src/model/clashes.ts.
 import { t } from '../i18n/index.ts'
-import { isValidSize, resizeItem } from '../model/editItem.ts'
+import { isValidSize, resizeItem, setOutline } from '../model/editItem.ts'
 import { currentVersion, setItems, updateItem } from '../model/home.ts'
 import type { ItemClash } from '../model/clashes.ts'
 import type { Item, Mount } from '../model/item.ts'
@@ -20,6 +21,7 @@ import { ITEM_SIZE_LIMITS, SIZE_FIELDS, type SizeField } from '../model/newItem.
 import { templateFor } from '../model/placement.ts'
 import { moveWithStack } from '../model/stacking.ts'
 import type { Store } from '../model/store.ts'
+import { OUTLINES, type Outline } from '../model/templates.ts'
 import { createLayoutPicker, createMeasureFields, layoutName, measurementLabel, type LayoutPicker, type MeasureFields } from './measured-fields.ts'
 import { isMacPlatform } from './shortcuts.ts'
 
@@ -92,6 +94,19 @@ export function mountItemPanel(
   const elevation = field('item-panel-elevation', 'number')
   elevation.input.min = '0'
   elevation.input.step = '1'
+
+  // A table's or a rug's outline from above.
+  const outlineLabel = document.createElement('label')
+  const outlineText = document.createElement('span')
+  const outlineSelect = document.createElement('select')
+  outlineSelect.id = 'item-panel-outline'
+  const outlineOptions = OUTLINES.map((value) => {
+    const option = document.createElement('option')
+    option.value = value
+    return option
+  })
+  outlineSelect.append(...outlineOptions)
+  outlineLabel.append(outlineText, outlineSelect)
 
   const message = document.createElement('p')
   message.id = 'item-panel-message'
@@ -280,6 +295,12 @@ export function mountItemPanel(
     if (placed.elevation !== current.elevation) saveItem(placed)
   })
 
+  outlineSelect.addEventListener('change', () => {
+    if (!current) return
+    const edited = setOutline(current, outlineSelect.value as Outline)
+    if (edited.outline !== current.outline) saveItem(edited)
+  })
+
   colour.input.addEventListener('change', () => {
     if (current && colour.input.value !== current.colour) save({ colour: colour.input.value })
   })
@@ -291,6 +312,8 @@ export function mountItemPanel(
     mountText.textContent = t('item.panel.mount')
     for (const option of mountOptions) option.textContent = t(`item.mount.${option.value as PanelMount}`)
     elevation.text.textContent = t('item.panel.elevation')
+    outlineText.textContent = t('item.form.outline')
+    for (const option of outlineOptions) option.textContent = t(`item.outline.${option.value as Outline}`)
     duplicate.textContent = t('item.panel.duplicate')
     duplicate.title = t('item.panel.duplicate.title', { keys: mac ? '⌘D' : 'Ctrl+D' })
     remove.textContent = t('item.panel.delete')
@@ -363,6 +386,8 @@ export function mountItemPanel(
     mountSelect.value = item.mount
     elevation.label.hidden = item.mount !== 'wall'
     elevation.input.value = String(item.elevation)
+    outlineLabel.hidden = !templateFor(item.templateId).outlines
+    outlineSelect.value = item.outline ?? 'square'
 
     const url = safeHttpUrl(item.product?.url)
     const photoUrl = safeHttpUrl(item.product?.photoUrl)
@@ -384,6 +409,7 @@ export function mountItemPanel(
       name.label,
       sizeBox,
       measuredBox,
+      outlineLabel,
       colour.label,
       mountLabel,
       elevation.label,

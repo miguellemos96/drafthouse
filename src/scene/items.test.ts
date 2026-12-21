@@ -127,6 +127,14 @@ describe('buildItem', () => {
 })
 
 describe('rounded slabs', () => {
+  it('draws a table and a rug with the outline saved on the item', () => {
+    const table = sofa({ templateId: 'table', size: { width: 160, depth: 90, height: 75 } })
+    expect(meshes(buildItem(table))[0].geometry).toBeInstanceOf(THREE.BoxGeometry)
+    expect(meshes(buildItem({ ...table, outline: 'oval' }))[0].geometry).toBeInstanceOf(THREE.ExtrudeGeometry)
+    const rug = sofa({ templateId: 'rug', size: { width: 200, depth: 140, height: 1 } })
+    expect(meshes(buildItem({ ...rug, outline: 'rounded' }))[0].geometry).toBeInstanceOf(THREE.ExtrudeGeometry)
+  })
+
   const boundsOf = (geometry: THREE.BufferGeometry) => {
     geometry.computeBoundingBox()
     return geometry.boundingBox!

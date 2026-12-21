@@ -188,6 +188,10 @@ export const en = {
   'item.mount.floor': 'Floor',
   'item.mount.wall': 'Wall',
   'item.mount.ceiling': 'Ceiling',
+  'item.form.outline': 'Outline',
+  'item.outline.square': 'Square',
+  'item.outline.rounded': 'Rounded',
+  'item.outline.oval': 'Oval',
 }
 
 export type StringKey = keyof typeof en

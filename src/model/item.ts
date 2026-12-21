@@ -3,6 +3,8 @@
 // +X runs along the width, +Y is up along the height, +Z runs along the depth
 // and the item's front faces +Z. All lengths are in cm.
 
+import type { Outline } from './templates.ts'
+
 export type Mount = 'floor' | 'wall' | 'ceiling' | 'on-item'
 
 export interface Size {
@@ -41,6 +43,11 @@ export interface Item {
   layout?: string
   /** A measured item's measurements in cm, by name, such as `seatHeight`. Missing ones take their default. */
   measurements?: Record<string, number>
+  /**
+   * A table's or a rug's outline from above. Missing means square. Only the drawing follows it: clashes,
+   * snapping and the selection outline still use the item's rectangle.
+   */
+  outline?: Outline
 }
 
 export interface FloorPoint {

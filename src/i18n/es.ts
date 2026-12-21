@@ -188,4 +188,8 @@ export const es: Strings = {
   'item.mount.floor': 'Suelo',
   'item.mount.wall': 'Pared',
   'item.mount.ceiling': 'Techo',
+  'item.form.outline': 'Contorno',
+  'item.outline.square': 'Cuadrado',
+  'item.outline.rounded': 'Redondeado',
+  'item.outline.oval': 'Ovalado',
 }

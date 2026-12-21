@@ -53,8 +53,13 @@ export interface Dimension {
 export interface Template {
   defaultSize: Size
   defaultMount: Mount
-  /** The parts for this size. Only the lamp looks at the mount: a ceiling lamp hangs down. */
-  parts: (size: Size, mount?: Mount) => Part[]
+  /**
+   * The parts for this size. Only the lamp looks at the mount: a ceiling lamp hangs down. Only a template
+   * with `outlines` looks at the outline; a missing one is square.
+   */
+  parts: (size: Size, mount?: Mount, outline?: Outline) => Part[]
+  /** Present on a template that can be drawn square, rounded or oval from above: a table or a rug. */
+  outlines?: true
   /** Present on a measured template. An item without a layout or measurements is still drawn by `parts`. */
   measured?: MeasuredTemplate
 }
@@ -131,6 +136,9 @@ function lampParts({ width, depth, height }: Size, mount: Mount = 'floor'): Part
 /** How a tabletop or a rug looks from above: square corners, rounded corners, or an oval with round ends half the depth across. */
 export type Outline = 'square' | 'rounded' | 'oval'
 
+/** Every outline, in the order the form and the panel list them. */
+export const OUTLINES: readonly Outline[] = ['square', 'rounded', 'oval']
+
 /** A tabletop's corner radius in plan, in cm: the allowed range and the default. */
 export const TABLETOP_RADIUS = { min: 3, max: 15, default: 5 }
 /** A tabletop's edge bevel, in cm. */
@@ -204,7 +212,8 @@ export const templates = {
   table: {
     defaultSize: { width: 160, depth: 90, height: 75 },
     defaultMount: 'floor',
-    parts: (size) => tableParts(size),
+    parts: (size: Size, _mount?: Mount, outline?: Outline) => tableParts(size, outline),
+    outlines: true,
   },
   desk: {
     defaultSize: { width: 120, depth: 60, height: 75 },
@@ -262,7 +271,8 @@ export const templates = {
   rug: {
     defaultSize: { width: 200, depth: 140, height: 1 },
     defaultMount: 'floor',
-    parts: (size) => rugParts(size),
+    parts: (size: Size, _mount?: Mount, outline?: Outline) => rugParts(size, outline),
+    outlines: true,
   },
   lamp: {
     defaultSize: { width: 40, depth: 40, height: 160 },

@@ -188,4 +188,8 @@ export const pt: Strings = {
   'item.mount.floor': 'Chão',
   'item.mount.wall': 'Parede',
   'item.mount.ceiling': 'Teto',
+  'item.form.outline': 'Contorno',
+  'item.outline.square': 'Quadrado',
+  'item.outline.rounded': 'Arredondado',
+  'item.outline.oval': 'Oval',
 }
