@@ -148,4 +148,21 @@ describe('parseDimensions', () => {
     expect(parseDimensions('x'.repeat(300) + '\nWidth: 210 cm')).toEqual({ width: 210 })
     expect(parseDimensions('Seat height: 45 cm ' + 'z'.repeat(300) + ' Width: 210 cm')).toEqual({})
   })
+
+  // #209: a number too large for a double became Infinity, which is null in JSON.
+  it.each([
+    ['a sequence with a huge number', '1'.repeat(400) + 'x2cm'],
+    ['a label with a huge number', 'Width: ' + '9'.repeat(400) + ' cm'],
+    ['a sequence beyond any real item', '1000000 x 2 cm'],
+    ['a label beyond any real item', 'Height: 2000 m'],
+    ['a zero size', 'Width: 0 cm'],
+  ])('skips %s', (_, text) => {
+    expect(parseDimensions(text)).toEqual({})
+  })
+
+  it('still reads the largest real sizes', () => {
+    expect(parseDimensions('Width: 100000 cm')).toEqual({ width: 100_000 })
+    expect(parseDimensions('Width: 1000 m')).toEqual({ width: 100_000 })
+    expect(parseDimensions('Width: 1 mm')).toEqual({ width: 0.1 })
+  })
 })

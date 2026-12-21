@@ -76,9 +76,14 @@ const MAX_TEXT = 200_000 // characters of text read
 const MAX_MATCHES = 1_000 // sizes looked at, per kind
 const CLAUSE_WINDOW = 200 // characters isPlain looks back
 
-const toCm = (number: string, unit: string): number => {
+// No real item is larger than this (1 km), so a larger size is never the item's own (#209).
+const MAX_CM = 100_000
+
+/** The size in cm, or undefined when it isn't a size an item can have: zero, too large, or not finite (#209). */
+const toCm = (number: string, unit: string): number | undefined => {
   const value = Number(number.replace(',', '.'))
-  return Math.round(value * unitFactor(unit.toLowerCase()) * 10) / 10
+  const cm = Math.round(value * unitFactor(unit.toLowerCase()) * 10) / 10
+  return Number.isFinite(cm) && cm > 0 && cm <= MAX_CM ? cm : undefined
 }
 
 const unitFactor = (unit: string): number => {
@@ -106,6 +111,7 @@ const readSequences = (text: string, result: Dimensions) => {
       axis: p![1] ? labelAxis(p![1]) : p![3] ? LETTER_LABELS[p![3].toLowerCase()] : undefined,
       cm: toCm(p![2], p![4] ?? trailingUnit),
     }))
+    if (values.some((v) => v.cm === undefined)) continue
     const trailing = TRAILING_LABELS.exec(text.slice(match.index + span.length))?.slice(1).filter(Boolean)
     if (trailing?.length === values.length && values.every((v) => !v.axis)) {
       trailing.forEach((letter, i) => (values[i].axis = LETTER_LABELS[letter.toLowerCase()]))
@@ -113,9 +119,9 @@ const readSequences = (text: string, result: Dimensions) => {
 
     const axes = values.map((v) => v.axis)
     if (axes.every(Boolean) && new Set(axes).size === axes.length) {
-      for (const v of values) result[v.axis!] ??= v.cm
+      for (const v of values) result[v.axis!] ??= v.cm!
     } else {
-      result.unlabeled ??= values.map((v) => v.cm)
+      result.unlabeled ??= values.map((v) => v.cm!)
     }
   }
 }
@@ -144,7 +150,8 @@ const readSingles = (text: string, result: Dimensions) => {
   for (const match of firstMatches(text, SINGLE)) {
     const [, label, rowUnit, rowNumber, number, unit] = match
     if (!isPlain(text, match.index)) continue
-    result[labelAxis(label)!] ??= rowUnit ? toCm(rowNumber, rowUnit) : toCm(number, unit)
+    const cm = rowUnit ? toCm(rowNumber, rowUnit) : toCm(number, unit)
+    if (cm !== undefined) result[labelAxis(label)!] ??= cm
   }
 }
 
