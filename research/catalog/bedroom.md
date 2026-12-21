@@ -1,6 +1,6 @@
 # Bedroom
 
-Researched 2026-12-19; second pass 2026-12-20 (floor mirrors, wall beds, beds with drawers). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, Sklum and MediaMarkt (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (floor mirrors, wall beds, beds with drawers); third pass 2026-12-21 (clothes rails, ceiling fans, rug sizes). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, Sklum and MediaMarkt (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -81,6 +81,25 @@ Nothing filed this round: catalog issues are at the cap of 5 (#147, #148, #149, 
 
 Second pass (2026-12-20): still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed.
 
+## Third pass (2026-12-21)
+
+Templates still have `bed`, `wardrobe`, `rug` and `lamp` but no bedroom-specific storage; #121 is still open. This pass covers clothes rails, ceiling fans and rug sizes around a bed.
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Clothes rail (burro) | open metal frame, one hanging bar on two uprights and a floor shelf; often on castors, some height-adjustable; kids' versions are low | 60–111 × 30–51 × 114–175 | 100 × 46 × 152 | two uprights, top bar, feet or castors, optional bottom shelf |
+| Standing coat rack (perchero de pie) | single pole with hooks on a round or tripod base | 40–50 × 40–50 × 170–180 | 45 × 45 × 175 | pole, hooks, base |
+| Ceiling fan with light | 3–5 blades around a central motor and light; compact (blades close to the ceiling) or on a down-rod; some with retractable blades | blade span 107 (rooms up to about 20 m²) or 132 (13–18 m²); body 29–42 below the ceiling, plus a 10–25 rod | 132 × 132 × 35 | motor body, blades, light dish, optional rod |
+| Bedroom rug | one large rug under the lower two-thirds of the bed, or two runners beside it | under a 150–160 bed: 200 × 300 (160 × 230 is tighter); single bed: 120 × 170; side runners 60 × 120 | 200 × 300 | flat slab (the existing `rug`) |
+
+Notes for the plan:
+
+- A ceiling fan hangs from the ceiling, like a pendant: it needs a ceiling mount, and its blade span is a disc that other ceiling items should not clash with.
+- A clothes rail is an open frame: the clothes are not drawn, so it reads as two uprights and a bar.
+- Bedroom rugs need no new template: the existing `rug` covers them; only the size presets above matter.
+
+Third pass (2026-12-21): still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed. Bedside table and chest of drawers stay first when a slot opens; clothes rail and ceiling fan after the floor mirror.
+
 ## Sources
 
 - Bed sizes: [Consumer.es on Spanish bed sizes](https://www.consumer.es/?p=27272), [acciyo bed sizes](https://www.acciyo.com/es/medidas-camas/)
@@ -91,4 +110,7 @@ Second pass (2026-12-20): still at the cap of 5 (#147, #148, #149, #150, #153), 
 - Floor mirrors: [Leroy Merlin arched 164 × 54](https://www.leroymerlin.es/productos/espejo-de-pie-arqueado-164x54-cm-espejo-de-suelo-y-pared-con-marco-metalico-para-dormitorio-vestidor-y-salon-negro-99214347.html), [Leroy Merlin 50 × 170 with back leg](https://www.leroymerlin.es/productos/espejo-cuerpo-entero-homcom-aleacion-de-aluminio-vidrio-templado-oro-50x1-5x170-cm-92653370.html), [Leroy Merlin 180 × 80](https://www.leroymerlin.es/productos/espejo-de-cuerpo-entero-180-x-80-cm-espejo-de-pie-espejo-de-pie-con-marco-de-aleacion-de-aluminio-espejo-de-pared-de-marco-fino-94611626.html)
 - Beds with drawers: [IKEA MALM 140 with drawers](https://www.islas.ikea.es/ibiza/es/pd/malm-cama-140-estructura-con-dos-cajones-y-somier-de-laminas-luroy-blanco-spr-19175976), [IKEA MALM 160 with drawers](https://www.islas.ikea.es/lanzarote/es/pd/malm-cama-160-estructura-con-dos-cajones-y-somier-de-laminas-luroy-blanco-spr-79175983)
 - Wall beds: [El Corte Inglés Noel double](https://www.elcorteingles.es/hogar/A48722655-cama-doble-abatible-vertical-noel-el-corte-ingles/), [Leroy Merlin 150 × 200](https://www.leroymerlin.es/productos/muemue-cama-abatible-vertical-blanco-150x200cm-95038040.html), [MediaMarkt 90 × 190](https://www.mediamarkt.es/es/product/_canape-miroytengo-plegable-juvenil-invitados-abatible-vertical-mate-90x190-cm-103-cm-melamina-blanco-174078511.html)
+- Clothes rails and coat racks: [IKEA MULIG](https://www.islas.ikea.es/lapalma/es/pd/mulig-burro-para-ropa-blanco-art-60179434), [IKEA RIGGA](https://www.islas.ikea.es/lanzarote/es/pd/rigga-burro-para-ropa-111x51cm-blanco-art-50231630), [Carrefour kids' rail](https://www.carrefour.es/perchero-petit-blanco/3560237548944/p), [El Corte Inglés standing rack](https://www.elcorteingles.es/hogar/A56469351-2102666331363-pr-perchero-de-pie-iron-negro/)
+- Ceiling fans: [Leroy Merlin 107 cm retractable](https://www.leroymerlin.es/productos/ventilador-de-techo-con-luz-led-regulable-60-w-107-cm-aspas-retractiles-motor-dc-silencioso-6-velocidades-mando-y-memoria-blanco-77182157.html), [Leroy Merlin Nerea 107 cm](https://www.leroymerlin.es/productos/ventilador-de-techo-con-luz-retractil-silencioso-dc-arte-confort-nerea-blanco-107-cm-86536531.html), [Orbegozo CP 174132](https://www.mediamarkt.es/es/product/_ventilador-de-techo-orbegozo-cp-174132-6-velocidades-blanco-175813062.html), [Orbegozo CP 82132](https://www.pccomponentes.com/orbegozo-cp-82132-ventilador-de-techo-con-luz-60w)
+- Bedroom rugs: [Sklum bedroom rugs](https://www.sklum.com/es/16951-comprar-alfombras-dormitorio), [Trendencias bedroom rugs](https://www.trendencias.com/shopping/mejores-alfombras-dormitorio-cual-escoger-consejos-recomendaciones), [Falabella rug sizes](https://www.falabella.com/falabella-cl/page/blog/medidas-de-alfombras)
 - Dressing tables and benches: [IKEA BRIMNES dressing table](https://www.ikea.com/cl/es/p/brimnes-tocador-blanco-70290459), [Carrefour dressing table](https://www.carrefour.es/tocador-blanco-865-x-35-x-136-cm/8690004246744/p), [ManoMano end-of-bed bench](https://www.manomano.es/p/homcom-banco-pie-de-cama-taburete-pie-de-cama-tapizado-en-lino-sintetico-con-patas-de-acero-y-asiento-acolchado-estilo-moderno-gris-claro-210604766)
