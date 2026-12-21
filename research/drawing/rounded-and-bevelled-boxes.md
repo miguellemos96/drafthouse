@@ -120,6 +120,20 @@ No new issues this round: the drawing cap (3 open: #145, #146, #155) is full, an
 | Did the addon change upstream? | No behaviour change since July 2025 (#31340 added `type`, `parameters` and `toJSON`; later commits are typos). Output is still non-indexed with one segment count for all edges. |
 | Issues | None filed: the cap is full (#145, #146, #155 open). #145 is still the next step for this topic. |
 
+## Check 2026-12-21, 18:10: after rounded slabs (#146)
+
+#146 landed a second way to round a part: `roundedSlab` (`shape: 'roundedRect'`, `cornerRadius`, `bevel`), drawn with `ExtrudeGeometry`. It is the "extrude path" this note pointed to for tops rounded in plan. #116 is closed, so #145 is no longer blocked.
+
+| Finding | Detail | What it means for #145 |
+|---|---|---|
+| Two rounding models | Boxes: `radius` rounds all 12 edges (`RoundedBoxGeometry`). Slabs: `cornerRadius` in plan plus `bevel` on the top and bottom edges (extrude) | Keep both: a slab's bevel is the right tool for tabletops and rugs, a box's radius for everything else. Don't put a `radius` on a slab as well |
+| A square top loses its bevel | `roundedSlab` returns a plain box when the corner radius is 0, and drops the bevel. The `square` outline (the table's default) draws sharp; `rounded` and `oval` get a 0.5 cm bevel | #145 should give a square top the same edge: with no corner radius but a bevel, return a `roundedBox` with `radius = bevel` (the vertical edges get it too, which is invisible at 0.5 cm) |
+| The bevel is round, not flat | three's bevel follows a quarter circle (`cos`/`sin` of `t · π/2`, `ExtrudeGeometry.js`) over `BEVEL_SEGMENTS = 2` steps | Matches a 2-segment rounded box. Use the same segment counts for both paths, so a square and a rounded top catch the same highlight |
+| Extrude is non-indexed too | Like `RoundedBoxGeometry`, it builds plain triangles and calls `computeVertexNormals()`, so its curved sides are faceted (see drawing-at-any-size.md, Revisit 2) | When merging parts by shade, two of the four geometry kinds are indexed (box, cylinder) and two aren't: convert all to non-indexed first, as already noted. `toCreasedNormals` returns non-indexed geometry as well |
+| Cost | A slab with 5 cm corners: ~30 outline points × 5 bands (1 side + 2 × 2 bevel) ≈ 300 side triangles plus the two caps | Similar to a 3-segment rounded box (588 triangles). No budget concern |
+
+Order unchanged: #145, then a geometry cache, then merge by shade. No new issues: the `drawing` label is at its cap (#145, #155, #247).
+
 ## Sources
 
 - [RoundedBoxGeometry docs, threejs.org](https://threejs.org/docs/pages/RoundedBoxGeometry.html)
