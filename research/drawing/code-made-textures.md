@@ -2,6 +2,72 @@
 
 Researched 2026-12-19. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [legs-and-frames.md](legs-and-frames.md).
 
+## Revisit 2026-12-21
+
+No app change since the last revisit: `Part` has no finish or grain, `src/scene/items.ts` still makes a `MeshStandardMaterial` per part with no map, and `floor-textures.ts` is unchanged (still no `anisotropy`). three.js is `^0.187.0`. New findings this round:
+
+### Name clash: "finish" is taken
+
+`src/model/finishes.ts` and the spec already use **finish** for a room's floor material and wall colours (`Finishes`, `RoomFinish`, `floorOf`). A `finish` field on `Part` would mean something else in the same codebase. Use **`surface`** on `Part` instead (`'wood' | 'fabric' | 'metal' | 'plain'`), and keep "finish" for rooms. The rest of these notes still say "finish" for the idea; the code name should be `surface`.
+
+### Spec wording to settle
+
+`docs/spec.md` lists "textures" under "Out of scope for v1", while "The soft architectural look" asks for "matte materials with code-made textures". Read together, the out-of-scope entry most likely means textures taken from shops or photos, not code-made patterns, and floors already have code-made patterns. A builder working a texture issue could still read it as a blocker. Whoever files the first texture issue should quote the "soft architectural look" line in it.
+
+### Cylinders need their own UVs, not box projection
+
+| Part | Today | Box projection by normal | Cylindrical UVs in cm |
+|---|---|---|---|
+| Round leg, `CylinderGeometry(0.5, 0.5, 1)` then `scale()` | 0–1 around and along: a 4 cm leg and a 40 cm column show the same pattern, stretched | seams every 90° where the main axis flips; the grain jumps at each seam | `u` = angle × radius (arc length in cm), `v` = height in cm: the grain runs along the leg with one seam at the back |
+| Round tabletop (`disc`, axis `z`) | caps are 0–1 across the diameter | caps work (they're flat); the rim gets the 90° seams | caps: plan `x`, `z` in cm; rim: arc length × thickness |
+| Lathe bases (planned, [legs-and-frames.md](legs-and-frames.md)) | `LatheGeometry` gives `u` 0–1 around, `v` 0–1 along the profile | same seams | `u` = angle × the point's radius, `v` = distance along the profile in cm |
+
+So the pure helper is two functions, both in the model and unit-tested: `boxUv(position, normal, grain)` for boxes and rounded boxes, and `cylinderUv(position, axis)` for the sides of cylinders and lathes (caps use `boxUv`). The scene picks one by `part.shape`. Because `partGeometry` bakes the size in with `geometry.scale(...)`, positions are already in cm when the UVs are written: no extra step.
+
+Oval cylinders (`width` ≠ `depth`): arc length varies around the ellipse. Using angle × the average radius stretches the pattern by at most (larger / smaller diameter) on the long side, which is fine for legs; don't integrate the ellipse.
+
+### Making a canvas pattern tile without a seam
+
+The floor patterns tile because they're lines on a grid. Wood grain and fabric need noise, and noise only tiles if it wraps:
+
+- **Value noise on a wrapped lattice:** random values on an N × N grid, read with `i % N`, blended between the four neighbours. It tiles by construction and is ~20 lines with the seeded random the concrete pattern already uses.
+- **Wood grain from it:** lines along `u` (`sin(v × lines + noise(u, v) × warp)`), with the noise lattice coarse along `u` (2–4 cells per 100 cm) and finer across, so the lines wobble slowly along the board. Write it into an `ImageData` once; the canvas is grey and the item colour tints it, as floors do.
+- **Simplex noise on a torus** (4D) also tiles and looks more natural, but needs a noise library or ~100 lines; not worth it for grain seen from across a room.
+- Keep the pattern's grain axis exactly horizontal on the canvas, so `repeat` along `u` and `v` can differ (100 cm along the grain, 30 cm across) without a seam.
+
+Cost: one 512 × 512 pass in JavaScript is about 260 000 pixels, a few ms once at start; draw it on first use, as `floorTexture` does.
+
+### Bump map or normal map for fabric
+
+| | `bumpMap` (grey height) | `normalMap` |
+|---|---|---|
+| Made in code | draw the weave in greys, done | needs a height-to-normal pass on the canvas (a few lines more) |
+| Shader cost | a few texture reads per pixel to find the slope from screen-space derivatives | one texture read; three.js builds the tangent frame from derivatives when the geometry has no tangents |
+| Scale | since r158 `bumpScale` no longer changes with the texture's UV repeat, so one value works at any `repeat` | `normalScale` |
+
+No measured comparison on tablets was found. Start with `bumpMap` (simplest, and the weave is faint from across a room); switch to a canvas-made normal map only if the frame-time count on the test hook ([performance-on-tablets.md](performance-on-tablets.md)) shows fabric-heavy rooms are slow. Never set both on one material. On the lighter tablet tier, drop the fabric bump and keep the roughness: roughness is free and carries most of the look.
+
+### Geometry is rebuilt, not cached
+
+`partGeometry` makes a new geometry for every part on every rebuild; there's no cache yet. Writing UVs costs one loop over the vertices (~100–1 600 per part), so it's cheap even uncached, but the geometry cache planned in [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) should key on shape, size, radius and grain, so UVs are written once per distinct part.
+
+### Order of work (unchanged, refined)
+
+1. **cm UVs for every part:** `boxUv` and `cylinderUv` in the model, written into every part's geometry. Nothing visible; unblocks finishes and the merge by shade.
+2. **Surfaces on toolkit pieces:** `surface` and `grain` on `Part`, roughness per surface (wood 0.7, fabric 0.95, metal 0.4 with metalness 0.8), then a wrapped-noise wood map and a fabric bump map; anisotropy (capped at 4) on these and on floors.
+3. **Tiled walls** later, once walls carry a material.
+
+Still not filed: the drawing issue cap of 3 is full (#145, #146, #155).
+
+### Sources (this round)
+
+- [Warping when applying texture to a cylinder, three.js forum](https://discourse.threejs.org/t/warping-when-applying-texture-to-a-cylinder/496) and [How can I get a cylindrical texture?, three.js forum](https://discourse.threejs.org/t/how-can-i-get-a-cylindrical-texture/3544): cylinder UVs are 0–1 around and along
+- [How do I repeat texture with fixed size?, three.js forum](https://discourse.threejs.org/t/how-do-i-repeat-texture-with-fixed-size/9158): UVs from positions instead of per-mesh `repeat`
+- [Noise, Matt's graphics tutorials](https://invisiblewater.github.io/MattGraphicsTutorials/textures/noise.html): value noise on a lattice wrapped with modulo
+- [texture-generator, GitHub](https://github.com/webmemo-code/texture-generator): seamless noise by mapping onto a torus in 4D (reference only)
+- [Bump maps tag, three.js forum](https://discourse.threejs.org/tag/bump-maps/335): threads on the r158 change that made bump scale independent of the texture's UV scale
+- [If the normal map is set, will the bump map be invalidated?, three.js forum](https://discourse.threejs.org/t/if-the-normal-map-is-set-will-the-bump-map-be-invalidated/28768/2): use one or the other
+
 ## Revisit 2026-12-20
 
 What changed since the first round: the drawing toolkit landed (`src/model/toolkit.ts`, #116). Parts now carry `shape`, `size`, `shade` and `radius`, and cushions are rounded boxes. Nothing about textures moved yet.
