@@ -8,13 +8,55 @@ import type { Part } from '../model/templates.ts'
 const CYLINDER_SEGMENTS = 24
 /** Segments in each rounded edge of a rounded box. */
 const ROUND_SEGMENTS = 3
+/** Segments in each plan corner of a rounded slab. */
+export const CORNER_SEGMENTS = 6
+/** Segments across a rounded slab's edge bevel. */
+const BEVEL_SEGMENTS = 2
 /** A clashing item's parts are mixed this far toward red, so their own colour still shows. */
 const CLASH_RED = 0xe0242a
 const CLASH_MIX = 0.55
 
-export type ItemMesh = THREE.Mesh<THREE.BoxGeometry | THREE.CylinderGeometry, THREE.MeshStandardMaterial>
+export type ItemMesh = THREE.Mesh<THREE.BoxGeometry | THREE.CylinderGeometry | THREE.ExtrudeGeometry, THREE.MeshStandardMaterial>
 
-const partGeometry = ({ shape, size, axis, radius }: Part) => {
+/** A rectangle `width` by `depth`, centred on the origin, with its corners rounded by `radius`. */
+export const roundedRectShape = (width: number, depth: number, radius: number): THREE.Shape => {
+  const x = width / 2 - radius
+  const y = depth / 2 - radius
+  const shape = new THREE.Shape()
+  shape.moveTo(x + radius, -y)
+  // Each arc draws the straight edge before it, and none when the radius takes the whole side.
+  shape.absarc(x, y, radius, 0, Math.PI / 2, false)
+  shape.absarc(-x, y, radius, Math.PI / 2, Math.PI, false)
+  shape.absarc(-x, -y, radius, Math.PI, (3 * Math.PI) / 2, false)
+  shape.absarc(x, -y, radius, (3 * Math.PI) / 2, 2 * Math.PI, false)
+  return shape
+}
+
+/**
+ * A rounded slab: the rounded rectangle extruded up, centred on the origin. The bevel starts inside the outline,
+ * so the slab is exactly its part's size: the extrusion is the height less the bevel at the top and bottom.
+ */
+const roundedSlabGeometry = ({ size, cornerRadius = 0, bevel = 0 }: Part) => {
+  const geometry = new THREE.ExtrudeGeometry(roundedRectShape(size.width, size.depth, cornerRadius), {
+    depth: size.height - 2 * bevel,
+    // three makes CORNER_SEGMENTS / 2 the steps of each curve, doubled for an arc.
+    curveSegments: CORNER_SEGMENTS / 2,
+    bevelEnabled: bevel > 0,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelOffset: -bevel,
+    bevelSegments: BEVEL_SEGMENTS,
+  })
+  // Laid flat: the extrusion runs up +Y, then centred on its height.
+  geometry.rotateX(-Math.PI / 2)
+  geometry.translate(0, -(size.height - 2 * bevel) / 2, 0)
+  return geometry
+}
+
+/** The geometry of one part, built at its real size and centred on the origin. */
+export const partGeometry = (part: Part) => {
+  const { shape, size, axis, radius } = part
+  if (shape === 'roundedRect') return roundedSlabGeometry(part)
   if (shape === 'box' && radius) return new RoundedBoxGeometry(size.width, size.height, size.depth, ROUND_SEGMENTS, radius)
   if (shape === 'box') return new THREE.BoxGeometry(size.width, size.height, size.depth)
   // A unit-diameter cylinder scaled to the part's diameters, so an oval leg keeps its width and depth.
