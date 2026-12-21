@@ -28,11 +28,11 @@ export const createSelectionView = (scene: THREE.Scene): SelectionView => {
   group.visible = false
   scene.add(group)
 
-  const lineMaterial = new THREE.LineBasicMaterial({ color: COLOUR, depthTest: false })
+  const lineMaterial = new THREE.LineBasicMaterial({ color: COLOUR, depthTest: false, toneMapped: false })
   const outline = onTop(new THREE.LineSegments(new THREE.BufferGeometry(), lineMaterial)) as THREE.LineSegments
   const stem = onTop(new THREE.Line(new THREE.BufferGeometry(), lineMaterial)) as THREE.Line
   const handle = onTop(
-    new THREE.Mesh(new THREE.SphereGeometry(HANDLE_RADIUS, 16, 12), new THREE.MeshBasicMaterial({ color: COLOUR, depthTest: false })),
+    new THREE.Mesh(new THREE.SphereGeometry(HANDLE_RADIUS, 16, 12), new THREE.MeshBasicMaterial({ color: COLOUR, depthTest: false, toneMapped: false })),
   ) as THREE.Mesh
   // Only the handle takes pointer hits.
   outline.raycast = () => {}

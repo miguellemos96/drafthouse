@@ -48,9 +48,9 @@ export const createMeasureView = (scene: THREE.Scene, overlay: HTMLElement, came
 
   const group = new THREE.Group()
   scene.add(group)
-  const material = (colour: number) => new THREE.LineBasicMaterial({ color: colour, depthTest: false })
+  const material = (colour: number) => new THREE.LineBasicMaterial({ color: colour, depthTest: false, toneMapped: false })
   const materials = { drag: material(DRAG_COLOUR), item: material(ITEM_COLOUR), tape: material(TAPE_COLOUR), sketch: material(SKETCH_COLOUR) }
-  const pointMaterial = new THREE.MeshBasicMaterial({ color: TAPE_COLOUR, depthTest: false })
+  const pointMaterial = new THREE.MeshBasicMaterial({ color: TAPE_COLOUR, depthTest: false, toneMapped: false })
   const pointGeometry = new THREE.SphereGeometry(POINT_RADIUS, 12, 8)
 
   type Drawn = { objects: THREE.Object3D[]; labels: { element: HTMLElement; at: THREE.Vector3 }[] }

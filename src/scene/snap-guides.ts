@@ -16,7 +16,7 @@ export const createSnapGuides = (scene: THREE.Scene): SnapGuidesView => {
   const group = new THREE.Group()
   group.name = 'snap-guides'
   scene.add(group)
-  const material = new THREE.LineBasicMaterial({ color: COLOUR, depthTest: false })
+  const material = new THREE.LineBasicMaterial({ color: COLOUR, depthTest: false, toneMapped: false })
 
   const show = (guides: Guide[]) => {
     for (const line of group.children as THREE.Line[]) line.geometry.dispose()

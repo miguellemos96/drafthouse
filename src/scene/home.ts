@@ -2,15 +2,19 @@
 // a pane per window, a swing arc per door, and one group per item. Plan (x, y) maps to scene (x, z); +Y is up.
 // Clashing items are tinted red, and a blocked door's arc is drawn red and shown in every view (see src/model/clashes.ts).
 // Each face of a wall takes the colour the room on that side gives it (see src/model/finishes.ts).
+// Walls and items cast the sun's soft shadow; floors, walls and items receive it. Each floor has a soft dark band
+// along its edges, and each item on a floor a soft contact shadow (see src/model/lighting.ts).
 import * as THREE from 'three'
 import { wallFades } from '../model/fade.ts'
 import { DEFAULT_WALL_COLOUR, floorOf, wallFaceColours, wallKey, type Finishes, type Floor } from '../model/finishes.ts'
 import type { Item } from '../model/item.ts'
+import { contactShadows, edgeBands } from '../model/lighting.ts'
 import { openingsOf, spanOn, swingArc, wallOf, wallPieces, type WallPiece } from '../model/openings.ts'
 import { WALL_THICKNESS, wallLength, wallsOf, type Plan, type Point, type Wall } from '../model/plan.ts'
 import { itemVisible, wallVisible, type HiddenRooms } from '../model/visibility.ts'
 import { floorTexture } from './floor-textures.ts'
 import { buildItem, tintClash } from './items.ts'
+import { createContactShadows, edgeBandMesh, type ContactShadowView } from './soft-light.ts'
 
 export { WALL_THICKNESS }
 const FADED_OPACITY = 0.15
@@ -37,8 +41,14 @@ export type HomeView = {
   showClashes: (items: ReadonlySet<string>, doors: ReadonlySet<string>) => void
   /** One group per item, in the order given. */
   items: THREE.Group[]
-  /** Fades the walls the model says stand between this camera and the rooms; `null` fades none. */
-  applyFade: (camera: THREE.Vector3 | null) => void
+  /** Each floor's soft band along its edges, in plan order, named after its room's id. */
+  bands: THREE.Mesh[]
+  /** The soft contact shadows under the items standing on a floor. */
+  contactShadows: ContactShadowView
+  /** Moves the contact shadows to where `items` would be after a gesture, without touching the store. */
+  previewShadows: (items: Item[]) => void
+  /** Fades the walls the model says stand between this camera and the rooms; `null` fades none. True when a wall faded or came back, so the sun's shadow needs drawing again. */
+  applyFade: (camera: THREE.Vector3 | null) => boolean
   /** Hides the hidden rooms' floors, the walls only they border with their doors and windows, and the items inside them. */
   applyHidden: (hidden: HiddenRooms) => void
   /** Tints every piece of the wall between `a` and `b`; `null` clears the tint. */
@@ -50,7 +60,9 @@ const floorMesh = (corners: { x: number; y: number }[], floor: Floor) => {
   const geometry = new THREE.ShapeGeometry(shape)
   geometry.rotateX(Math.PI / 2) // shape (x, y, 0) → scene (x, 0, y)
   const material = new THREE.MeshStandardMaterial({ color: floor.colour, map: floorTexture(floor.material), side: THREE.DoubleSide })
-  return new THREE.Mesh(geometry, material)
+  const mesh = new THREE.Mesh(geometry, material)
+  mesh.receiveShadow = true
+  return mesh
 }
 
 const wallBox = (wall: Wall, from: number, to: number, bottom: number, top: number, material: THREE.Material, depth = WALL_THICKNESS) => {
@@ -82,6 +94,8 @@ const wallMesh = (wall: Wall, piece: WallPiece, faces: { left: string; right: st
   const material = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, transparent: true })
   const mesh = wallBox(wall, from, to, piece.bottom, piece.top, material) as THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial>
   paintFaces(mesh.geometry, faces)
+  mesh.castShadow = true
+  mesh.receiveShadow = true
   return mesh
 }
 
@@ -93,10 +107,10 @@ const arcObject = ({ centre, radius, startAngle, endAngle }: NonNullable<ReturnT
   const outline = [new THREE.Vector2(centre.x, centre.y), ...points]
   const fill = new THREE.ShapeGeometry(new THREE.Shape(outline))
   fill.rotateX(Math.PI / 2) // shape (x, y, 0) → scene (x, 0, y)
-  const sector = new THREE.Mesh(fill, new THREE.MeshBasicMaterial({ color: ARC_COLOUR, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }))
+  const sector = new THREE.Mesh(fill, new THREE.MeshBasicMaterial({ color: ARC_COLOUR, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }))
   const line = new THREE.LineLoop(
     new THREE.BufferGeometry().setFromPoints(outline.map((p) => new THREE.Vector3(p.x, 0, p.y))),
-    new THREE.LineBasicMaterial({ color: ARC_COLOUR }),
+    new THREE.LineBasicMaterial({ color: ARC_COLOUR, toneMapped: false }),
   )
   const group = new THREE.Group()
   group.add(sector, line)
@@ -137,19 +151,32 @@ export const buildHome = (plan: Plan, items: Item[] = [], finishes?: Finishes): 
       if (arc) arcs.push({ opening: opening.id, object: arcObject(arc) })
     }
   }
+  const bands = plan.rooms.map((room) => {
+    const mesh = edgeBandMesh(edgeBands(room.corners))
+    mesh.name = room.id
+    return mesh
+  })
   const itemGroups = items.map(buildItem)
-  group.add(...floors, ...walls.map((w) => w.mesh), ...panes.map((p) => p.mesh), ...arcs.map((a) => a.object), ...itemGroups)
+  let hiddenRooms: HiddenRooms = new Set()
+  const shown = (each: Item[]) => each.filter((item) => itemVisible(plan, item, hiddenRooms))
+  const contact = createContactShadows(contactShadows(plan, items))
+  group.add(...floors, ...bands, contact.mesh, ...walls.map((w) => w.mesh), ...panes.map((p) => p.mesh), ...arcs.map((a) => a.object), ...itemGroups)
+  const previewShadows = (next: Item[]) => contact.show(contactShadows(plan, shown(next)))
 
   const applyFade = (camera: THREE.Vector3 | null) => {
+    let changed = false
     for (const { wall, mesh } of walls) {
       const faded = camera !== null && wallFades(plan, wall, { x: camera.x, y: camera.z })
+      // A faded wall casts no shadow: the room behind a wall you can't see shouldn't stay dark.
+      if (mesh.castShadow === faded) changed = true
       mesh.material.opacity = faded ? FADED_OPACITY : 1
       mesh.material.depthWrite = !faded
+      mesh.castShadow = !faded
     }
+    return changed
   }
   let arcsOn = false
   let blockedDoors: ReadonlySet<string> = new Set()
-  let hiddenRooms: HiddenRooms = new Set()
   const openingShown = (id: string) => {
     const wall = wallOfOpening.get(id)
     return !wall || wallVisible(wall, hiddenRooms)
@@ -172,14 +199,16 @@ export const buildHome = (plan: Plan, items: Item[] = [], finishes?: Finishes): 
   const applyHidden = (hidden: HiddenRooms) => {
     hiddenRooms = hidden
     for (const floor of floors) floor.visible = !hidden.has(floor.name)
+    for (const band of bands) band.visible = !hidden.has(band.name)
     for (const { wall, mesh } of walls) mesh.visible = wallVisible(wall, hidden)
     for (const { opening, mesh } of panes) mesh.visible = openingShown(opening)
     items.forEach((item, i) => (itemGroups[i].visible = itemVisible(plan, item, hidden)))
+    previewShadows(items)
     showArcs(arcsOn)
   }
   const highlightWall = (target: { a: Point; b: Point } | null) => {
     const key = target && wallKey(target.a, target.b)
     for (const { wall, mesh } of walls) mesh.material.emissive.setHex(key !== null && wallKey(wall.a, wall.b) === key ? HIGHLIGHT : 0x000000)
   }
-  return { group, floors, walls, panes, arcs, showArcs, showClashes, items: itemGroups, applyFade, applyHidden, highlightWall }
+  return { group, floors, walls, panes, arcs, bands, contactShadows: contact, previewShadows, showArcs, showClashes, items: itemGroups, applyFade, applyHidden, highlightWall }
 }

@@ -19,7 +19,7 @@ export const createCornerHandles = (scene: THREE.Scene, colour: number): CornerH
   const group = new THREE.Group()
   scene.add(group)
   const geometry = new THREE.SphereGeometry(RADIUS, 16, 12)
-  const material = new THREE.MeshBasicMaterial({ color: colour, depthTest: false })
+  const material = new THREE.MeshBasicMaterial({ color: colour, depthTest: false, toneMapped: false })
   let shown: { mesh: THREE.Mesh; point: Point }[] = []
 
   const show = (points: Point[]) => {
