@@ -5,6 +5,8 @@
 /* Base */
 html, body { margin: 0; height: 100%; font-family: system-ui, sans-serif; background: var(--color-bg); color: var(--color-text); }
 #view { position: fixed; inset: 0; background: var(--color-view); }
+/* The view fills the window, so its focus ring goes inside the edge. */
+#view:focus-visible { outline-offset: -2px; }
 button, input, select, textarea { color: var(--color-text); background: var(--color-surface-raised); border: 1px solid var(--color-border); border-radius: var(--radius-sm); }
 button { cursor: pointer; }
 button:hover:not(:disabled), select:hover { background: var(--color-surface-hover); }

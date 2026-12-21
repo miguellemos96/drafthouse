@@ -8,6 +8,7 @@ export const en = {
   'language.pt': 'Português',
   'view.top': 'Top view',
   'view.orbit': '3D view',
+  'view.label': 'View',
   'menu.view': 'View',
   'settings.label': 'Settings',
   'theme.label': 'Theme',

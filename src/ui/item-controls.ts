@@ -6,12 +6,15 @@
 // `onPreview` follows every live step of a move or turn, so clash warnings can update before the store does.
 // A floor or on-item item dragged over another item it fits on stands on its top (src/model/stacking.ts),
 // and moving, turning or deleting an item carries what stands on it, in the same one change.
+// With the focus on the view, Tab and Shift+Tab select the next and previous item, and the arrow keys nudge the
+// selected item (src/model/nudge.ts). R turns it by 15°. Each nudge or turn is one change.
 import * as THREE from 'three'
 import { duplicateItem } from '../model/editItem.ts'
 import { addItem, currentVersion, setItems } from '../model/home.ts'
 import type { FloorPoint, Item } from '../model/item.ts'
 import { placeOnMount } from '../model/mounts.ts'
 import { dragPosition, pointerAngle, rotateByHandle, stepRotation } from '../model/move.ts'
+import { arrowOffset, cycleItem, nudgeItem, rotateByKey } from '../model/nudge.ts'
 import { itemPlacement } from '../model/placement.ts'
 import { isOnWall, roomOnSide } from '../model/openings.ts'
 import { wallsOf, type Room, type Wall } from '../model/plan.ts'
@@ -217,6 +220,8 @@ export const mountItemControls = ({
       const item = findItem(id)
       if (item && point) {
         select(item.id)
+        // The press below doesn't move the focus, so do it here: the arrow keys and Tab then act on the view.
+        surface.focus({ preventScroll: true })
         gesture = { kind: 'move', item, pointerStart: point, preview: item }
       } else {
         gesture = { kind: 'press', x: event.clientX, y: event.clientY }
@@ -332,6 +337,33 @@ export const mountItemControls = ({
       select(null)
       return
     }
+    // Tab and the arrow keys act on the view only while it has the focus (or nothing does), so they still
+    // move between and inside the panels and menus.
+    const onView = event.target === surface || event.target === document.body
+    if (event.key === 'Tab' && event.target === surface && !gesture) {
+      const shown = new Set(view().items.filter((group) => group.visible).map((group) => group.name))
+      const next = cycleItem(items().filter((each) => shown.has(each.id)).map((each) => each.id), selected, event.shiftKey)
+      if (next === null) return // past the last item, or before the first: the focus leaves the view
+      event.preventDefault()
+      select(next)
+      return
+    }
+    const current = findItem(selected)
+    if (!current || gesture) return
+    const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0)
+    const offset = onView ? arrowOffset(event.key, event.shiftKey, { x: right.x, z: right.z }) : null
+    if (offset) {
+      event.preventDefault() // the page doesn't scroll
+      const moved = nudgeItem(store.get().plan, items(), current, offset)
+      const same = moved.position.x === current.position.x && moved.position.z === current.position.z && moved.elevation === current.elevation && moved.mount === current.mount
+      if (!same) store.set(setItems(store.get(), moveWithStack(items(), moved)))
+      return
+    }
+    if (event.key.toLowerCase() === 'r' && !event.shiftKey) {
+      event.preventDefault()
+      store.set(setItems(store.get(), moveWithStack(items(), { ...current, rotation: rotateByKey(current.rotation) })))
+      return
+    }
     const steps = { q: -1, e: 1 }[event.key.toLowerCase()]
     const item = findItem(selected)
     if (!steps || !item || gesture) return
@@ -346,6 +378,12 @@ export const mountItemControls = ({
     aim(event)
     const room = findRoom(pickRoom())
     if (room) onFocusRoom(room)
+  }
+
+  // The view takes the focus, so Tab can move between its items. Its name is set by the caller, in the interface language.
+  if (!viewOnly) {
+    surface.tabIndex = 0
+    surface.setAttribute('role', 'application')
   }
 
   // Capture on the surface: these run before the orbit controls' own listeners on the canvas.

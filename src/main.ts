@@ -240,6 +240,8 @@ const drawRoom = viewOnly
         openingControls.deselect()
       },
       paused: tapeMeasure.active,
+      // With an item selected, R turns it (item controls).
+      itemSelected: () => itemControls.selectedId() !== null,
     })
 const drawing = () => drawRoom?.active() ?? false
 // Then the selected room's corner handles, before the doors and windows that sit on the same walls.
@@ -384,7 +386,13 @@ for (const panel of panels) panel.render()
 // View menu and Settings, with the language next to them. A phone's top row has no room for them, so a phone
 // keeps the dark default and only the language.
 const appMenus = viewOnly ? null : mountAppMenus(document.body)
+/** Names the 3D view, which takes the focus so Tab can move between its items. */
+const labelView = () => {
+  if (!viewOnly) container.setAttribute('aria-label', t('view.label'))
+}
+labelView()
 mountLanguageSwitcher(appMenus?.element ?? document.body, () => {
+  labelView()
   appMenus?.render()
   applyLanguage()
   for (const panel of panels) panel.render()

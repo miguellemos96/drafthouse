@@ -32,6 +32,8 @@ export type DrawRoomOptions = {
   onStart?: () => void
   /** While this returns true, the tool can't start and clicks pass by (another tool has the pointer). */
   paused?: () => boolean
+  /** While this returns true, R is left to turn the selected item and doesn't start drawing. */
+  itemSelected?: () => boolean
 }
 
 export type DrawRoom = {
@@ -42,7 +44,7 @@ export type DrawRoom = {
 }
 
 export const mountDrawRoom = (options: DrawRoomOptions): DrawRoom => {
-  const { parent, surface, canvas, camera, store, isTopView, enterTopView, measures, dots, onStart, paused = () => false } = options
+  const { parent, surface, canvas, camera, store, isTopView, enterTopView, measures, dots, onStart, paused = () => false, itemSelected = () => false } = options
   const box = document.createElement('div')
   box.id = 'draw-room'
   const button = document.createElement('button')
@@ -158,7 +160,7 @@ export const mountDrawRoom = (options: DrawRoomOptions): DrawRoom => {
 
   window.addEventListener('keydown', (event) => {
     if (isTypingTarget(event.target) || event.target instanceof HTMLSelectElement || event.ctrlKey || event.metaKey || event.altKey) return
-    if (event.key.toLowerCase() === 'r' && !event.shiftKey) {
+    if (event.key.toLowerCase() === 'r' && !event.shiftKey && (on || !itemSelected())) {
       event.preventDefault()
       if (on) stop()
       else start()

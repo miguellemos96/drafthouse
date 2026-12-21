@@ -8,6 +8,7 @@ export const pt: Strings = {
   'language.pt': 'Português',
   'view.top': 'Vista de cima',
   'view.orbit': 'Vista 3D',
+  'view.label': 'Vista',
   'menu.view': 'Ver',
   'settings.label': 'Definições',
   'theme.label': 'Tema',
