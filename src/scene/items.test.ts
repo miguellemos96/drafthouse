@@ -204,3 +204,35 @@ describe('buildHome with items', () => {
     }
   })
 })
+
+describe('surfaces (#118)', () => {
+  const table: Item = sofa({ templateId: 'table', size: { width: 160, depth: 90, height: 75 }, rotation: 0 })
+
+  it('makes wood less matte than fabric, and leaves plain parts fully matte', () => {
+    const [top] = meshes(buildItem(table))
+    expect(top.material.roughness).toBeCloseTo(0.7)
+    for (const cushion of meshes(buildItem(sofa()))) expect(cushion.material.roughness).toBeCloseTo(0.95)
+    const [plain] = meshes(buildItem(sofa({ templateId: 'box', size: { width: 50, depth: 50, height: 50 } })))
+    expect(plain.material.roughness).toBe(1)
+  })
+
+  it('gives a tabletop texture coordinates in cm, along its length, so the grain never stretches', () => {
+    const uvRange = (mesh: ItemMesh) => {
+      const uv = mesh.geometry.getAttribute('uv')
+      const us = Array.from({ length: uv.count }, (_, i) => uv.getX(i))
+      return Math.max(...us) - Math.min(...us)
+    }
+    expect(uvRange(meshes(buildItem(table))[0])).toBeCloseTo(160)
+    expect(uvRange(meshes(buildItem({ ...table, size: { width: 240, depth: 90, height: 75 } }))[0])).toBeCloseTo(240)
+  })
+
+  it('runs a leg\'s grain up its height', () => {
+    const leg = meshes(buildItem(table))[1]
+    const uv = leg.geometry.getAttribute('uv')
+    const normal = leg.geometry.getAttribute('normal')
+    const position = leg.geometry.getAttribute('position')
+    for (let i = 0; i < uv.count; i++) {
+      if (Math.abs(normal.getY(i)) < 0.5) expect(uv.getX(i)).toBeCloseTo(position.getY(i))
+    }
+  })
+})

@@ -6,7 +6,7 @@
 
 import type { FloorRect, Mount, Size } from './item.ts'
 import { sofaDefaults, sofaMeasured, sofaParts } from './sofas.ts'
-import { box, cushion, cylinder, disc, frame, LEG_SHADE, legs, panel, roundedSlab, sidePanels, type Part } from './toolkit.ts'
+import { box, cushion, cylinder, disc, frame, LEG_SHADE, legs, made, panel, roundedSlab, sidePanels, type Part } from './toolkit.ts'
 
 export type { Part }
 
@@ -159,7 +159,7 @@ export function tableParts(
   // A leg's outer corner sits on the arc of the top's underside, which the bevel pulls in.
   const r = slab.cornerRadius ?? 0
   const inset = r > 0 ? r - (r - (slab.bevel ?? 0)) / Math.SQRT2 : 0
-  return [slab, ...legs({ width: size.width - 2 * inset, depth: size.depth - 2 * inset }, leg, legHeight, 'box')]
+  return made('wood', [slab, ...legs({ width: size.width - 2 * inset, depth: size.depth - 2 * inset }, leg, legHeight, 'box')])
 }
 
 /** A rug: one flat slab, at most 1 cm thick, square by default (see RUG_RADIUS for rounded corners). */
@@ -194,11 +194,11 @@ export const templates = {
       const back = Math.min(4, depth * 0.1)
       const leg = Math.min(4, width * 0.15, depth * 0.15)
       const legHeight = seat - thickness
-      return [
+      return made('wood', [
         panel(0, legHeight, 0, width, thickness, depth),
         panel(0, seat, -depth / 2 + back / 2, width, height - seat, back),
         ...legs(size, leg, legHeight, 'cylinder'),
-      ]
+      ])
     },
   },
   table: {
@@ -213,7 +213,7 @@ export const templates = {
       const top = Math.min(3, height * 0.1)
       const side = Math.min(3, width * 0.1)
       const sideHeight = height - top
-      return [panel(0, sideHeight, 0, width, top, depth), ...sidePanels(width, depth, side, sideHeight)]
+      return made('wood', [panel(0, sideHeight, 0, width, top, depth), ...sidePanels(width, depth, side, sideHeight)])
     },
   },
   bed: {
@@ -227,9 +227,9 @@ export const templates = {
       const front = depth / 2
       const back = -depth / 2 + head
       return [
-        box(0, 0, (back + front) / 2, width, base, front - back, -0.2),
+        ...made('wood', [box(0, 0, (back + front) / 2, width, base, front - back, -0.2)]),
         ...cushion(-width / 2 + inset, width / 2 - inset, base, base + mattress, back + inset, front - inset, 0.3),
-        panel(0, 0, -depth / 2 + head / 2, width, height, head, -0.2),
+        ...made('wood', [panel(0, 0, -depth / 2 + head / 2, width, height, head, -0.2)]),
       ]
     },
   },
@@ -242,22 +242,22 @@ export const templates = {
       const doorWidth = (width - gap) / 2
       const doorX = gap / 2 + doorWidth / 2
       const doorZ = depth / 2 - door / 2
-      return [
+      return made('wood', [
         box(0, 0, -door / 2, width, height, depth - door),
         panel(-doorX, 0, doorZ, doorWidth, height, door, 0.1),
         panel(doorX, 0, doorZ, doorWidth, height, door, 0.1),
-      ]
+      ])
     },
   },
   shelf: {
     defaultSize: { width: 80, depth: 30, height: 140 },
     defaultMount: 'floor',
-    parts: shelfParts,
+    parts: (size) => made('wood', shelfParts(size)),
   },
   'tv-unit': {
     defaultSize: { width: 160, depth: 40, height: 50 },
     defaultMount: 'floor',
-    parts: ({ width, depth, height }) => [box(0, 0, 0, width, height, depth)],
+    parts: ({ width, depth, height }) => made('wood', [box(0, 0, 0, width, height, depth)]),
   },
   rug: {
     defaultSize: { width: 200, depth: 140, height: 1 },
