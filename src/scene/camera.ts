@@ -2,6 +2,7 @@
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { RoomFrame } from '../model/focus.ts'
+import { dampingFactor } from '../model/damping.ts'
 
 export type CameraRig = {
   camera: THREE.PerspectiveCamera
@@ -15,7 +16,10 @@ export type CameraRig = {
    * in the orbit view, straight down in the top view. Grabbing the view stops the move where it is.
    */
   focus: (frame: RoomFrame) => void
-  /** Steps a focus move; call once per frame, before `controls.update()`. True while the move goes on. */
+  /**
+   * Steps a focus move and sets the damping for the time since the last frame; call once per frame, before
+   * `controls.update()`. True while the move goes on.
+   */
   update: (now?: number) => boolean
 }
 
@@ -78,7 +82,12 @@ export const createCameraRig = (dom: HTMLElement, home: THREE.Object3D): CameraR
     }
   }
 
+  // The time since the last frame sets how much damping it gets, so the glide after letting go lasts as
+  // long at 10 frames a second as at 60, instead of the same number of frames (#229).
+  let lastFrame: number | null = null
   const update = (now = performance.now()) => {
+    controls.dampingFactor = dampingFactor(lastFrame === null ? 1000 / 60 : now - lastFrame)
+    lastFrame = now
     if (!move) return false
     const t = Math.min(1, (now - move.start) / FOCUS_MS)
     const k = ease(t)
