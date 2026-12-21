@@ -1,6 +1,6 @@
 # Soft cushions and upholstery
 
-Researched 2026-12-19, revisited 2026-12-20. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md).
+Researched 2026-12-19, revisited 2026-12-20 and 2026-12-21. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md).
 
 ## How the app draws today
 
@@ -42,6 +42,27 @@ Per sofa (3 seat + 3 back cushions + base + 2 arms) that is ≈ 11 500 triangles
 #### Cushion count from the width
 
 Use the `modules` helper from [drawing-at-any-size.md](drawing-at-any-size.md): seat cushions = `round(free width / 65)`, at least 1, each 55–75 cm; gaps of 0.75 cm come out of the free width. Back cushions follow the seat count, so seams line up. The chaise is one long seat cushion; its back cushion is over the main seat only.
+
+### Revisit, 2026-12-21: fabric shading
+
+No change to the drawing code since the last revisit: `cushion` still has one `CUSHION_RADIUS = 5`, `src/scene/items.ts` still uses `RoundedBoxGeometry` with `ROUND_SEGMENTS = 3`, and #145 and #155 are both open with no PR. three.js is `^0.187.0`. The new question this round: what makes fabric *shade* like fabric, at tablet cost.
+
+| Technique | What it does | Cost | Verdict |
+|---|---|---|---|
+| `MeshPhysicalMaterial` with `sheen` | a soft rim of light at grazing angles, the velvet and microfibre look | the most expensive three.js material per pixel; sheen, like each physical feature, adds cost only once turned on. Sheen needs `sheen > 0` **and** a non-black `sheenColor` (default black), `sheenRoughness` defaults to 1 | later, and only on a desktop tier. Upholstery covers a large share of the screen, so per-pixel cost matters most there. The docs advise an environment map with this material, which [warm-interior-lighting.md](warm-interior-lighting.md) already plans |
+| Higher `roughness` on fabric (`MeshStandardMaterial`) | kills the plastic highlight a default standard material gives a sofa | free | do first. A `finish` on `Part` is already recommended in [code-made-textures.md](code-made-textures.md): fabric → roughness ≈ 0.9, metalness 0 |
+| Baked darkening at the cushion seams | vertex colours darker within a few cm of the bottom face and of the gaps between cushions | free at draw time; one loop when the geometry is built and cached | good fit for the own crowned-box generator in #155, since it owns the vertices. Same idea as the baked vertex AO in [soft-shadows-and-ambient-occlusion.md](soft-shadows-and-ambient-occlusion.md) |
+| Fabric bump map | a small tiling weave | one shared canvas texture | already the plan in code-made-textures.md |
+
+#### Materials: one per part today
+
+`partMesh` makes a new `MeshStandardMaterial` for every part of every item. A 3-seat sofa after #155 has about 9 parts, so 9 materials that are identical except for the shade. Sharing doesn't cut draw calls by itself, but fewer materials means less per-frame state switching and less JS work on first draw ([forum](https://discourse.threejs.org/t/cost-of-not-reusing-materials/18683)). `tintClash` sets the colour on each part's material, so materials can't be shared across items, but they can be shared **within one item by shade**: build one material per distinct `shade` in `buildItem`. That is the same grouping as merging parts by shade in [performance-on-tablets.md](performance-on-tablets.md), so do it as part of that merge rather than as its own issue.
+
+#### For #155
+
+- Give the cushion and base a fabric finish (rough, no metal), not the default roughness.
+- Bake seam darkening into the generator's vertex colours, opt-in per part, so non-cushion parts stay unchanged.
+- No sheen yet; record it as a desktop-only option alongside the lighting tiers.
 
 ## What makes upholstery read as soft
 
@@ -111,4 +132,7 @@ Seat height stays the sofa's `seatHeight`: the cushion's top is at the seat heig
 - [Modifying buffer geometry vertices, three.js forum](https://discourse.threejs.org/t/modifying-buffer-geometry-vertices-for-low-poly-randomness/73108): gaps from unshared vertices, and `mergeVertices`
 - [Custom parametric geometry, Observable](https://observablehq.com/@jwolondon/three-js-adding-custom-geometry): building a grid and `computeVertexNormals`
 - [RoundedBoxGeometry docs, threejs.org](https://threejs.org/docs/pages/RoundedBoxGeometry.html)
+- [MeshPhysicalMaterial docs, threejs.org](https://threejs.org/docs/pages/MeshPhysicalMaterial.html): sheen properties and defaults, per-pixel cost
+- [MeshPhysicalMaterial cost, three.js forum](https://discourse.threejs.org/t/meshphysicalmaterial-can-i-measure-how-much-more-expensive-it-is/60398): material cost ranking and timing one mesh with a GPU query
+- [Cost of not reusing materials, three.js forum](https://discourse.threejs.org/t/cost-of-not-reusing-materials/18683): fewer materials, less setup work
 - [RoundedBoxGeometry source, three.js dev branch](https://github.com/mrdoob/three.js/blob/dev/examples/jsm/geometries/RoundedBoxGeometry.js): `2·segments + 1` steps per axis, one flat step, non-indexed output
