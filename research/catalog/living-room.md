@@ -44,6 +44,25 @@ From `src/model/templates.ts`. No template has styles yet: styles arrive with #1
 
 Sitting and reclined depths matter for the plan: a recliner needs 50 cm or so free behind or in front, which the clash check could later show as a swing area, like a door's.
 
+### Third pass (2026-12-21): decor, heating and storage the earlier passes skipped
+
+`src/model/templates.ts` has no mirror, plant, curtain, console, stove or cube shelf, and no open or closed issue names one.
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Curtains (cortinas) | eyelet (ojales, big even folds on a pole), pencil-pleat tape on a rail; sheer (visillo) or blackout; usually a pair | each panel 140 wide (also 200, 300) × 260–280 drop; fabric 2–3 × window width | pair of 140 × 270, hung from a pole about 10–15 above the window and 15 past each side | pole or rail, two folded fabric panels (wavy front), open or drawn |
+| Console table | slim table on four legs with 1–2 drawers; metal frame with open shelves below; set against a wall behind a sofa or in a hall | 80–120 × 30–40 × 75–80 | 100 × 35 × 80 | top, legs or frame, optional drawers, optional lower shelf |
+| Cube shelving | open grid of square cubes, thick even frame; free-standing or on its side as a low bench; boxes or doors in some cubes | cube 33 × 33 inside, about 39 deep; grids 1 × 4 (42 × 147), 2 × 2 (77 × 77), 2 × 4 (77 × 147), 4 × 4 (147 × 147) | 77 × 39 × 147 (2 × 4) | outer frame, grid dividers, optional box inserts or doors |
+| Large potted plant | tall floor plant in a round or square pot: palm, monstera, ficus, olive, bamboo; real or artificial | pot Ø 18–30, plant H 120–180, spread 50–90 | pot Ø 25, H 150, spread 70 | pot, soil disc, trunk or stems, leafy crown (a rough ball or a cluster of flat leaves) |
+| Wood stove (estufa de leña) | cast-iron or steel box with a glass door on legs or a plinth, flue pipe up to the ceiling; some with an oven above or a log store below | 47–70 × 40–50 × 80–130 (body); flue Ø 12–15 | 56 × 45 × 100 | body, glass door, legs or plinth, flue pipe, optional log store |
+| Wall mirror | round (thin metal, wood or rattan frame), arched, tall rectangular (full length, can lean on the wall) | round Ø 40–80; rectangular 50 × 150 to 70 × 180; frame 1–4 thick | Ø 60 | glass disc or panel, frame ring; wall-mounted |
+
+Rules of thumb:
+
+- Curtains change how a window looks in 3D the most of anything listed here: they are the easiest win for a room that looks lived-in. They belong to a window (an opening), not the floor.
+- A wood stove needs clearance of about 40–80 from walls and furniture (check the maker's figures) and a flue: draw the flue to the ceiling so it reads as a stove, not a cabinet.
+- Cube shelving is the same piece as the `shelf` template with a grid instead of shelves: likely a style, not a new template.
+
 ## Style cues (to make a style recognisable)
 
 - **Scandi / mid-century:** thin tapered wooden legs splayed slightly, rounded edges, light wood.
@@ -65,6 +84,12 @@ Sitting and reclined depths matter for the plan: a recliner needs 50 cm or so fr
 | Display cabinet | common in Spanish and Portuguese living and dining rooms; also listed in dining.md | not filed (cap reached) |
 | Recliner armchair | very common "sillón relax"; could be an armchair style once #120 lands | not filed (cap reached) |
 | Wall shelf | needs a wall mount like the lamp's; check how mounts work before filing | not filed (cap reached) |
+| Curtains | on almost every living-room window; attach to a window opening | not filed (cap reached, 2026-12-21); file after the TV |
+| Large potted plant | very common; cheap to draw as a pot and a rough crown | not filed (cap reached) |
+| Console table | behind sofas and in halls; also fits hallway-and-storage.md | not filed (cap reached) |
+| Cube shelving | very common open storage; a grid style of `shelf` | not filed (cap reached); best as a style once #121 lands |
+| Wood stove | common in Spanish and Portuguese houses outside cities; flue and clearance matter for planning | not filed (cap reached) |
+| Wall mirror | common decor; same wall mount as the wall shelf | not filed (cap reached) |
 
 ## Sources
 
@@ -78,4 +103,10 @@ Sitting and reclined depths matter for the plan: a recliner needs 50 cm or so fr
 - Recliners: [Carrefour brown fabric](https://www.carrefour.es/sillon-reclinable-de-tela-marron/2008761748108/p), [Carrefour cream fabric](https://www.carrefour.es/sillon-reclinable-de-tela-crema/2163001805093/p), [Carrefour electric](https://www.carrefour.es/sillon-reclinable-electrico-de-tela-gris-oscuro/2221117665991/p), [El Corte Inglés Bonnie](https://www.elcorteingles.es/hogar/A54921357-sillon-relax-manual-bonnie/), [IKEA MUREN](https://www.ikea.com/mx/es/p/muren-sillon-reclinable-remmarn-gris-oscuro-80438554)
 - Display cabinets: [IKEA HEMNES with drawers](https://www.islas.ikea.es/menorca/es/pd/hemnes-vitrina-con-cajones-marron-claro-art-50413507), [IKEA HEMNES 270](https://www.islas.ikea.es/lagomera/es/pd/hemnes-mueble-salon-blanco-tinte-marron-claro-spr-79649982), [IKEA BRIMNES](https://www.ikea.com/es/gl/p/brimnes-vitrina-branco-90409872), [Leroy Merlin glass cabinet](https://www.leroymerlin.es/productos/vitrina-de-exposicion-de-vidrio-mueble-de-almacenamiento-con-4-estantes-y-2-puertas-164-3-x-80-5-x-36-3-cm-salon-despacho-blanco-99320815.html), [Sklum PT](https://www.sklum.com/pt/comprar-vitrines/226093-vitrine-em-mdf-e-vidro-temperado-walia.html)
 - Wall shelves: [Leroy Merlin acacia 40 × 20](https://www.leroymerlin.es/productos/estante-pared-estanteria-pared-estante-flotante-rectangular-madera-acacia-borde-vivo-40x20x2-5-cm-cfw36625-93135487.html), [Spaceo U shelf 60](https://www.leroymerlin.es/productos/estante-mural-en-u-spaceo-en-color-roble-de-60x10x4-5-cm-y-carga-max-de-5-kg-91271641.html), [Leroy Merlin PT cube unit](https://www.leroymerlin.pt/produtos/estante-de-parede-4-cubos-bege-36-x-31-7-x-139-3-cm-spaceo-kub-82010822.html)
+- Third pass, curtains: [Leroy Merlin eyelet 140 × 270](https://www.leroymerlin.es/productos/cortina-ollaos-rene-poliester-jacquard-de-140x270cm-liso-beig-84266115.html), [IKEA curtain advice](https://www.islas.ikea.es/informacion/consejos-de-compra-online/controla-la-luz-y-decora-tu-espacio-con-cortinas), [Omni curtain size calculator](https://www.omnicalculator.com/es/vida-cotidiana/calculadora-de-tamano-de-cortinas)
+- Third pass, consoles: [Carrefour 110 × 30 × 75](https://www.carrefour.es/mesa-consola-madera-maciza-reciclada-110x30x75-cm/2352781352785/p), [Sklum 120 × 35](https://www.sklum.com/es/comprar-recibidores-y-consolas/222248-consola-recibidor-120x35-cm-en-madera-de-acacia-y-acero-inoxidable-altrex.html?id_c=790962), [Leroy Merlin acacia 80 × 30](https://www.leroymerlin.es/productos/consola-acacia-de-madera-80x30-cm-93176723.html)
+- Third pass, cube shelving: [IKEA KALLAX 77 × 147](https://www.islas.ikea.es/lagomera/es/pd/kallax-estanteria-blanco-art-80275887), [IKEA KALLAX 147 × 147](https://www.islas.ikea.es/elhierro/es/pd/kallax-estanteria-art-00324518)
+- Third pass, plants: [IKEA Pachira 150, pot Ø 27](https://www.ikea.com/es/gl/p/pachira-aquatica-planta-pachira-00118523), [IKEA coconut palm 150, pot Ø 19](https://www.ikea.com/es/ca/p/cocos-nucifera-planta-cocoter-20167485), [Leroy Merlin monstera 150](https://www.leroymerlin.es/productos/planta-artificial-monstera-de-150-cm-de-altura-en-maceta-de-20-cm-85384835.html), [Carrefour ficus 150](https://www.carrefour.es/ficus-artificial-150-cm/8435240996493/p)
+- Third pass, wood stoves: [Leroy Merlin Panadero Onix](https://www.leroymerlin.es/productos/estufa-de-lena-panadero-onix-7-1kw-81973212.html), [Leroy Merlin Joyma Jaén with oven](https://www.leroymerlin.es/productos/estufa-de-lena-con-horno-joyma-jaen-16631076.html), [Leroy Merlin Supra Chloe](https://www.leroymerlin.es/productos/estufa-de-lena-supra-chloe-piedra-6kw-71434825.html), [Leroy Merlin Tigre](https://www.leroymerlin.es/productos/estufa-de-lena-tigre-ecodesign-de-7-47kw-84988228.html)
+- Third pass, wall mirrors: [Leroy Merlin round 60](https://www.leroymerlin.es/productos/espejo-enmarcado-de-pared-redondo-trento-mdf-marron-satinado-de-60-cm-de-diametro-apto-para-banos-90892079.html), [Leroy Merlin round 80](https://www.leroymerlin.es/productos/espejo-de-pared-redondo-con-marco-de-aluminio-negro-de-80-cm-lolahome-94167631.html), [Leroy Merlin rectangular 52 × 152](https://www.leroymerlin.es/productos/espejo-enmarcado-de-pared-rectangular-pierre-mdf-roble-mate-de-52-x-152-cm-81926166.html)
 - Rugs: [Leroy Merlin 160 × 230](https://www.leroymerlin.es/productos/vounot-alfombra-moderna-para-salon-160x230-cm-crema-96512095.html), [Leroy Merlin 200 × 290](https://www.leroymerlin.es/productos/rugura-alfombra-salon-moderna-unicolor-lavable-antideslizante-pelo-corto-y-suave-200x290cm-beige-94310273.html)
