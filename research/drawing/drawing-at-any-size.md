@@ -92,6 +92,50 @@ Updated order of work: (1) `modules` helper, with #155's seat and back cushions;
 
 No new issues this round: the `drawing` label is at its cap of 3 open issues (#145, #146, #155).
 
+## Revisit 2 (2026-12-21)
+
+New since the last round: #146 (round-cornered and oval tabletops and rugs) landed, with a new `roundedSlab` part drawn as an `ExtrudeGeometry` (`src/scene/items.ts`). Sofas and wardrobes are unchanged, `modules` doesn't exist yet, and #155 is still open (blocked by #145).
+
+| Finding | Detail | What it means |
+|---|---|---|
+| Slabs follow rule 1 | `roundedSlab` builds the outline at real size; the corner radius stays fixed in cm and is capped at half the shorter side; `oval` is a stadium with round ends half the depth across | ✓ No stretch. A 200 × 100 oval keeps 50 cm round ends and grows a straight middle, which is how racetrack tables look |
+| Slab UVs are already in cm | three's default extrude UV generator uses the vertex x and y for the caps and the side walls (`ExtrudeGeometry.js`, `WorldUVGenerator`) | ✓ Rule 4 holds for slabs without extra work. Only the rotation matters: after `rotateX`, cap UVs run along X and Z, so wood grain on a tabletop follows the width |
+| Corner segments are fixed | `curveSegments: CORNER_SEGMENTS / 2` = 3, and three doubles that for an arc (`CurvePath.getPoints`): 6 steps per quarter, 15° each, at any radius | The chord's sag is `r × (1 − cos 7.5°)` ≈ 0.009 r: 0.04 cm at a 5 cm corner, **0.4 cm on a 90 cm deep oval table**, 0.6 cm on a 140 cm oval rug. Small corners waste nothing; big ovals show a polygon outline |
+| Slab sides are faceted | `ExtrudeGeometry` is non-indexed and calls `computeVertexNormals()`, so every side-wall face keeps its own flat normal | A 15° jump in shading between facets: an oval tabletop's edge shows ~24 visible bands per end. This is the worse of the two problems, and it grows with the radius |
+| Unit-cylinder scaling | `partGeometry` still scales a unit cylinder to the part's diameters | Still fine for straight cylinders. Tapered or rounded-edge cylinders (legs-and-frames.md) must be built at real size, as before |
+
+### Technique: segments by sag, creased normals
+
+| Technique | What it does | Cost |
+|---|---|---|
+| Segments from the radius | Steps per quarter = `clamp(ceil((π/2) / (2·acos(1 − tol/r))), 3, 16)` with `tol` = 0.1 cm. Gives 4 at r = 5 cm, 7 at r = 15 cm, 12 at r = 45 cm | Pure function, unit-testable in the model. A 45 cm oval about doubles its triangles, to a few hundred; tiny next to a sofa |
+| Creased normals | `toCreasedNormals(geometry, creaseAngle)` from three's `BufferGeometryUtils` (present in our r187) averages normals between faces less than `creaseAngle` apart and keeps sharper edges crisp | One pass per build. With a 50° crease the 15° (or smaller) corner facets and the 45° bevel steps blend, while the 90° edge between top and side stays sharp when there's no bevel |
+| Cache by size | Geometry already rebuilds per item; caching by (width, depth, height, radius, bevel) avoids redoing the creasing on every drag (see performance-on-tablets.md) | Optional; the same cache key as rounded boxes |
+
+Sketch (own words):
+
+```ts
+// model: how many steps a quarter circle of radius r needs so no chord sags more than tol cm
+export const arcSteps = (r: number, tol = 0.1, min = 3, max = 16) =>
+  r <= tol ? min : Math.min(max, Math.max(min, Math.ceil(Math.PI / 2 / (2 * Math.acos(1 - tol / r)))))
+
+// scene: build the slab with that count, then smooth the curved sides
+const steps = arcSteps(part.cornerRadius ?? 0)
+const g = new THREE.ExtrudeGeometry(shape, { curveSegments: Math.ceil(steps / 2), /* bevel as today */ })
+return toCreasedNormals(g, THREE.MathUtils.degToRad(50))
+```
+
+`curveSegments` is doubled for arcs, so pass half the steps, rounded up.
+
+### What to file
+
+| Work | Status |
+|---|---|
+| Wardrobe doors by module (rule 3) | **Filed this round as #247** (one `drawing` slot was free) |
+| Slab segments by radius and creased normals | To file at the next free slot; small, and it fixes every oval and round-cornered table and rug at once |
+| Sofa cushions by module | Still part of #155 |
+| Drawers by column and row | Waits for a chest or dresser template |
+
 ## Sources
 
 - [Which?, how to buy a sofa](https://www.which.co.uk/reviews/sofas/article/choosing-a-sofa/how-to-buy-a-sofa): 2-seater 140–180 cm, 3-seater 180–220 cm.
