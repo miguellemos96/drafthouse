@@ -108,3 +108,31 @@ Sources for the revisit: [RoomEnvironment.js](https://github.com/mrdoob/three.js
 1. **Warm, tone-mapped base lighting**: Neutral tone mapping, warm key and bounce from a pure `kelvinToRgb`, overlays kept untoned.
 2. **Soft reflections from a code-made room environment**: `RoomEnvironment` + PMREM at low intensity, with roughness/metalness per finish.
 3. **Lamps that glow and light the room**: emissive shades and a fixed pool of 4 warm point lights for the nearest lamps.
+
+## Revisit 2026-12-21
+
+The lighting in `src/main.ts:117–120` is still the same: no tone mapping, a white `HemisphereLight` (2) and a white sun (1.2), no environment, uncapped pixel ratio (`:110`). three is still `^0.187.0`. The emissive resets to black are still in the same four places (`selection.ts:66–74`, `home.ts:182`, `opening-controls.ts:103`). What is new since the last revisit, and what it changes:
+
+| Finding | Where | What it means |
+|---|---|---|
+| Two themes now, and the view's background is the page behind a see-through canvas | `src/ui/theme/tokens.css` (`--color-view` `#dfe2e7` light, `#393b40` dark), `src/main.ts:108` | Lighting must be **one setup for both themes**: the home's colours must not change with the theme. Tone mapping and lights only touch drawn pixels, so both backgrounds stay as they are. Check the warmth against the cool light-grey background: a 2700 K key looks muddy next to it, so keep the **key at ~3500 K** and leave 2700 K for lamps. |
+| An environment map also lights the diffuse side of `MeshStandardMaterial` | three.js forum threads on light probes | Once `scene.environment` is set, the room gets fill light from it too. **Lower the hemisphere at the same time** (from 2 to about 0.8–1.2), or the room washes out. Don't add a `LightProbe` from the same environment: it counts that light twice. |
+| `toneMapped: false` matters only when drawing straight to the screen | three.js forum, tone mapping and post-processing | The app draws straight to the screen with no post-processing, so the flag works and is still needed on overlay materials (selection box, handles, measures, snap guides, arcs). If a post-processing pass is ever added, this has to move into the output pass. |
+| No published PMREM bake times for phones and tablets | forum threads, PMREMGenerator docs | Bake **once at start**, never per frame, then `dispose()` the `RoomEnvironment` and the generator. Measure the bake with `performance.now()` and expose it on the test hook next to `frames`, so a slow tablet shows up in numbers. The environment never changes when items move, so it never needs a rebake. |
+| The light numbers live in `main.ts` as bare literals | `src/main.ts:117–120` | Move them to a pure `src/model/lighting.ts` (`kelvinToRgb`, a `baseLighting()` that returns colours in K and intensities), so the scene only reads them and unit tests pin them. This matches the "no rules in `src/scene/`" rule in `CLAUDE.md`. |
+
+### Order: unchanged, with one tweak
+
+1. Base lighting: Neutral tone mapping, a `lighting.ts` model with `kelvinToRgb`, a key at ~3500 K, a warm ground bounce, and `toneMapped: false` on overlays. Check both themes in the e2e screenshot.
+2. `RoomEnvironment` reflections, with roughness per surface, **and the hemisphere lowered in the same change**.
+3. Lamps: a `glow` flag on `Part`, an emissive that survives selection, and a pool of 4 point lights in cm-scaled candela.
+
+Still not filed: the drawing cap of 3 is full (#145, #146, #155). The three suggested issues above stand.
+
+Sources for this revisit:
+- PMREMGenerator docs: <https://threejs.org/docs/pages/PMREMGenerator.html>
+- RoomEnvironment docs: <https://threejs.org/docs/pages/RoomEnvironment.html>
+- Regenerating a PMREM every frame is slow, so capture it once: <https://discourse.threejs.org/t/bad-performances-when-animating-a-pmremgenerator-environment/48043>
+- LightProbe docs (diffuse only, works like an irradiance map): <https://threejs.org/docs/pages/LightProbe.html>
+- Environment maps already give irradiance, so a probe would count it twice: <https://discourse.threejs.org/t/threejs-light-probes/55981>
+- `toneMapped` and post-processing: <https://discourse.threejs.org/t/pmndrs-post-processing-tone-mapping-guidance/59374>
