@@ -2,6 +2,59 @@
 
 Researched 2026-12-19. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md), [legs-and-frames.md](legs-and-frames.md) and [code-made-textures.md](code-made-textures.md).
 
+## Revisit 2026-12-21
+
+The renderer is still unchanged: no shadow map, `setPixelRatio(window.devicePixelRatio)` uncapped, the same hemisphere (2) and sun (1.2) in `src/main.ts`. New findings this round:
+
+### Keep the shadow map per light, not per renderer
+
+| Control | What it does | Use it for |
+|---|---|---|
+| `renderer.shadowMap.autoUpdate = false` + `renderer.shadowMap.needsUpdate = true` | stops or forces a redraw of **every** light's shadow map | fine while the sun is the only shadow caster |
+| `sun.shadow.autoUpdate = false` + `sun.shadow.needsUpdate = true` | the same, **per light** | **preferred**: the planned pool of 4 warm point lights ([warm-interior-lighting.md](warm-interior-lighting.md)) won't cast, and a later lamp shadow can redraw on its own schedule |
+| `renderer.shadowMap.enabled = false` after the first frame (an old trick to freeze the map) | reported to stop working after r164 | **never**: use the flags above |
+
+A forced redraw costs one depth pass of every caster; one forum report saw 60 → 20 fps when `needsUpdate` was set every frame. So never set it per frame.
+
+### Drags: blobs follow, the sun shadow waits
+
+Since #107/#169, items, doors, windows, corners and walls are dragged in 3D, and a drag rebuilds items on each move ([performance-on-tablets.md](performance-on-tablets.md)).
+
+| During a drag | At drag end |
+|---|---|
+| blob shadow and leg spots move with the item (they're part of its group; no extra cost) | — |
+| the sun shadow map is **not** redrawn: the old shadow stays where the item was | one `sun.shadow.needsUpdate = true`, then the frame scheduler's next frame redraws it |
+
+A shadow lagging for the length of a drag reads fine because the blob carries the contact. On desktop, a throttled redraw (at most every 150–200 ms during a drag) is an option; tablets keep the drag-end redraw only.
+
+### Shadow strength without touching the light
+
+`light.shadow.intensity` (since r166, default 1, ignored by `BasicShadowMap`) sets how dark the cast shadow is, independently of the light's own intensity. For the soft indoor look:
+
+- sun shadow `intensity` ≈ 0.4–0.6, so the shadow reads as a faint indoor shade while the strong hemisphere fill stays as is;
+- after the planned Neutral tone mapping and kelvin lights, re-tune this one number instead of the light balance.
+
+### Fit with the toolkit's legs
+
+[legs-and-frames.md](legs-and-frames.md) plans inset, tapered and splayed legs whose feet stay inside the footprint. Leg spots should sit under each leg's **foot**, not its top: take the foot's centre from the part (the bottom of a tapered or splayed leg), and size the spot from the foot's diameter × 2–3. Feet staying inside the footprint also means the blob's footprint + margin always covers every spot.
+
+### Order (unchanged)
+
+1. Blob shadows and leg spots (raycast-proof floor decals).
+2. A floor-side band along room edges.
+3. A soft sun shadow map, per-light `autoUpdate = false`, redrawn on change and at drag end, `shadow.intensity` ≈ 0.5, faded walls not casting.
+4. Baked vertex AO on cushions once #155 lands.
+
+Still not filed: the drawing issue cap of 3 is full (#145, #146, #155).
+
+### Sources (this round)
+
+- [LightShadow, three.js docs](https://threejs.org/docs/pages/LightShadow.html): `intensity`, `autoUpdate`, `needsUpdate`
+- [Shadow intensity per light from r166, three.js forum](https://discourse.threejs.org/t/how-make-three-js-shadow-more-darkness-i-dont-want-set-directlight-intensity-too-big/66519)
+- [How to render shadow map one time, three.js forum](https://discourse.threejs.org/t/how-to-render-shadow-map-one-time/7176): `autoUpdate = false` and `needsUpdate`, and the per-frame cost
+- [Shadow map can't be cached after r164, three.js forum](https://discourse.threejs.org/t/when-three-js-version-bigger-than-164-the-shadowmap-cant-be-cache-this-leads-to-a-decrease-in-rendering-performance/67687): the `enabled = false` trick stopped working; the reply points to the per-light `autoUpdate`
+- [How to update things, three.js manual](https://threejs.org/manual/en/how-to-update-things)
+
 ## Revisit 2026-12-20
 
 The renderer is unchanged: still no shadow map, no pixel-ratio cap, the same two lights. What changed around it, and what that means:
