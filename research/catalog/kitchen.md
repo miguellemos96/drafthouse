@@ -1,6 +1,6 @@
 # Kitchen
 
-Researched 2026-12-19. Sizes are width × depth × height in cm, from product pages and spec sheets of IKEA, Leroy Merlin, Obramat, El Corte Inglés, MediaMarkt and appliance makers (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20; third pass 2026-12-21 (under-counter fridges, wine coolers, chest freezers, pantry cabinets). Sizes are width × depth × height in cm, from product pages and spec sheets of IKEA, Leroy Merlin, Obramat, El Corte Inglés, MediaMarkt and appliance makers (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -74,7 +74,27 @@ What this changes for the plan:
 - **Wall unit heights:** short (25–40), standard (77) and tall (102) cover almost every shop; a height measurement with these as presets is enough.
 - **Order to file when slots open:** base unit (plinth and legs styles), worktop, wall unit (with heights above), then the corner base unit as a style of the base unit.
 
+## Third pass (2026-12-21)
+
+Still no kitchen units in `src/model/templates.ts`; nothing filed (catalog issues at the cap of 5: #147, #148, #149, #150, #153). This pass looked at appliances and storage that stand apart from the run.
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Under-counter fridge | built in under the worktop behind a unit door, or freestanding with its own white or steel front and top | 55–60 × 55–61 × 82–85 | 60 × 60 × 85 | body, one door, optional top |
+| Wine cooler | built in under the worktop (45 tall slim or 82 full height); glass door, dark interior with shelves | 30–60 × 55–61 × 45 or 82–88 | 60 × 57 × 82 | body, glass door, shelves, handle |
+| Chest freezer | low white box with a lid that lifts at the front; often in a utility room or garage | 77–92 × 54–56 × 84–86 (about 200 l) | 80 × 56 × 85 | body, lid, front kick strip |
+| Freestanding pantry cabinet | tall melamine cabinet with two doors and adjustable shelves, or a narrow one-door broom cupboard | 40–109 × 37–42 × 175–180 | 79 × 42 × 180 | carcass, 1–3 doors, shelves, handles |
+
+What this changes for the plan:
+
+- **Under-counter fridge and wine cooler:** same 60 × 60 × 82–85 box as the dishwasher and washer; best as styles of `fridge` (under-counter, glass door) rather than new templates.
+- **Chest freezer:** its lid opens upwards, so it needs headroom, not floor space in front; it fits under a window but not under a wall unit.
+- **Pantry cabinet:** the same shape as the tall office cabinet in [home-office.md](home-office.md) and a narrow wardrobe; one "tall cabinet with doors" template with widths 40–110 covers all three.
+- **Order to file when slots open** is unchanged: base unit, worktop, wall unit, corner base unit; then the fridge styles above.
+
 ## Sources
+
+- Third pass: [Bosch KUW21AHG0 wine cooler](https://www.lacasadelelectrodomestico.com/Articulo~x~Vinoteca-bosch-kuw21ahg0~IDArticulo~185164.html), [Avintage AVU50PANEL](https://qubbos.es/products/vinoteca-avintage-avu50panel), [Cata VI 5424 slim wine cooler](https://www.electronicavicente.com/vinotecas-integrables/vinoteca-integrable-cata-vi-5424-x-6-cm-28-botellas-12298.html), [Liebherr RDi 1620 under-counter fridge](https://www.lacasadelelectrodomestico.com/Articulo~x~Liebherr-rdi-1620-plus-frigorifico-bajo-encimera-85-x-60-x-607-easyfersh~IDArticulo~192626.html), [Balay 3KUB3253 spec](https://media3.bsh-group.com/Documents/specsheet/es-ES/3KUB3253.pdf), [Hisense FT200N1AWDL chest freezer](https://hisense.es/p/000000000020018118), [Candy CCHH 200E](https://www.lacasadelelectrodomestico.com/Articulo~x~Candy-cchh-200e-arcon-congelador-200-litros-945x89-cm-clase-e-blanco~IDArticulo~193215.html), [Leroy Merlin pantry 180 × 79 × 42](https://www.leroymerlin.es/productos/armario-alto-despensero-roble-180x79x42-cm-con-2-puertas-91290009.html), [Leroy Merlin 3-door pantry 180 × 109 × 37](https://www.leroymerlin.es/productos/armario-escobero-multiusos-180x109x37-cm-3-puertas-4-estantes-regulables-84656950.html), [Leroy Merlin 1-door pantry 180 × 40 × 42](https://www.leroymerlin.es/productos/armario-alto-despensero-roble-180x40x42-cm-con-1-puerta-91290007.html)
 
 - Second pass: [IKEA METOD corner base unit 128 × 68](https://www.ikea.com/de/en/p/metod-corner-base-cabinet-with-shelf-black-sinarp-brown-s69454828), [IKEA METOD corner base with pull-out](https://www.islas.ikea.es/tenerife/es/pd/metod-armario-bajo-esquinero-ac-extraible-blanco-gris-claro-spr-49605871), [Leroy Merlin Delinia ID corner base 106](https://www.leroymerlin.es/productos/modulo-bajo-rincon-de-cocina-blanco-en-kit-delinia-id-106-x-76-8-x-58-cm-436295.html), [Leroy Merlin Delinia ID corner wall unit 67](https://www.leroymerlin.es/productos/modulo-alto-rincon-de-cocina-blanco-en-kit-delinia-id-67-x-102-4-x-35-cm-436309.html), [Leroy Merlin Delinia ID short wall unit](https://www.leroymerlin.es/productos/modulo-alto-de-cocina-blanco-en-kit-delinia-id-60-x-38-4-x-35-cm-436253.html), [IKEA ENHET kitchen (PT)](https://www.ikea.com/pt/en/p/enhet-kitchen-white-s49337171), [IKEA ENHET buying guide](https://www.ikea.com/cl/es/files/pdf/79/e1/79e11aaf/enhet_buying_guide_cl_final_final.pdf)
 - Base and tall units: [IKEA kitchen planning guide](https://www.ikea.com/es/es/files/pdf/42/b7/42b76661/guia-de-planificacion-de-cocinas-ikea_esp.pdf), [IKEA METOD base unit](https://www.islas.ikea.es/lagomera/es/pd/metod-armario-bajo-con-baldas-spr-49491619), [IKEA METOD tall unit for oven and microwave](https://www.islas.ikea.es/elhierro/es/pd/metod-armario-alto-horno-micro-2p-bld-spr-19492187), [IKEA METOD/MAXIMERA tall microwave unit](https://www.islas.ikea.es/lagomera/es/pd/metod-maximera-armario-para-microondas-puerta-2caj-blanco-blanco-spr-59461160), [Leroy Merlin Delinia ID base unit](https://www.leroymerlin.es/productos/modulo-bajo-de-cocina-blanco-en-kit-delinia-id-60-x-76-8-x-58-cm-436245.html), [Leroy Merlin Delinia ID semi-tall unit](https://www.leroymerlin.es/productos/modulo-semi-columna-de-cocina-blanco-en-kit-delinia-id-60-x-137-6-x-58-cm-436289.html)
