@@ -1,6 +1,6 @@
 # Home office
 
-Researched 2026-12-19; second pass 2026-12-20 (wall-mounted folding desks, desks with a shelf unit). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, MediaMarkt and PcComponentes (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (wall-mounted folding desks, desks with a shelf unit); third pass 2026-12-21 (wall shelves, desk lamps, ladder shelves, office cabinets with doors, secretary desks). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, MediaMarkt and PcComponentes (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -63,10 +63,37 @@ Nothing filed this round: catalog issues are at the cap of 5 (#147, #148, #149, 
 
 Second pass (2026-12-20): still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed.
 
+## Third pass (2026-12-21)
+
+Templates still have no office chair, drawer unit, wall shelf or desk lamp; `lamp` is the only light. #120 and #121 are still open.
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Wall shelf (single board) | a thick board with hidden brackets (floating look), or a thin board on visible metal brackets | 30–190 × 20–30 × 2–5 | 110 × 26 × 5 | board, optional two brackets |
+| Narrow wall shelf unit | tall open frame fixed to the wall, 4–5 shelves | 30 × 28 × 190 | 30 × 28 × 190 | two sides, shelves |
+| Ladder shelf | leaning A-frame or wall ladder, shelves getting deeper towards the floor; also a ladder desk with a top at about 75 | 60–110 × 29–45 × 110–180 | 65 × 35 × 180 | two slanted sides, shelves, optional top |
+| Office cabinet with doors | low (to desk height) or tall melamine cabinet, two hinged doors, adjustable shelves; metal versions too | 75–80 × 32–45 × 106–120 low, 175–180 tall | 80 × 40 × 120 | carcass, two doors, shelves, handles, plinth |
+| Secretary desk | cabinet whose front drops down into a writing surface, upper part on a base or legs (mid-century) | 80–130 × 45–70 × 73–137 | 80 × 45 × 110 | carcass, drop-down front, legs or plinth, optional drawers |
+| Desk lamp | round or square base, one or two arms (task lamp) or a short stem with a cone or cylinder shade | base Ø 14–21; height 37–67; shade Ø 7–19 | Ø 17 base, 45 high | base, stem or two arms, shade |
+
+Notes for the plan:
+
+- A wall shelf hangs on the wall: its height above the floor matters, like the wall-hung TV unit in #150 and the wall desk above. Over a desk it sits at about 110–130 from the floor.
+- A desk lamp sits on a desk, not the floor: the same "on top of another item" question as a TV on a TV unit. The existing `lamp` template is a floor lamp.
+- A ladder shelf is deeper at the bottom than the top: its footprint is the bottom depth.
+- A low office cabinet (about 120) clears a window sill only if the sill is higher; a tall one (180) never does.
+
+Still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed. When slots open, the order for this room stays: office chair, drawer unit on castors, then wall shelf (it also serves living room, bedroom and kitchen).
+
 ## Sources
 
 - Desks: [IKEA MITTZON sit-stand](https://www.islas.ikea.es/mallorca/es/pd/mittzon-escritorio-elevable-blanco-spr-89528239), [IKEA UPPSPEL](https://www.ikea.com/co/es/p/uppspel-base-escritorio-ajustable-negro-70511352), [Leroy Merlin Rivoli](https://www.leroymerlin.es/productos/mesa-escritorio-rivoli-roble-155x68x76-cm-88264353.html), [Leroy Merlin Iain (straight or L)](https://www.leroymerlin.es/productos/mesa-de-escritorio-iain-blanco-139x92x75-cm-82711006.html), [Leroy Merlin Adapta](https://www.leroymerlin.es/productos/mesa-escritorio-adapta-plus-blanco-artik-y-cemento-136x66x74-cm-90128856.html), [PcComponentes L desk](https://www.pccomponentes.com/vidaxl-escritorio-forma-de-l-madera-contrachapada-blanco-120x140x75-cm)
 - Chairs: [PcComponentes Euromof Sidney](https://www.pccomponentes.com/euromof-sidney-silla-de-oficina-blanca-negra), [PcComponentes Euromof Viena](https://www.pccomponentes.com/euromof-viena-silla-de-oficina-ergonomica-negra), [El Corte Inglés Sayl](https://www.elcorteingles.es/hogar/A40025733-silla-de-escritorio-ergonomica-sayl-herman-miller), [Carrefour Magno](https://www.carrefour.es/silla-de-escritorio-ergonomica-magno-negra/VC4A-34187912/p), [PcComponentes Vinsetto gaming](https://www.pccomponentes.com/vinsetto-silla-gaming-racing-giratoria-cuero-pu-con-altura-ajustable-blanca-negra), [PcComponentes ThunderX3 BC5](https://www.pccomponentes.com/thunderx3-bc5-silla-gaming-negra)
 - Wall-mounted desks: [IKEA NORBERG](https://www.ikea.com/cl/es/p/norberg-mesa-mural-abatible-con-almacenaje-blanco-20497928), [ManoMano wall table 100 × 60](https://www.manomano.es/p/mesa-montada-en-la-pared-abatible-plegable-mesa-de-cocina-escritorio-100-x-60-x-58-cm-color-efecto-de-madera-de-haya-11608976), [Chollometro VCM Teala 115 × 20 × 60](https://www.chollometro.com/ofertas/escritorio-de-madera-escritorio-de-pared-teala-60x115x20-vcm-1997067)
 - Desks with shelves: [Leroy Merlin Double 110 × 52 × 136](https://www.leroymerlin.es/productos/mesa-de-estudio-con-estanteria-double-color-blanco-y-roble-de-110x136x52cm-85238851.html), [Leroy Merlin Double 110 × 50 × 136](https://www.leroymerlin.es/productos/mesa-de-escritorio-con-estante-double-color-blanco-de-110x136x50cm-85201646.html), [IKEA MICKE with shelf](https://www.ikea.com/mx/es/p/micke-escritorio-negro-cafe-s49926749)
+- Wall shelves: [IKEA LACK shelf 110 × 26](https://www.islas.ikea.es/lagomera/es/pd/lack-estante-de-pared-art-60383519), [IKEA LACK wall shelf unit 30 × 28 × 190](https://www.islas.ikea.es/mallorca/es/pd/lack-estanteria-de-pared-blanco-art-60282186), [Hogare wall desk with shelf 120 × 25 × 60](https://www.liverpool.com.mx/tienda/pdp/escritorio-armable/1193781841)
+- Ladder shelves and desks: [Leroy Merlin 10-cube ladder shelf 110 × 29 × 110](https://www.leroymerlin.es/productos/estanteria-libreria-decoracion-10-cubos-en-forma-de-escalera-110-x-110-x-29-cm-roble-dormidan-95360013.html), [Madesa desk with ladder shelf](https://www.homedepot.com.mx/p/madesa-escritorio-alaska-estante-negro-madesa-mdfc0200168n-222573), [IKEA KALLAX desk 111 × 39 × 77](https://www.islas.ikea.es/lanzarote/es/pd/kallax-escritorio-tinte-blanco-art-90585101)
+- Office cabinets: [IKEA GALANT 80 × 45 × 120](https://www.islas.ikea.es/ibiza/es/pd/galant-armario-con-puertas-art-50365139), [MediaMarkt HOMCOM office cabinet](https://www.mediamarkt.es/es/product/_armario-de-oficina-924-012wt-homcom-blanco-175132945.html), [ManoMano Veltis 79 × 40 × 106](https://www.manomano.es/p/armario-archivador-armario-de-oficina-medio-veltis-2-cajones-melamina-roble-japones-y-blanco-mate-79x106x40-cm-90975256), [Leroy Merlin tall cabinet 180 × 79 × 42](https://www.leroymerlin.es/productos/armario-escobero-de-madera-con-2-puertas-y-3-baldas-en-blanco-180x79x42cm-16279795.html)
+- Secretary desks: [1stdibs mid-century secretaire listings](https://www.1stdibs.com/es/muebles/c%C3%B3modas-y-armarios/secretaires/escritorio-secreter-de-mediados-de-siglo-dise%C3%B1o-dan%C3%A9s-a%C3%B1os-60/id-f_28515862), [1stdibs drop-front secretary](https://www.1stdibs.com/es/muebles/c%C3%B3modas-y-armarios/secretaires/secretario-alto-de-mediados-de-siglo-con-frente-abatible/id-f_7610153)
+- Desk lamps: [IKEA SJÖMAKT](https://www.islas.ikea.es/tenerife/es/pd/sjomakt-lampara-de-escritorio-beige-art-90595666), [IKEA NYMÅNE](https://www.islas.ikea.es/tenerife/es/pd/nymane-flexo-carga-blanco-art-10448603), [IKEA RANARP](https://www.islas.ikea.es/lagomera/es/pd/ranarp-lampara-flexo-de-trabajo-hueso-art-30231315), [IKEA ISNÅLEN](https://www.islas.ikea.es/lagomera/es/pd/isnalen-lampara-trabajo-blanco-color-bronce-art-60501264)
 - Storage: [IKEA ALEX drawer unit](https://www.islas.ikea.es/menorca/es/pd/alex-cajonera-con-ruedas-blanco-art-80485423), [IKEA KALLAX](https://www.islas.ikea.es/elhierro/es/pd/kallax-estanteria-blanco-art-00275848), [IKEA BILLY](https://www.islas.ikea.es/elhierro/es/pd/billy-libreria-blanco-art-90522043), [Carrefour metal drawer unit](https://www.carrefour.es/cajonera-metalica/5020073708455/p), [ManoMano filing cabinet](https://www.manomano.es/p/nunca-usado-archivador-colgante-hhg-042-archivador-de-oficina-armario-de-acero-a4-con-cerradura-132x76x46cm-gris-gris-oscuro-76975285)
