@@ -1,6 +1,6 @@
 # Soft cushions and upholstery
 
-Researched 2026-12-19, revisited 2026-12-20 and 2026-12-21. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md).
+Researched 2026-12-19, revisited 2026-12-20 and twice on 2026-12-21. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md).
 
 ## How the app draws today
 
@@ -63,6 +63,38 @@ No change to the drawing code since the last revisit: `cushion` still has one `C
 - Give the cushion and base a fabric finish (rough, no metal), not the default roughness.
 - Bake seam darkening into the generator's vertex colours, opt-in per part, so non-cushion parts stay unchanged.
 - No sheen yet; record it as a desktop-only option alongside the lighting tiers.
+
+### Revisit, 2026-12-21 evening: cushions under the new shadows
+
+No change to cushions themselves: `cushion` still uses one `CUSHION_RADIUS = 5`, `partGeometry` still uses `RoundedBoxGeometry` (3 segments), and #145 and #155 are open with no PR (#155 is blocked by #145). What did change is the lighting: #117 landed soft shadows, and #240 added outline choice for tables and rugs (no effect on cushions).
+
+| Now (after #117) | Where | What it means for cushions |
+|---|---|---|
+| Every item part has `castShadow` and `receiveShadow` on | `src/scene/items.ts` `partMesh` | each new cushion is one more draw in the shadow pass, but only when the shadow is redrawn (`sun.shadow.autoUpdate = false`), never on a camera move. 6 more parts per 3-seat sofa is fine |
+| One sun shadow map over the whole plan, 2048 (high) or 1024 (low), `PCFShadowMap`, `radius 6`, `intensity 0.5` | `src/scene/lights.ts`, `src/model/lighting.ts` `QUALITY`, `shadowFrame` | a 10 × 8 m flat gives a frame ≈ 1 300 cm wide, so one texel is ≈ 0.65 cm (high) to ≈ 1.3 cm (low), blurred over several texels. A 0.75 cm gap between cushions is below that: **the sun will never darken cushion seams**. Baked seam darkening is still needed |
+| `normalBias = 1` cm, `bias = −0.0005` | `lights.ts` | a crowned face with smooth normals is curved, the classic place for shadow acne. 1 cm along the normal should cover a 2–3 cm crown; check the e2e screenshot for stripes on cushion tops, and raise the normal bias before adding triangles |
+| The back casts a soft shadow onto the seat | sun at (−300, 800, 500) | a free, blurred crease where the back meets the seat, on some sofa turns only. Don't rely on it: bake the crease darkening too |
+| Floor contact patches under each item | `src/scene/soft-light.ts` | already darken the floor under a sofa; nothing to add for cushions |
+| `NeutralToneMapping` on | `src/main.ts` | baked darkening is applied before tone mapping, so keep it mild (see below) or it reads as dirt |
+
+#### Correction: fabric roughness
+
+The earlier revisit said a default standard material gives a sofa a "plastic highlight". It doesn't: `MeshStandardMaterial` defaults are `roughness = 1` and `metalness = 0` ([docs](https://threejs.org/docs/pages/MeshStandardMaterial.html)), and `partMesh` sets neither. Fabric is already fully rough. A `surface` field still matters for wood and metal (lower roughness), not for upholstery.
+
+#### Seam darkening: vertex colours, not an AO map
+
+| Way | What it darkens | Cost | Verdict |
+|---|---|---|---|
+| Vertex colours (`color` attribute, `vertexColors: true`) | everything: sun, window spots and sky | one loop when the cached geometry is built; no texture, no UVs | use this. The material's `color` multiplies the vertex colour, so `tintClash` (which sets `material.color`) keeps working |
+| `aoMap` | ambient (sky) light only, per the docs | needs a texture and a UV layout per cushion size | skip: a texture per size breaks the geometry cache, and the sky is only part of the light |
+
+Rule, in the model so it can be tested: darkness at a vertex = `max(0, 1 − d / reach) · strength`, where `d` is the distance in cm to the nearest seam (the bottom face, a side touching another cushion, or the back/seat crease). Real sizes: `reach` 3–5 cm (default 4), `strength` 0.15–0.25 (default 0.2). Both stay the same at any cushion width. Vertex colour = `1 − darkness` on all three channels. Parts without seams get no `color` attribute and no `vertexColors`, so they're unchanged.
+
+#### For #155 (unchanged scope)
+
+- No sun-shadow work is needed: cushions get shadows through `partMesh` like every part.
+- Add seam darkening as above; it stays in #155's generator, so it is not a new issue.
+- Check the screenshot for acne on crowned faces.
 
 ## What makes upholstery read as soft
 
@@ -135,4 +167,5 @@ Seat height stays the sofa's `seatHeight`: the cushion's top is at the seat heig
 - [MeshPhysicalMaterial docs, threejs.org](https://threejs.org/docs/pages/MeshPhysicalMaterial.html): sheen properties and defaults, per-pixel cost
 - [MeshPhysicalMaterial cost, three.js forum](https://discourse.threejs.org/t/meshphysicalmaterial-can-i-measure-how-much-more-expensive-it-is/60398): material cost ranking and timing one mesh with a GPU query
 - [Cost of not reusing materials, three.js forum](https://discourse.threejs.org/t/cost-of-not-reusing-materials/18683): fewer materials, less setup work
+- [LightShadow docs, threejs.org](https://threejs.org/docs/pages/LightShadow.html): `normalBias` against acne, `radius` blur and banding
 - [RoundedBoxGeometry source, three.js dev branch](https://github.com/mrdoob/three.js/blob/dev/examples/jsm/geometries/RoundedBoxGeometry.js): `2·segments + 1` steps per axis, one flat step, non-indexed output
