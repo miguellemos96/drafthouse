@@ -12,7 +12,7 @@ import { createRoom } from './plan.ts'
 import { templateFor } from './placement.ts'
 import { OUTLINES, resolveMeasured, type Outline } from './templates.ts'
 
-export type FileError = 'not-json' | 'not-a-home' | 'newer-version'
+export type FileError = 'not-json' | 'not-a-home' | 'newer-version' | 'too-large'
 
 export type ReadResult = { ok: true; home: Home } | { ok: false; error: FileError }
 
@@ -34,7 +34,32 @@ export const toFile = (home: Home): string => JSON.stringify(home, null, 2)
 
 export const fileName = (home: Home): string => `${home.name?.trim() || 'home'}.drafthouse.json`
 
-export function fromFile(text: string): ReadResult {
+/**
+ * What an imported file may hold (#143). A home file can come from someone else, so it can't be big enough to
+ * hang the tab. The browser's own saved home isn't checked, so a home already saved always opens.
+ * The file size also lets the home and its backup fit in the browser's storage of about 5 MB.
+ */
+export const IMPORT_LIMITS = {
+  bytes: 2 * 1024 * 1024,
+  rooms: 100,
+  cornersPerRoom: 100,
+  openings: 500,
+  versions: 50,
+  itemsPerVersion: 500,
+  /** Any one string: a name, a link, a colour. */
+  textLength: 4096,
+  /** Objects and lists inside each other. A home needs about 8. */
+  depth: 20,
+} as const
+
+/** Reads a file the user picked, refusing one over the limits. A file over the size limit is never read. */
+export async function importFile(file: Pick<Blob, 'size' | 'text'>): Promise<ReadResult> {
+  if (file.size > IMPORT_LIMITS.bytes) return { ok: false, error: 'too-large' }
+  return fromFile(await file.text(), { limited: true })
+}
+
+/** Reads a home from its text. `limited` also applies the counts and lengths of IMPORT_LIMITS. */
+export function fromFile(text: string, { limited = false } = {}): ReadResult {
   let data: unknown
   try {
     data = JSON.parse(text)
@@ -43,6 +68,8 @@ export function fromFile(text: string): ReadResult {
   }
   const migrated = migrate(data, MIGRATIONS, FORMAT_VERSION)
   if (!migrated.ok) return migrated
+  // Before the shape check, which does more work the bigger the home is.
+  if (limited && isOverLimits(migrated.file)) return { ok: false, error: 'too-large' }
   return isHome(migrated.file) ? { ok: true, home: migrated.file } : { ok: false, error: 'not-a-home' }
 }
 
@@ -72,6 +99,31 @@ const isString = (value: unknown): value is string => typeof value === 'string'
 const isNumber = (value: unknown): value is number => typeof value === 'number' && Number.isFinite(value)
 const optional = <T>(value: unknown, check: (v: unknown) => v is T) => value === undefined || check(value)
 const hasNumbers = (value: unknown, keys: string[]) => isObject(value) && keys.every((k) => isNumber(value[k]))
+
+const isLongerThan = (value: unknown, max: number) => Array.isArray(value) && value.length > max
+
+/** Whether any text or key in the value is too long, or it is nested too deep. Fields the app doesn't know count too: they are saved. */
+const hasLongTextOrDepth = (value: unknown, depth = 0): boolean => {
+  if (isString(value)) return value.length > IMPORT_LIMITS.textLength
+  if (typeof value !== 'object' || value === null) return false
+  if (depth >= IMPORT_LIMITS.depth) return true
+  return Object.entries(value).some(([key, inner]) => key.length > IMPORT_LIMITS.textLength || hasLongTextOrDepth(inner, depth + 1))
+}
+
+/** Whether a file, whatever its shape, is over the counts and lengths of IMPORT_LIMITS. */
+const isOverLimits = (file: Data): boolean => {
+  const plan = isObject(file.plan) ? file.plan : {}
+  const rooms = Array.isArray(plan.rooms) ? plan.rooms : []
+  const versions = Array.isArray(file.versions) ? file.versions : []
+  return (
+    rooms.length > IMPORT_LIMITS.rooms ||
+    rooms.some((room) => isObject(room) && isLongerThan(room.corners, IMPORT_LIMITS.cornersPerRoom)) ||
+    isLongerThan(plan.openings, IMPORT_LIMITS.openings) ||
+    versions.length > IMPORT_LIMITS.versions ||
+    versions.some((version) => isObject(version) && isLongerThan(version.items, IMPORT_LIMITS.itemsPerVersion)) ||
+    hasLongTextOrDepth(file)
+  )
+}
 
 const MOUNTS: readonly Mount[] = ['floor', 'wall', 'ceiling', 'on-item']
 

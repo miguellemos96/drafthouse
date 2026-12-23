@@ -143,9 +143,12 @@ Deployment facts:
 - invariants:
   - I13 A home from a file or from localStorage is used only after it parses as JSON, migrates, and passes the full
     shape check; otherwise the current home stays as it was. Enforced: `src/model/saveFile.ts` `fromFile`, `migrate`,
-    `isHome`; `src/ui/file-buttons.ts` `mountFileButtons`; `src/model/autosave.ts` `loadHome`.
-  - I14 A product's link and photo URL are set as `href` or `src` only when they are `http:` or `https:`.
-    Enforced: `src/model/linkProduct.ts` `safeHttpUrl`; `src/ui/item-panel.ts` (render of `link` and `photo`).
+    `isHome`; `src/ui/file-buttons.ts` `mountFileButtons`; `src/model/autosave.ts` `loadHome`. An imported file is
+    also refused over set sizes and counts. Enforced: `src/model/saveFile.ts` `importFile`, `IMPORT_LIMITS`.
+  - I14 A product's link is set as `href` only when it is `http:` or `https:`. Its photo is set as `src` only when it
+    is `https:` on a public host name, and only once the user opens the item. A public name that resolves to a private
+    address is not caught. Enforced: `src/model/linkProduct.ts` `safeHttpUrl`, `safePhotoUrl`;
+    `src/ui/item-panel.ts` (render of `link` and `photo`).
   - I15 The product link opens with `rel="noopener noreferrer"` and the photo loads with no referrer. Enforced:
     `src/ui/item-panel.ts` (`link.rel`, `photo.referrerPolicy`).
   - I16 The link reader's answer is reduced to known fields of the expected types, and unknown error codes become

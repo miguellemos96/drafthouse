@@ -105,3 +105,27 @@ export const safeHttpUrl = (url: string | undefined): string | undefined => {
     return undefined
   }
 }
+
+// Names that only mean something on the visitor's own machine or network.
+const LOCAL_SUFFIXES = ['localhost', 'local', 'localdomain', 'internal', 'intranet', 'private', 'lan', 'home', 'corp', 'home.arpa']
+
+/**
+ * Whether a URL's host is a name on the public internet. Every IP address is refused, public ones too: no shop
+ * serves photos from a bare address. A public name that points to a private address can't be told apart here.
+ */
+const isPublicHost = (hostname: string): boolean => {
+  const host = hostname.replace(/\.$/, '')
+  // `new URL` has already turned every way of writing an IPv4 address into four decimal numbers.
+  if (host.startsWith('[') || /^[\d.]+$/.test(host) || !host.includes('.')) return false
+  return !LOCAL_SUFFIXES.some((suffix) => host.endsWith(`.${suffix}`))
+}
+
+/**
+ * The photo's URL if the app may load it: https, on a public host. A photo loads by itself when its item opens, and
+ * the home can come from someone else's file, so it must not reach the visitor's network (#143).
+ */
+export const safePhotoUrl = (url: string | undefined): string | undefined => {
+  if (!url || !URL.canParse(url)) return undefined
+  const { protocol, hostname } = new URL(url)
+  return protocol === 'https:' && isPublicHost(hostname) ? url : undefined
+}

@@ -59,8 +59,9 @@ body > #language { position: fixed; top: var(--space-6); right: var(--space-6); 
 #settings label { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); }
 #settings select { font: inherit; padding: var(--space-1) var(--space-2); }
 #view-toggle { position: fixed; top: var(--space-6); left: var(--space-6); z-index: 1; font: inherit; padding: var(--space-2) var(--space-5); }
-#file-buttons { position: fixed; top: var(--space-6); left: 50%; transform: translateX(-50%); z-index: 1; display: flex; flex-wrap: wrap; gap: var(--space-4); justify-content: center; max-width: calc(100% - 32px); }
-#file-buttons button { font: inherit; padding: var(--space-2) var(--space-5); }
+/* Above the version bar, which sits right below: an error that takes several lines still shows. */
+#file-buttons { position: fixed; top: var(--space-6); left: 50%; transform: translateX(-50%); z-index: 2; display: flex; align-items: flex-start; gap: var(--space-4); justify-content: center; max-width: calc(100% - 32px); }
+#file-buttons button { font: inherit; flex: none; padding: var(--space-2) var(--space-5); }
 #history { position: fixed; top: 52px; left: var(--space-6); z-index: 1; display: flex; gap: var(--space-4); }
 #history button { font: inherit; padding: var(--space-2) var(--space-5); }
 #versions { position: fixed; top: 52px; left: 50%; transform: translateX(-50%); z-index: 1; display: grid; gap: var(--space-3); width: 300px; max-width: calc(100vw - 24px); box-sizing: border-box; padding: var(--space-4) var(--space-5); }
@@ -75,7 +76,7 @@ body > #language { position: fixed; top: var(--space-6); right: var(--space-6); 
 #version-prices p { margin: 0; }
 #versions [hidden], #versions .buttons[hidden] { display: none; }
 #snap-toggle { position: fixed; top: 92px; left: var(--space-6); z-index: 1; font: inherit; padding: var(--space-2) var(--space-5); }
-#file-message { flex-basis: 100%; margin: 0; padding: var(--space-3) var(--space-5); text-align: center; }
+#file-message { margin: 0; padding: var(--space-2) var(--space-5); }
 #add-room { position: fixed; left: var(--space-6); bottom: var(--space-6); z-index: 1; display: grid; gap: var(--space-3); width: 220px; max-width: calc(100% - 48px); padding: var(--space-5) var(--space-6); }
 #add-room h2 { margin: 0; font-size: 1rem; }
 #add-room label { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); }

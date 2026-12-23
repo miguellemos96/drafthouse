@@ -389,7 +389,11 @@ window.drafthouse = {
 showClashes(store.get().plan, currentVersion(store.get()).items)
 
 const toggle = mountViewToggle(document.body, rig.isTopView, setTopView)
-const fileButtons = mountFileButtons(document.body, store, { canImport: !viewOnly })
+const fileButtons = mountFileButtons(document.body, store, {
+  canImport: !viewOnly,
+  // An imported item with the selected item's id isn't open until the user selects it, so its photo doesn't load (#143).
+  onImport: () => itemControls.deselect(),
+})
 // On a phone, versions can be switched but not duplicated, renamed or deleted.
 const versionBar = mountVersionBar(document.body, store, { canEdit: !viewOnly })
 // Each panel has a `render` that redraws its text in the current language.

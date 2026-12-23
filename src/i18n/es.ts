@@ -38,6 +38,7 @@ export const es: Strings = {
   'file.error.not-json': 'No se pudo leer ese archivo: no es un archivo de DraftHouse.',
   'file.error.not-a-home': 'Ese archivo no es una casa de DraftHouse.',
   'file.error.newer-version': 'Ese archivo se guardó con una versión más reciente de DraftHouse.',
+  'file.error.too-large': 'Casa demasiado grande.',
   'file.error.unreadable': 'No se pudo abrir ese archivo.',
   'template.box': 'Caja',
   'template.sofa': 'Sofá',

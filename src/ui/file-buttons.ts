@@ -1,13 +1,14 @@
 // Export and Import buttons: download the home as a .drafthouse.json file, or open one.
 // A file that can't be opened shows a message and leaves the current home as it was.
 // In view-only mode (phones) there is only Export.
+// `onImport` runs just before an imported home replaces the current one.
 import { t, type StringKey } from '../i18n/index.ts'
-import { fileName, fromFile, toFile, type FileError } from '../model/saveFile.ts'
+import { fileName, importFile, toFile, type FileError, type ReadResult } from '../model/saveFile.ts'
 import type { Store } from '../model/store.ts'
 
 export type FileButtons = { render: () => void }
 
-export function mountFileButtons(parent: HTMLElement, store: Store, { canImport = true } = {}): FileButtons {
+export function mountFileButtons(parent: HTMLElement, store: Store, { canImport = true, onImport = () => {} }: { canImport?: boolean; onImport?: () => void } = {}): FileButtons {
   const bar = document.createElement('div')
   bar.id = 'file-buttons'
 
@@ -50,17 +51,19 @@ export function mountFileButtons(parent: HTMLElement, store: Store, { canImport 
     const file = input.files?.[0]
     input.value = '' // so choosing the same file again fires another change
     if (!file) return
-    let text: string
+    let result: ReadResult
     try {
-      text = await file.text()
+      result = await importFile(file)
     } catch {
       error = 'unreadable'
       render()
       return
     }
-    const result = fromFile(text)
     error = result.ok ? null : result.error
-    if (result.ok) store.set(result.home)
+    if (result.ok) {
+      onImport()
+      store.set(result.home)
+    }
     render()
   })
 
