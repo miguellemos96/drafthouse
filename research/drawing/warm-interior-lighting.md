@@ -136,3 +136,90 @@ Sources for this revisit:
 - LightProbe docs (diffuse only, works like an irradiance map): <https://threejs.org/docs/pages/LightProbe.html>
 - Environment maps already give irradiance, so a probe would count it twice: <https://discourse.threejs.org/t/threejs-light-probes/55981>
 - `toneMapped` and post-processing: <https://discourse.threejs.org/t/pmndrs-post-processing-tone-mapping-guidance/59374>
+
+## Revisit 2026-12-23
+
+#117 (PR #245) landed the base lighting: Neutral tone mapping, light colours in kelvin in `src/model/lighting.ts`, `toneMapped: false` on overlays, and warm spot lights at the windows. Reflections (`RoomEnvironment`) and glowing lamps are not built. This round measures whether item colours still read true, which matters most in an app for comparing products.
+
+### 1. Colours come out darker, pinker and more saturated than chosen
+
+Flat box tops in full sun, no window, quality high, read back from the canvas (headless, software WebGL):
+
+| Chosen | Drawn | | Chosen | Drawn |
+|---|---|---|---|---|
+| `#ffffff` white | `#e5d3ce` | | `#5b7083` slate | `#404e5e` |
+| `#f2efe9` off-white | `#d9c5bb` | | `#8a9a7b` sage | `#747856` |
+| `#d9c6a5` light wood | `#c2a17e` | | `#c0392b` red | `#ae2107` |
+| `#808080` grey | `#695e5b` | | `#222222` black | `#120803` |
+| `#a0522d` brown | `#903c08` | | default wall `#f2efe9`, back wall | `#af998c` |
+
+Causes, from three.js 0.187's shader source and a small model of our lights (within a few steps of the table for mid and light colours, further off for black):
+
+| Cause | Effect |
+|---|---|
+| Neutral subtracts up to 0.04 (linear) from every channel. That suits a scene whose surfaces also reflect about 4 % of an environment; ours has none | darks turn nearly black, mid colours gain saturation |
+| 4300 K sun with nothing to balance it: the sky is only slightly cool | white and grey turn pink |
+| A white surface facing up gets about 0.87 of full light, a wall about 0.58 | walls look grey-brown |
+
+Options, from the same model. Mean colour difference (ΔE, CIE76) over the 9 tops; lower is truer:
+
+| Setting | Mean ΔE | White top | Black top | Default wall |
+|---|---|---|---|---|
+| today | 13.5 | `#e7d5cf` | `#0c0402` | `#b09b8e` |
+| exposure 1.2 | 11.3 | `#f0ded8` | `#0e0603` | `#c1aa9c` |
+| sun 5200 K, exposure 1.3 | 8.5 | `#f3e7e6` | `#0c0605` | `#c8b7ac` |
+| today, without the 0.04 subtraction | 8.3 | `#ead9d3` | `#1f1c1b` | `#b7a397` |
+| **sun 5200 K, exposure 1.15, without the subtraction** | **4.1** | `#f0e5e4` | `#211f1f` | `#c3b3aa` |
+| sun 5600 K, exposure 1.15, without the subtraction | 3.3 | `#f0e8e8` | `#212020` | `#c3b6ad` |
+
+Recommended:
+
+1. Now, two numbers in `LIGHTING`: sun 5200 K and exposure about 1.3. No shader change.
+2. Then remove the subtraction: `CustomToneMapping` with our own curve (only the highlight roll-off). It patches a three.js shader chunk, so pin it with a test. Go back to exposure 1.15.
+3. If `RoomEnvironment` lands instead, keep Neutral as it is: the reflections then supply what it subtracts. Measure again, and lower the sky light.
+
+This reverses our earlier advice of a ~3500 K key, and goes past the 4300 K that #117 chose: warmth should come from lamps and windows, not from the light on every surface. The model has flat, matte, sunlit surfaces only, so judge the final numbers in a screenshot.
+
+**Test to add:** a pure `renderedColour(hex, normal)` in the model, pinned so that white, grey and black tops stay within a set ΔE of their own colour.
+
+### 2. Window light is strong, orange, and passes through walls
+
+A 120 × 120 cm window in the back wall, 60 cm from an inside wall. Floor colour on the window's axis, by distance from the wall:
+
+| | 40 cm | 120 cm | 200 cm | 260 cm |
+|---|---|---|---|---|
+| without the window | `#bf9e7c` | `#bf9e7c` | `#be9d7b` | `#be9d7b` |
+| with it | `#f9be8f` | `#f8bc8c` | `#edb787` | `#dbad83` |
+
+- It draws a bright orange disc, not a window-shaped patch, and nearly hides the floor's texture.
+- **It leaks:** the next room's floor turns `#d6ae8a` at 40 cm behind the inside wall (`#c2a485` without the window) and only fades out after about 2 m. Spot lights without shadows ignore walls.
+- Daylight is 5500–6500 K. 3400 K is lamp light.
+
+| Fix | Leak | Cost |
+|---|---|---|
+| Fewer lumens (about 80) and 5000 K | fainter, still there | none |
+| **A light patch on the floor**: the window's outline thrown along the sun's direction, clipped to the room, drawn like the contact patches but additive | none | 1 draw call for all windows; drops all 4 spot lights from every material |
+| Shadows on the spot lights | none | 1 more shadow map and texture per window |
+
+The floor patch is the best fit: right shape, no leak, any number of windows (today only the first 4 in plan order light up), and cheaper. It lights the floor only, not furniture standing in it.
+
+### 3. The low tier still pays for 4 spot lights
+
+`createLights` always makes `QUALITY.high.windowLights` (4) spots, and low only sets the extra 2 to intensity 0. In three.js a light at intensity 0 is still computed for every lit pixel; only its result is zero. So tablets run the loop for 4 lights, also in a home with no windows. Making the pool from the starting quality fixes it for tablets. Setting `visible = false` on the extras would recompile the materials once, which is acceptable at a step-down and not while editing. The floor patch above removes the question.
+
+### 4. Lamps, when they come
+
+- Point lights leak through walls just like the windows. Prefer a glowing shade plus a soft round light patch on the floor, clipped to the lamp's room, over a real `PointLight`.
+- The rest of the earlier plan holds: a `glow` flag on `Part`, and a resting emissive that survives selection.
+
+### Suggested issues (not filed: the cap of 3 is full with #145, #155, #247)
+
+1. **True colours under the warm light** (section 1). First: it changes every item, wall and floor.
+2. **Window light as a patch on the floor** (sections 2 and 3).
+3. **Lamps that glow** (section 4).
+
+### Sources (this round)
+
+- three.js 0.187 source, as installed: `tonemapping_pars_fragment.glsl.js`, `lights_pars_begin.glsl.js`, `lights_fragment_begin.glsl.js`
+- [What Khronos PBR Neutral is for, Blender pull request](https://projects.blender.org/blender/blender/pulls/118936): made for grayscale lighting, so tinted lights fall outside it
+- [Lights at intensity 0 are still computed, three.js forum](https://discourse.threejs.org/t/dynamically-disable-enable-lights-at-runtime/6545)
