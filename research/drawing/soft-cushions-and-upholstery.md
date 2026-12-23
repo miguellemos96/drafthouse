@@ -1,6 +1,6 @@
 # Soft cushions and upholstery
 
-Researched 2026-12-19, revisited 2026-12-20, twice on 2026-12-21 and on 2026-12-23. **Building #155? Read "Revisit, 2026-12-23" first: it corrects parts of the sketch.** Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md).
+Researched 2026-12-19, revisited 2026-12-20, twice on 2026-12-21 and twice on 2026-12-23. **Building #155? Read "Revisit, 2026-12-23" and the "Evening check" after it first: they correct parts of the sketch.** Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md).
 
 ## How the app draws today
 
@@ -143,6 +143,43 @@ The "Rounded box from a table" in [rounded-and-bevelled-boxes.md](rounded-and-be
 #### Issues
 
 None filed: the `drawing` label is at its cap (#145, #155, #247), and all of this belongs in #155.
+
+### Evening check, 2026-12-23: crowned cushions seen in the app
+
+The generator from the last revisit was drawn in the app on `main` (`213ab64`), high quality: a 235 × 90 × 85 cm straight sofa with a base, a back frame, two arms, and three seat and three back cushions, in a dark and a light fabric. Judged from screenshots on a desktop PC. #155 is parked: its split needs 7 existing tests changed, which is the owner's call.
+
+| Question | Seen | For #155 |
+|---|---|---|
+| What changes the look most? | The split. Without any crown, the sofa already reads as a sofa and not as blocks | If #155 is cut down, keep the split and drop the rest |
+| What does the crown add? | A soft change of shade across each back cushion. On the seats it is faint | Keep it: 3 cm on backs, 2 cm on seats |
+| Crown the whole face or only the flat part? | Flat part only: backs show dark, dished patches. Whole face: smooth | Whole face. The measured upward turn does show |
+| 4 or 8 steps? | Only 82 of 921 600 pixels differ by more than 8 levels (of 255) | 4 steps |
+| Stripes (shadow acne) on crowned faces? | None in either fabric, with today's `normalBias` of 1 cm. Low quality wasn't tried | No light change needed |
+| Baked seam darkening (4 cm reach, 20 %)? | Hardly visible: at most 14 levels on the dark fabric and 20 on the light one. The round edges and the gaps already read as dark lines | **Drop it from #155** (corrects our advice). It saves the vertex colours and their rule |
+
+#### Cost of one sofa
+
+| | Today | Split and crowned |
+|---|---|---|
+| Parts (draw calls, before shadows) | 4 | 10 |
+| Triangles | 1 488 | 8 112 |
+| Vertices | 4 464 | 5 100 |
+| Building the geometry | not measured | under 1 ms |
+
+The draw calls are the real cost: 6 more per sofa, and again in the shadow pass when it is redrawn. All ten parts share one shade and fabric, so merging parts (see [performance-on-tablets.md](performance-on-tablets.md)) brings them back to one.
+
+#### Layout that worked
+
+- Base: floor to `seatHeight − 14`, full depth, 1 cm back from the cushions' front, radius 1.5. Its top edge catches the light as a thin pale line under the cushions.
+- Seat cushions: from the front of the back to the sofa's front, not under the back.
+- Back: a 6 cm frame, 3 cm lower than the cushions, with the cushions in front of it from the seat height up.
+- Every part measured exactly its part's size, with the crown taken out of the thickness.
+
+Not tried: chaise and corner layouts, armchairs, piping.
+
+#### Issues
+
+None filed: the `drawing` label is at its cap (#155, #247, #284).
 
 ## What makes upholstery read as soft
 
