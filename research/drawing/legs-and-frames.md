@@ -132,6 +132,36 @@ The part's centre is then halfway between top and foot in x and z. Its box in pl
 
 **Order once slots free up:** the `leg` piece (issue 1 below, now with shear and with inset added to the outline's), then contact patches that follow the outline and the feet (issue 5), then merging by shade.
 
+### Revisit, 2026-12-23 evening: one transform for every wooden leg
+
+`legs` is still flush and straight, now chamfered (#145) and wood-grained (#118). A drawing slot is free, so the leg piece is filed as the issue below. Everything here was run on `main`'s own `legs`, `partGeometry` and `writeSurfaceUvs`.
+
+**Real square legs taper on the two inside faces only.** The outer faces stay plumb, and the taper starts just below the apron. Tapering all four faces reads as spindly. This needs no second shape: it is an even taper whose foot is moved out by half the thickness it loses.
+
+| Leg | `taper` | Foot moved out, in x and z |
+|---|---|---|
+| Straight (today) | 1 | 0 |
+| Even taper (round legs) | 0.6–0.8 | 0 |
+| Inside faces only (square legs) | 0.6–0.8 | `top · (1 − taper) / 2` |
+| Splayed | 0.6–0.8 | more than that |
+
+**Build it by moving the vertices of today's leg**, chamfered box or cylinder alike. With `d` running from 0 at the top to 1 at the foot and `s = 1 − (1 − taper) · d`: `x → x · s + splay.x · d`, the same for z, y unchanged. This replaces both the tapered `CylinderGeometry` and the separate shear matrix above.
+
+| Measured | Triangles, vertices | Foot | Worst angle between normal and face |
+|---|---|---|---|
+| Square 6 cm, straight | 108, 324 | flush | 32° (the chamfer's own corners) |
+| Square 6 cm, taper 0.6, inside faces only | the same | outer face still at 3.0 cm, plumb | 44° (same corners) |
+| Round 3.5 cm, straight | 96, 148 | flush | 7.5° |
+| Round 3.5 cm, taper 0.65, foot 4 cm out | the same | level, 3.4 cm past the leg's top edge | 7.6° |
+
+- **Normals:** the taper is not one matrix, so correct each normal by hand; `computeVertexNormals` would facet the un-indexed chamfered box. With `a = x · (1 − taper) / H − splay.x / H` (x before moving, `b` the same in z): `nx' = nx / s`, `nz' = nz / s`, `ny' = ny − a · nx' − b · nz'`, then normalise.
+- **Order:** write the texture coordinates on the straight leg, then move the vertices. The grain then follows the leg and narrows with it, up to 1 / taper (1.7 times at 0.6).
+- **Staying in the footprint:** the foot reaches `splay − top · (1 − taper) / 2` past the leg's top edge, so the inset must be at least that. On small items cut the splay first, then the inset, never the thickness.
+
+**Round wooden legs smear their grain today.** `writeSurfaceUvs` picks x or z per vertex, so on two of the four diagonals a face mixes the two. On a 24-segment chair leg, 2 of the 24 side faces squeeze the pattern up to 4.6 times. Give an upright cylinder's side `u = height`, `v = angle × radius`, with the angle taken from the seam (the last column of vertices is a full turn, not 0). It is a thin strip on a 4 cm leg, so low priority alone, but worth doing with this piece.
+
+**Segments:** 16 are enough for legs under 6 cm (64 triangles instead of 96; 0.03 cm off a true circle).
+
 ## What makes legs and frames read right
 
 | Cue | What it is | Why it matters |
@@ -169,7 +199,7 @@ In the model (pure, tested):
 
 In the scene:
 
-- A tapered leg is one `CylinderGeometry(top / 2, top · taper / 2, length)` (round) or the same with 4 segments turned 45° (square). For splay, set its length to the distance from top to foot and turn it with `quaternion.setFromUnitVectors(up, footToTop)`. (Superseded: shear it instead, see the 2026-12-23 revisit.)
+- A tapered leg is one `CylinderGeometry(top / 2, top · taper / 2, length)` (round) or the same with 4 segments turned 45° (square). For splay, set its length to the distance from top to foot and turn it with `quaternion.setFromUnitVectors(up, footToTop)`. (Superseded: move the vertices instead, see the 2026-12-23 evening revisit.)
 - Cache geometry by `(shape, top, taper, length)`, rounded to the millimetre, as for rounded boxes.
 
 ### Frame part: sketch
@@ -206,7 +236,7 @@ A sofa's seat height stays its `seatHeight`: raising it on legs shortens the bas
 | Classic / farmhouse | thick square or turned legs with aprons and stretchers, no splay |
 | Platform / minimal | plinth set back so the piece seems to float |
 
-## Suggested issues (not filed: the drawing issue cap of 3 is full)
+## Suggested issues (1 is filed as #273)
 
 1. **Tapered, inset and splayed legs in the toolkit**: a `leg` piece with taper, inset and splay as real sizes; chairs, tables and coffee tables use it; feet stay in the footprint. Improves every legged piece at once.
 2. **Sofas and armchairs on legs**: a raised base on 4–15 cm legs, with a plinth option; seat height unchanged.
@@ -227,5 +257,6 @@ A sofa's seat height stays its `seatHeight`: raising it on legs shortens the bas
 - [Furniture leg height guide, Hammersmith](https://hammersmith.com.au/blogs/news/furniture-leg-height-guide): choosing leg heights
 - [DIY hairpin leg table, Dwell](https://www.dwell.com/article/diy-hairpin-leg-table-e9b9d4b8) and [28 inch hairpin leg, Lee Valley](https://www.leevalley.com/en-us/shop/hardware/table-hardware/legs/legs/111126-28-inch-steel-hairpin-leg): rod sizes and heights
 - [BufferGeometry source, three.js](https://github.com/mrdoob/three.js/blob/dev/src/core/BufferGeometry.js): `applyMatrix4` and normals (read in our installed copy)
+- Inside-face tapers, from search summaries, not read in full: [Fine Woodworking forum](https://www.finewoodworking.com/forum/tapering-table-legs-on-inside-outside-or-all-around), [Woodworkers Institute](https://woodworkersinstitute.com/making-an-end-table-part-2/), [Canadian Woodworking](https://canadianwoodworking.com/project/build-a-gorgeous-hall-table/)
 - Pedestal foot sizes, from search summaries, not read in full: [Homestyler](https://www.homestyler.com/article/the-ultimate-guide-to-designing-stable-and-ergonomic-pedesta), [Povison](https://www.povison.com/blog/buying-guide/pedestal-dining-table-guide-small-dining-rooms.html), [Fine Woodworking forum](https://finewoodworking.com/forum/pedestal-table-minimum-base-size)
 - Legs under round and oval tops, from search summaries: [tablelegs.com](https://tablelegs.com/resources-how-tos/dining-table-design-basics) (about 10 cm overhang), [Fine Woodworking forum](https://finewoodworking.com/forum/placement-of-legs-on-an-eliptical-table)
