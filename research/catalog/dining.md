@@ -1,10 +1,10 @@
 # Dining
 
-Researched 2026-12-19; second pass 2026-12-20 (folding and wall tables, high bar tables, bench sizes from Spain); third pass 2026-12-21 (pendants, rugs and carts around the table); fourth pass 2026-12-23 (round and oval tables, chairs with arms, high chairs, taller display cabinets, bar cabinets). Sizes are width × depth × height in cm, from product pages of IKEA, El Corte Inglés, Carrefour and Sklum (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (folding and wall tables, high bar tables, bench sizes from Spain); third pass 2026-12-21 (pendants, rugs and carts around the table); fourth pass 2026-12-23 (round and oval tables, chairs with arms, high chairs, taller display cabinets, bar cabinets); fifth pass 2026-12-23 (square and narrow kitchen tables, extendable consoles, pedestal foot, arm height, folding chairs). Sizes are width × depth × height in cm, from product pages of IKEA, El Corte Inglés, Carrefour and Sklum (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
-From `src/model/templates.ts`: `table` (160 × 90 × 75, top and four square legs; since #146 and #240 the top can be square, rounded or oval) and `chair` (45 × 50 × 85, seat, back, four round legs). Styles for chairs and dining tables come with #120; a sideboard is filed as #149 (living room round).
+From `src/model/templates.ts`: `table` (160 × 90 × 75, top and four tapered legs set in from the edge, since #273; since #146 and #240 the top can be square, rounded or oval) and `chair` (45 × 50 × 85, seat, back, four round legs, slightly splayed). Styles for chairs and dining tables come with #120, which waits for #119, which waits for the owner; a sideboard is filed as #149 (living room round).
 
 ## Kinds, sizes and parts
 
@@ -73,6 +73,31 @@ What this means for the app:
 - **High chairs are missing**, and resizing `chair` puts the seat at the wrong height. They fit the kids' room list too, but stand in the dining area.
 - **Corner benches:** a second search again found no ready-made L-shaped size. Straight storage benches are about 130 × 46 × 51. Stop looking; two benches cover it.
 
+### Fifth pass: small tables, folding chairs and missing measurements (2026-12-23)
+
+Sizes come from shop listings as search results show them. **(few)** marks a range resting on one or two products.
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Square table | four legs, or a central pedestal | 80 × 80 or 90 × 90, H 75–78 (mostly shops outside Spain) | 80 × 80 × 75 | square top; legs, or column and foot |
+| Narrow kitchen table, extendable | plain top on four legs, often white with a wood-look top | closed 100–110 × 60–70, open 145–170 | 110 × 70 × 75 (closed) | top, leaf seam, legs |
+| Extendable console | looks like a slim console when closed, opens into a full dining table with several leaves | closed 51 × 90, open 237 × 90 (few) | 51 × 90 × 75 (closed) | top, leaves, two side frames |
+| Round table that opens to an oval | a middle leaf splits the round top | closed Ø 120, open 180 × 120, H 75 (few) | Ø 120 × 75 (closed) | two half tops, leaf, legs or pedestal |
+| Pedestal foot | wide disc under one column | foot about half the top: Ø 60 under a Ø 120 top (unconfirmed: one search summary, product page not identified) | foot = half the top | column, foot |
+| Folding chair | crossed legs, thin seat and back; metal with a pad, or slatted wood | open 43–49 × 45–47 × 74–80, seat 43–45; folded 88–91 × 44–50 × 8–10 | 45 × 47 × 78 | seat, back, two crossed leg frames |
+| Dining chair with arms, arm height | woven seat and arms on a thin steel frame | 57 × 57 × 73, seat 49.5, arms at 66 (few) | arms at 66 | as in the fourth pass |
+| High table set | table with two to six stools, wood-look top on a thin metal frame | 120 × 60 × 105, stool seat at 74 (few) | 120 × 60 × 105 | as in the second pass |
+
+What this means for the app:
+
+- **Arm height is no longer a guess:** arms at about 66 pass under the app's 75-high table, whose top is 4 thick (underside at 71). Leave at least 3 between them.
+- **Square and narrow tables already work** by resizing `table`. They would make good presets: 80 × 80 and 110 × 70.
+- **Pedestal, a starting point for #120:** a foot half as wide as the top (unconfirmed, judge it by eye), so it scales with the table and never needs stretching.
+- **Folding chairs** are a chair style (crossed legs). Folded, they lean on a wall and hardly matter to the plan.
+- **An extendable console** is the piece here most worth planning around: it needs almost five times its closed length. It has the same two-footprint problem as the folding tables.
+- **Benches with a back** turned up no labelled sizes from Spain or Portugal again. Keep the first-pass range (total height with a back about 77, from one listing outside Spain).
+- **Cantilever chairs** (one bent tube, no back legs) turned up no sizes either. Treat one as a normal chair footprint until better data appears.
+
 ## Gaps and what was filed
 
 | Gap | Why it matters | Filed |
@@ -90,6 +115,11 @@ What this means for the app:
 | High chair | common in family homes; no template has its seat height or tray | not filed (cap reached, 5 open); after the dining bench |
 | Bar cabinet | less common; a wardrobe or sideboard resized is close | not filed: low priority |
 | Pendant and rug placement | the existing lamp and rug cover them; a default "dining pendant" size and hang height would help | not filed; could be a lamp style in #121 |
+| Square, narrow and round-to-oval tables | resizing `table` covers the closed shapes | no issue needed; presets could come with #120 |
+| Folding chair | common spare seating | not filed: a chair style in #120, low priority |
+| Extendable console | common in small flats; needs an open and a closed state | not filed (cap reached); with the other folding tables |
+
+Order to file when slots open: dining bench, high chair, wall-mounted folding table (one open and closed state for all the folding tables), then the serving cart.
 
 ## Sources
 
@@ -110,3 +140,6 @@ What this means for the app:
 - Storage bench: [El Corte Inglés Byron](https://www.elcorteingles.es/hogar/A200387222-banco-tapizado-con-almacenaje-byron/)
 - Display cabinets, fourth pass: [JYSK SANDBY](https://jysk.es/comedor/vitrinas/vitrina-sandby-2-puertas-roble-natural-negro), [El Corte Inglés Limoux](https://www.elcorteingles.es/hogar/A44432892-vitrina-con-2-cajones-limoux-el-corte-ingles), [Leroy Merlin 80 × 36 × 164](https://www.leroymerlin.es/productos/vitrina-de-exposicion-de-vidrio-mueble-de-almacenamiento-con-4-estantes-y-2-puertas-164-3-x-80-5-x-36-3-cm-salon-despacho-blanco-99320815.html)
 - Display cabinets: [IKEA HEMNES](https://www.ikea.com/cl/es/p/hemnes-vitrina-menta-grisaceo-cafe-s19602341), [IKEA MALSJÖ](https://www.ikea.com/mx/es/p/malsjoe-vitrina-tinte-negro-60303481)
+- Fifth pass, small and extendable tables: [Paris 80 × 80 × 75](https://www.paris.cl/mesa-eames-cuadrada-80x80x75cm-MKO9R9LZDI.html), [Sodimac 90 × 90 × 75](https://www.sodimac.com.pe/sodimac-pe/articulo/113090109/Mesa-Comedor-Madera90X90X75Cm/113090128), [Leroy Merlin Phyna 100–145 × 60](https://www.leroymerlin.es/productos/mesa-de-cocina-extensible-phyna-100-145-x60-cm-color-blanco-gris-88918479.html), [Leroy Merlin PT Hera 110–170 × 70](https://www.leroymerlin.pt/produtos/mesa-de-cozinha-portus-hera-110-170-x70-cm-82332290.html), [Leroy Merlin 51–237 × 90](https://www.leroymerlin.es/productos/mesa-de-comedor-extensible-madera-51-237x90-cm-marron-89199950.html), [Continente Ø 120 to 180](https://www.continente.pt/produto/mesa-de-jantar-extensivel-mocha-rodes-kasa-8818251.html)
+- Fifth pass, chairs: [IKEA VIHALS folding](https://www.islas.ikea.es/lagomera/es/pd/vihals-silla-plegable-blanco-art-30569104), [Leroy Merlin metal folding](https://www.leroymerlin.es/productos/10-0006218-70424027.html), [Decathlon Homcom folding](https://www.decathlon.es/es/p/mp/sillas-plegables-homcom-48-5x47x75-cm-negro/bedd3825-1ffc-4646-bf99-c27e5e9d5e59/c1), [Action folding](https://www.action.com/es-es/p/3015769/silla-plegable/), [Chollometro, Sklum New Tulua with arms](https://www.chollometro.com/ofertas/silla-de-comedor-con-reposabrazos-en-ratan-sintetico-y-acero-new-tulua-1925816)
+- Fifth pass, high table set: [Vetonek 120 × 60 × 105](https://vetonek.com/en/products/mesa-alta-y-taburetes-de-bar-3-piezas-negro-1)
