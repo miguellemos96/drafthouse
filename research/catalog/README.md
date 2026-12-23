@@ -6,7 +6,7 @@ The research lane takes the topic researched longest ago ("never" first, then th
 
 | Topic | File | Last researched | Summary |
 |---|---|---|---|
-| Living room | [living-room.md](living-room.md) | 2026-12-23 | Fourth pass: radiators, air conditioning units, roller blinds, electric fireplaces, pellet stoves, folding screens, rocking chairs and pianos are missing too, not filed (cap reached); TV first, then radiator, then curtains with blinds. |
+| Living room | [living-room.md](living-room.md) | 2026-12-23 | Fifth pass: sizes for chaise, corner and modular sofas (four-seat corners are about 250 a side, the app starts at 210 × 200, and no layout can leave out an arm); wall units are other pieces combined, pictures work as wall panels; not filed (cap reached), TV still first, then radiator, then curtains with blinds. |
 | Dining | [dining.md](dining.md) | 2026-12-23 | Fourth pass: round and oval tops already work but need a pedestal or plinth base (#120), chairs with arms are 10–15 wider, high chairs and bar cabinets are missing too, not filed (cap reached); bar stool (#153) still first, then dining bench and high chair. |
 | Bedroom | [bedroom.md](bedroom.md) | 2026-12-23 | Fourth pass: Portuguese doubles are 140 wide; day beds and chests are missing too, open wardrobes and wall-hung bedside tables can be styles; not filed (cap reached); bedside table still first, then chest of drawers and floor mirror. |
 | Home office | [home-office.md](home-office.md) | 2026-12-23 | Fourth pass: monitors are missing and could share a template with the TV; double desks can be a style, mats and boards already work as rug and wall panel, L desks go up to 160; not filed (cap reached); office chair still first, then drawer unit and monitor. |

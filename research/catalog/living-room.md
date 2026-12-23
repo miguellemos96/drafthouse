@@ -1,16 +1,16 @@
 # Living room
 
-Researched 2026-12-19; second pass 2026-12-20 (TVs, recliners, display cabinets, wall shelves); third pass 2026-12-21 (decor, heating, storage); fourth pass 2026-12-23 (radiators, air conditioning, blinds, dividers, piano). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour and Sklum in Spain (see Sources). They are typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (TVs, recliners, display cabinets, wall shelves); third pass 2026-12-21 (decor, heating, storage); fourth pass 2026-12-23 (radiators, air conditioning, blinds, dividers, piano); fifth pass 2026-12-23 (chaise, corner and modular sofas, wall units, pictures). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour and Sklum in Spain (see Sources). They are typical market ranges, not a standard.
 
 ## What the app has
 
-From `src/model/templates.ts`. No template has styles yet: styles arrive with #119 (sofas), #120 (armchairs, chairs, dining and coffee tables) and #121 (beds, wardrobes, shelves, rugs, lamps), all after the drawing toolkit (#116).
+From `src/model/templates.ts`. No template has styles yet: styles arrive with #119 (sofas, waiting for the owner), #120 (armchairs, chairs, dining and coffee tables) and #121 (beds, wardrobes, shelves, rugs, lamps). The drawing toolkit (#116) is in, and tables and rugs can already be square, rounded or oval.
 
 | Template | Default size | Drawn today as |
 |---|---|---|
 | sofa (measured) | 210 × 95 × 83 | upholstered block: seat, back, arms; straight, chaise and corner layouts |
 | armchair | 80 × 85 × 80 | same upholstered recipe as the sofa |
-| table | 160 × 90 × 75 | top and four square legs; used for coffee tables by resizing |
+| table | 160 × 90 × 75 | top and four tapered legs set in from the edge; used for coffee tables by resizing |
 | shelf | 80 × 30 × 140 | sides and shelves |
 | tv-unit | 160 × 40 × 50 | a plain box |
 | rug | 200 × 140 × 1 | a flat box |
@@ -89,6 +89,36 @@ What this means for the templates:
 - **Rocking chair** is an armchair style with runners in place of legs.
 - **Pellet stove** is a style of the wood stove from the third pass.
 
+### Fifth pass (2026-12-23): L-shaped sofas, wall units and what hangs on the wall
+
+Earlier passes gave no sizes for chaise and corner sofas, although the app already draws both layouts. Sizes come from shop listings as search results show them. **(few)** marks a range resting on one or two products.
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Chaise sofa, 3 seats | one end seat runs forward as a long cushion, left or right; the same shape is sold as a sofa bed | 206–293 wide, chaise 135–167 deep, H 83–90; main seat about 98 deep; chaise about 81 wide (few) | 250 × 160 × 85 | the sofa's parts, one long seat cushion |
+| Corner sofa, 4 seats | equal sides, an arm at each end; or one side longer with an **open end** (no arm) | equal sides 249–264; open-ended 291 × 192; each side 95–99 deep; H 83–91 | 250 × 250 × 83 | two seats, corner seat, two backs, 0–2 arms |
+| Corner sofa with a footstool | compact L, often sold as 5 seats | 220 × 194 × 85 (few) | — | corner sofa plus a pouf (#148) |
+| Modular sofa | separate seat blocks pushed together: single, double, triple, corner, chaise; arms are optional | one series: single 71, double 141, triple 211, all 98 × 83; chaise 81 × 164 × 83; another's corner 99 × 99 × 83 | — | seat and back per block, no gap between blocks |
+| Click-clack sofa bed | no chaise; the back folds flat, so the bed is as wide as the sofa | closed 179–200 × 89–93 × 70–77; open 200 × 100 × 32 (few) | 190 × 90 × 77 | seat, back, short legs |
+| Living-room wall unit (mueble de salón modular) | a low TV unit, a tall glass cabinet, and wall boxes or shelves, all in one finish | 220–341 wide × 36–50 × 145–215 | 260 × 42 × 185 | TV unit, display cabinet, wall boxes, shelf |
+| Picture or canvas | thin frame with a white mount, or a canvas with no frame | 50 × 70, 61 × 91, 120 × 80, 100 × 120; canvas about 3 thick (few) | 50 × 70 × 3 | frame, picture; wall-mounted |
+| Soundbar | long low dark bar in front of the TV or under it | 73–94 × 6–12 × 6–8 | 90 × 9 × 7 | one rounded box |
+| Air conditioner, indoor unit (more sizes) | as in the fourth pass | 77–81 × 20–23 × 29–31, so the full range is 77–90 wide | 80 × 21 × 30 | body, flap; wall-mounted |
+
+Compared with the app (`src/model/sofas.ts`):
+
+- **Chaise:** the default chaise depth of 160 is right. The default sofa width of 210 is at the narrow end; 250 is more typical.
+- **Corner:** the default `cornerLength` is 200 and the width comes from the sofa's 210, so a new corner sofa starts at 210 × 200. Four-seat ones have equal sides of about 250. Different starting sizes per layout would fix it; nothing needs redrawing.
+- **Open end:** every layout draws an arm at both ends, so an open-ended corner sofa can't be drawn. An option to leave out an arm would cover it, and most modular sofas and armless click-clacks too.
+- **Modular sofas** then need no template: they are a straight, chaise or corner sofa with a seat cushion per block.
+
+And for the rest:
+
+- **Wall units** need no template either: they are a TV unit (#150), a display cabinet and wall boxes placed together. That makes the display cabinet more useful than it looked.
+- **Pictures** already work as a plain `wall-panel` at 50 × 70 × 3. A frame-and-mount style would make them read as pictures, and could share its frame with the wall mirror.
+- **Soundbar:** a `box` item does the job. Not worth an issue.
+- **Ceiling fans** are in living rooms as often as bedrooms; the sizes are in [bedroom.md](bedroom.md).
+
 ## Style cues (to make a style recognisable)
 
 - **Scandi / mid-century:** thin tapered wooden legs splayed slightly, rounded edges, light wood.
@@ -121,6 +151,12 @@ What this means for the templates:
 | Roller blind | as common as curtains; same window attachment | not filed (cap reached); with curtains |
 | Pellet stove, electric fireplace | heating pieces; pellet as a wood stove style | not filed (cap reached); with the wood stove |
 | Folding screen, rocking chair, piano, cat tree | less common; the piano has the largest footprint | not filed (cap reached); low priority |
+| Corner and chaise starting sizes | the L layouts exist but start smaller than what shops sell | not filed (cap reached); small change, file with or right after #119 |
+| Sofa without an arm at one end | open-ended corner sofas, modular sofas, click-clacks | not filed (cap reached); after #119 |
+| Picture frame | on most walls; a plain wall panel stands in for now | not filed (cap reached); with the wall mirror |
+| Wall unit, soundbar | built from other pieces or a plain box | no issue needed |
+
+Order to file when slots open: TV, radiator (with the air conditioner), curtains with blinds, display cabinet, then the sofa options above.
 
 ## Sources
 
@@ -147,3 +183,8 @@ What this means for the templates:
 - Fourth pass, folding screens: [Carrefour bamboo screens](https://www.carrefour.es/hogar-bambu-biombos-gres-metalalgodon/F-1027Z17mlZ1wpsZpsvaZq28f/c), [ManoMano 6 panels 240 × 170](https://www.manomano.es/p/homcom-biombo-separador-de-ambientes-de-6-paneles-240x170-cm-divisor-de-habitacion-plegable-de-cuerda-de-papel-y-marco-de-madera-decoracion-blanco-229360327), [Leroy Merlin FR 260 × 180](https://www.leroymerlin.fr/produits/paravent-cloison-de-separation-separateur-3-panneaux-anthracite-260x180-cm515839-90583543.html), [Leroy Merlin FR 250 × 200](https://www.leroymerlin.fr/produits/cloison-de-separation-5-panneaux-blanc-250x200-cm-tissu-88917838.html)
 - Fourth pass, nesting tables and rocking chairs: [IKEA LACK set](https://www.islas.ikea.es/elhierro/es/pd/lack-mesa-nido-j2-blanco-spr-59442727), [IKEA STOCKHOLM set](https://www.islas.ikea.es/lagomera/es/pd/stockholm-mesa-nido-j2-art-10239713), [IKEA VITTSJÖ set](https://www.islas.ikea.es/lagomera/es/pd/vittsjo-mesa-nido-j2-negro-marron-art-80215332), [JYSK round set Ø50 and Ø40](https://jysk.es/salon/mesas-de-centro/auxiliares/mesas-nido-falsled-o50/40-cristal/roble-juego-de-2), [IKEA POÄNG rocker](https://www.islas.ikea.es/elhierro/es/pd/poang-mecedora-beige-claro-spr-19429266), [Carrefour rocker](https://www.carrefour.es/silla-mecedora-de-tejido-boucle-gris-kaira/3701227207490/p), [ManoMano rocker](https://www.manomano.es/p/silla-mecedora-de-diseo-en-madera-lorens-rocking-44167052)
 - Fourth pass, pianos and cat trees: [Yamaha U series](https://mx.yamaha.com/es/musical-instruments/pianos/products/upright-pianos/u-series/specs.html), [Yamaha M series](https://mx.yamaha.com/es/musical-instruments/pianos/products/upright-pianos/m-series/specs.html), [Yamaha U1 TransAcoustic](https://mx.yamaha.com/es/products/musical_instruments/pianos/transacoustic/u1shta/specs.html), [Yamaha digital CVP-905](https://mx.yamaha.com/es/musical-instruments/pianos/products/clavinova/cvp-905/specs.html), [MediaMarkt cat tree](https://www.mediamarkt.es/es/product/_arbol-rascador-gatos-d30-663v00gy-pawhut-gris-150460407.html), [MediaMarkt cat tree, second model](https://www.mediamarkt.es/es/product/_arbol-rascador-para-gatos-pawhut-d30-951v00bg-para-gato-beige-173693174.html)
+- Fifth pass, chaise sofas: [IKEA ISTABY](https://www.ikea.com/es/gl/p/istaby-sofa-3-prazas-con-chaiselongue-esq-tibbleby-beixe-gris-s29509960), [IKEA BOLLSTANÄS](https://www.ikea.com/es/gl/p/bollstanas-sofa-3-prazas-chaiselongue-skiftebo-gris-escuro-00472962), [IKEA BÅRSLÖV sofa bed](https://www.islas.ikea.es/elhierro/es/pd/barslov-sofa-cama-3-chaiselongue-beis-gris-art-80541594), [Leroy Merlin PT Pau sofa bed](https://www.leroymerlin.pt/produtos/sofa-cama-chaise-longue-pau-215cm-cinza-91305014.html), [Sklum PT size guide](https://www.sklum.com/blog/pt/guia-medidas-de-sofa-2-3-4-e-5-lugares/)
+- Fifth pass, corner and modular sofas: [IKEA VIMLE corner](https://www.ikea.com/es/es/p/vimle-sofa-rinconera-4-plazas-s39434361/), [IKEA SÖDERHAMN open end](https://www.ikea.com/es/es/p/soderhamn-sofa-rinconera-4-plazas-s29430622/), [IKEA HYLTARP corner](https://www.ikea.com/es/es/p/hyltarp-sofa-rinconera-4-plazas-tallmyra-blanco-negro-s29514853/), [IKEA KIVIK corner](https://www.ikea.com/es/es/p/kivik-sofa-esquinero-4-plazas-gunnared-marron-rosa-claro-s39484737/), [Carrefour sofas](https://www.carrefour.es/hogar-algodon-sofas-sillones-y-divanes/F-1027Z18b2Z12o1/c), [IKEA VIMLE module guide](https://www.ikea.com/cl/es/files/pdf/44/4a/444afe5a/vimle_spanish.pdf), [IKEA SÖDERHAMN corner module](https://www.ikea.com/cl/es/p/soederhamn-estructura-modulo-sofa-esquinero-50223885)
+- Fifth pass, click-clack sofa beds: [Carrefour cream](https://www.carrefour.es/sofa-cama-de-tela-color-crema/2177784665584/p), [Carrefour 2 seats, grey](https://www.carrefour.es/sofa-cama-de-2-plazas-tela-gris-claro/2404732869016/p)
+- Fifth pass, wall units: [IKEA BESTÅ and LACK 240](https://www.ikea.com/cl/es/p/besta-lack-rack-de-tv-blanco-s99398685), [MediaMarkt Vinter 260](https://www.mediamarkt.es/es/product/_mueble-de-tv-vinter-duehome-blanco-roble-170635167.html), [El Corte Inglés Qubic 303](https://www.elcorteingles.es/hogar/A40163183-mueble-de-salon-qubic-20-4-el-corte-ingles), [El Corte Inglés Time 341](https://www.elcorteingles.es/hogar/A34840130-mueble-de-salon-con-vitrina-341-cm-time-el-corte-ingles), [Livanhome Luka 220](https://www.livanhome.com/products/mueble-salon-luka-blanco-y-nordic-ancho-220-cm)
+- Fifth pass, pictures, soundbars and air conditioning: [IKEA RIBBA](https://www.ikea.com/my/en/p/ribba-frame-white-50301623), [Leroy Merlin canvas 120 × 80](https://www.leroymerlin.es/productos/impresion-en-lienzo-abstracto-estilo-loft-beige-moderno-120-x-80-cm-xxl-decoracion-de-pared-93997138.html), [Sklum canvas 100 × 120](https://www.sklum.com/es/comprar-cuadros-decorativos/182674-cuadro-decorativo-100x120-cm-pintado-a-mano-sobre-lienzo-mivex.html?id_c=456334), [LG soundbar SP7](https://www.lg.com/cl/audio/soundbars/sp7), [Marshall Heston 60](https://www.marshall.com/us/es/product/heston-60), [PcComponentes Nilait soundbar](https://www.pccomponentes.com/nilait-harmony-sound-bar-barra-de-sonido-con-subwoofer-200w-dolby-atmos-521), [Daitsu split](https://www.pccomponentes.com/aire-acondicionado-split-1x1-daitsu-ds-12kz-3027-frigorias-a-bomba-de-calor-mando-a-distancia), [Daikin split](https://autosolar.es/aire-acondicionado-split/aire-acondicionado-split-35kw-daikin), [Obramat Mitsubishi split](https://www.obramat.es/aire-acondicionado-wifi-split-4300-frigorias-mitsubishi-global-25055302.html)
