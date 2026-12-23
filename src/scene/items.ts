@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { Item } from '../model/item.ts'
 import { itemPlacement, partsOf, shadeColour } from '../model/placement.ts'
-import { boxUv, faceAxis, grainAxis, sharpPoint, SURFACE_ROUGHNESS } from '../model/surfaces.ts'
+import { boxUv, cylinderSideUv, faceAxis, grainAxis, sharpPoint, SURFACE_ROUGHNESS } from '../model/surfaces.ts'
 import type { Part } from '../model/templates.ts'
 import { surfaceTexture } from './surface-textures.ts'
 
@@ -53,7 +53,7 @@ const roundedSlabGeometry = ({ size, cornerRadius = 0, bevel = 0 }: Part) => {
   return geometry
 }
 
-/** The geometry of one part, built at its real size and centred on the origin. */
+/** The geometry of one part, built at its real size and centred on the origin. A leg is straight: see `taperLeg` and `placePart`. */
 export const partGeometry = (part: Part) => {
   const { shape, size, axis, radius, segments } = part
   if (shape === 'roundedRect') return roundedSlabGeometry(part)
@@ -77,13 +77,15 @@ const FABRIC_BUMP = 0.6
 /**
  * Writes a part's texture coordinates in cm, projected from each face, with u along its grain (see surfaces.ts).
  * A rounded box's triangles each belong to one face, the one their normals mostly point to, so the texture is
- * never smeared across an edge.
+ * never smeared across an edge. An upright cylinder's side has it wrapped around.
  */
 export const writeSurfaceUvs = (geometry: THREE.BufferGeometry, part: Part) => {
   const positions = geometry.getAttribute('position')
   const normals = geometry.getAttribute('normal')
   const grain = grainAxis(part.size)
   const uvs = new Float32Array(positions.count * 2)
+  // On its side, a cylinder's own coordinates run from 0 to 1 around it.
+  const around = part.shape === 'cylinder' && !part.axis ? geometry.getAttribute('uv') : undefined
   const p = new THREE.Vector3()
   const n = new THREE.Vector3()
   const facing = new THREE.Vector3()
@@ -94,11 +96,53 @@ export const writeSurfaceUvs = (geometry: THREE.BufferGeometry, part: Part) => {
       facing.set(0, 0, 0)
       for (let k = i; k < i + 3; k++) facing.add(new THREE.Vector3().fromBufferAttribute(normals, k))
     }
-    const { u, v } = part.radius ? boxUv(sharpPoint(p, n, faceAxis(facing), part.radius), facing, grain) : boxUv(p, n, grain)
+    const { u, v } =
+      around && faceAxis(n) !== 'y' ? cylinderSideUv(p.y, around.getX(i), part.size)
+      : part.radius ? boxUv(sharpPoint(p, n, faceAxis(facing), part.radius), facing, grain)
+      : boxUv(p, n, grain)
     uvs[i * 2] = u
     uvs[i * 2 + 1] = v
   }
   geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2))
+}
+
+/**
+ * Narrows a straight leg evenly from its top to its foot, which gets `taper` times as thick. It moves the points the
+ * leg has, so there are no more triangles, and tilts each normal with its face. A square leg's sides move in whole, so
+ * its chamfer keeps its size.
+ */
+const taperLeg = (geometry: THREE.BufferGeometry, { shape, size, taper = 1 }: Part) => {
+  if (taper === 1) return
+  // How far out the leg's side is from its middle, on the side a point is on.
+  const reach = (at: number, thickness: number) => (shape === 'box' ? (Math.sign(at) * thickness) / 2 : at)
+  const positions = geometry.getAttribute('position')
+  const normals = geometry.getAttribute('normal')
+  const slope = (1 - taper) / size.height
+  const n = new THREE.Vector3()
+  for (let i = 0; i < positions.count; i++) {
+    const x = reach(positions.getX(i), size.width)
+    const z = reach(positions.getZ(i), size.depth)
+    const lost = slope * (size.height / 2 - positions.getY(i))
+    positions.setX(i, positions.getX(i) - x * lost)
+    positions.setZ(i, positions.getZ(i) - z * lost)
+    n.fromBufferAttribute(normals, i)
+    n.y -= slope * (x * n.x + z * n.z)
+    n.normalize()
+    normals.setXYZ(i, n.x, n.y, n.z)
+  }
+}
+
+/**
+ * Puts a part's mesh at its centre. A splayed leg leans by a shear, which slides each level sideways: unlike a
+ * turn, it keeps the foot level on the floor. A mesh can't hold a shear in its rotation or scale, so its matrix is
+ * set here and not updated from them.
+ */
+const placePart = (mesh: THREE.Mesh, { center, size, splay }: Part) => {
+  mesh.position.set(center.x, center.y, center.z)
+  if (!splay) return
+  const lean = new THREE.Matrix4().set(1, -splay.x / size.height, 0, 0, 0, 1, 0, 0, 0, -splay.z / size.height, 1, 0, 0, 0, 0, 1)
+  mesh.matrix.makeTranslation(mesh.position).multiply(lean)
+  mesh.matrixAutoUpdate = false
 }
 
 /** A part's material: its shaded colour, and for wood or fabric the code-made texture and how matte it is. */
@@ -119,10 +163,12 @@ const partMaterial = (item: Item, part: Part) => {
 const partMesh = (item: Item, part: Part): ItemMesh => {
   const material = partMaterial(item, part)
   const geometry = partGeometry(part)
+  // The texture is laid on the straight leg, so the grain follows the leg as it narrows.
   if (part.surface) writeSurfaceUvs(geometry, part)
+  taperLeg(geometry, part)
   const mesh = new THREE.Mesh(geometry, material)
   mesh.userData.colour = material.color.getHex()
-  mesh.position.set(part.center.x, part.center.y, part.center.z)
+  placePart(mesh, part)
   mesh.castShadow = true
   mesh.receiveShadow = true
   return mesh

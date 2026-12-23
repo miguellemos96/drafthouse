@@ -1,6 +1,6 @@
 // Code-made textures (#118): surfaces on parts, grain direction, and texture coordinates in cm.
 import { describe, expect, it } from 'vitest'
-import { boxUv, grainAxis, SURFACE_REPEAT_CM, SURFACE_ROUGHNESS } from './surfaces.ts'
+import { boxUv, cylinderSideUv, grainAxis, SURFACE_REPEAT_CM, SURFACE_ROUGHNESS } from './surfaces.ts'
 import { templates, type TemplateId } from './templates.ts'
 import { sofaDefaults, sofaParts } from './sofas.ts'
 import { cushion } from './toolkit.ts'
@@ -47,6 +47,15 @@ describe('boxUv', () => {
   it('uses the face axes on an end grain', () => {
     // A table's end, facing x, with the grain along x: u along z, v up y.
     expect(boxUv({ x: 80, y: 2, z: 30 }, { x: 1, y: 0, z: 0 }, 'x')).toEqual({ u: 30, v: 2 })
+  })
+})
+
+describe('cylinderSideUv', () => {
+  it('runs the grain up the cylinder and wraps the pattern around it, in cm', () => {
+    const size = { width: 4, depth: 4 }
+    expect(cylinderSideUv(20, 0, size)).toEqual({ u: 20, v: 0 })
+    expect(cylinderSideUv(-5, 0.5, size).v).toBeCloseTo(2 * Math.PI)
+    expect(cylinderSideUv(-5, 1, size).v).toBeCloseTo(4 * Math.PI)
   })
 })
 

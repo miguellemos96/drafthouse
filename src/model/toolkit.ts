@@ -29,6 +29,10 @@ export interface Part {
   cornerRadius?: number
   /** A rounded slab's edge bevel, in cm. Never more than a quarter of its thickness, nor its corner radius. */
   bevel?: number
+  /** A leg's foot thickness ÷ its top thickness, which is its size. Missing is 1: straight. */
+  taper?: number
+  /** How far a leg's foot is moved from under its top along x and z, in cm. The centre is the leg's at mid height. */
+  splay?: { x: number; z: number }
   /** What the part is made of: wood grain or fabric weave, tinted by the item's colour. Missing is plain. */
   surface?: Surface
 }
@@ -137,13 +141,31 @@ export function disc(x: number, y: number, z: number, diameter: number, thicknes
   return withShade({ shape: 'cylinder', axis: 'z', center: { x, y, z }, size: { width: diameter, depth: thickness, height: diameter } }, shade)
 }
 
+/** How far a leg's foot stays behind its outer face when it tapers evenly. Splayed by this much, its outer faces are upright. */
+export const uprightSplay = (thickness: number, taper: number) => (thickness * (1 - taper)) / 2
+
+/** How far the foot of a splayed leg may stand out past its top, as a share of the leg's height: about 6°. */
+const MAX_LEAN = 0.1
+
 /**
- * Four legs in the corners of the item's footprint, `thickness` across and `height` tall, standing on the
- * floor: back left, back right, front right, front left. Square legs are chamfered.
+ * Four legs in the corners of the item's footprint, `thickness` across at the top and `height` tall, standing on
+ * the floor: back left, back right, front right, front left. Square legs are chamfered.
+ *
+ * They stand `inset` cm in from the edge, their feet are `taper` (0.5 to 1) times as thick as their tops, and each
+ * foot is moved `splay` cm outward along x and z. The feet stay inside the footprint. The inset and the foot's
+ * reach past the top share half the room between a leg and the middle, so on a small item the splay shrinks
+ * first, down to upright outer faces, then the inset, and never the thickness.
  */
-export function legs({ width, depth }: Pick<Size, 'width' | 'depth'>, thickness: number, height: number, shape: Part['shape'] = 'box'): Part[] {
-  const x = width / 2 - thickness / 2
-  const z = depth / 2 - thickness / 2
+export function legs(
+  { width, depth }: Pick<Size, 'width' | 'depth'>, thickness: number, height: number, shape: Part['shape'] = 'box',
+  { inset = 0, taper = 1, splay = 0 }: { inset?: number; taper?: number; splay?: number } = {},
+): Part[] {
+  const ratio = clamp(taper, { min: 0.5, max: 1 })
+  const room = Math.max(0, (Math.min(width, depth) / 2 - thickness) / 2)
+  const from = Math.min(inset, room)
+  const out = Math.min(splay, uprightSplay(thickness, ratio) + Math.min(from, room - from, height * MAX_LEAN))
+  const x = width / 2 - thickness / 2 - from + out / 2
+  const z = depth / 2 - thickness / 2 - from + out / 2
   return [
     [-x, -z],
     [x, -z],
@@ -151,7 +173,12 @@ export function legs({ width, depth }: Pick<Size, 'width' | 'depth'>, thickness:
     [-x, z],
   ].map(([lx, lz]) => {
     const leg: Part = { shape, center: { x: lx, y: height / 2, z: lz }, size: { width: thickness, depth: thickness, height }, shade: LEG_SHADE }
-    return shape === 'box' ? edged('carcass', leg) : leg
+    if (ratio < 1) leg.taper = ratio
+    if (out > 0) leg.splay = { x: Math.sign(lx) * out, z: Math.sign(lz) * out }
+    if (shape !== 'box') return leg
+    const square = edged('carcass', leg)
+    // The chamfer fits the foot too.
+    return ratio < 1 ? { ...square, radius: Math.min(square.radius!, (thickness * ratio) / 2) } : square
   })
 }
 
