@@ -1,6 +1,6 @@
 # Kids' room
 
-Researched 2026-12-20 (two passes). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, Carrefour, El Corte Inglés and MediaMarkt (see Sources). Typical market ranges, not a standard. For beds, width is the short side and depth the long side, as in the app's `bed`.
+Researched 2026-12-20 (two passes) and 2026-12-23 (third pass). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, Carrefour, El Corte Inglés and MediaMarkt (see Sources). Typical market ranges, not a standard. For beds, width is the short side and depth the long side, as in the app's `bed`.
 
 ## What the app has
 
@@ -62,6 +62,33 @@ Rules of thumb:
 - The high chair's footprint is much bigger than its seat (splayed legs): its clearance matters at the dining table, so the footprint is the legs, not the seat.
 - The toy chest is a plain box with a lid, close to the outdoor storage box in the outdoor note: one lidded-box template can serve both.
 
+## Third pass: mid-height, folding and extendable beds, baby and play pieces
+
+Checked 2026-12-23. `templates.ts` still has no children's piece. Sizes come from shop listings read through search results, one or two products per kind unless a range is given.
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Mid-height bed (cama media alta) | one bed at chest height with play space below; closed rail panels; some flip over into a low bed | 99 × 209 × 116, 83 clear below | 99 × 209 × 116 | 4 posts, frame, thin mattress (12 at most), rail panels, ladder |
+| Loft bed with desk | full-height loft with a desk, drawers and sometimes a wardrobe filling the space below | 104–121 × 204–207 × 182–191, 142 clear below; desk 148 × 60 × 73 | 104 × 207 × 182 | loft bed parts, desk top, drawer unit |
+| Triple bunk (litera triple) | three stacked beds in metal tube; the ladder sticks out at the side | 95 (103 with ladder) × 200 × 204 | 103 × 200 × 204 | posts, 3 frames, 3 mattresses, rails, ladder |
+| Extendable bed (cama extensible) | toddler bed whose frame slides out as the child grows; headboard higher than footboard | mattress 80 × 130–200; headboard 81, footboard 66, 20 clear below | mattress 80 × 200 | headboard, footboard, side rails, mattress in pieces |
+| Horizontal folding bed (cama abatible) | shallow cabinet along the wall that opens downwards; common in small flats | closed 206–208 wide × 41–42 deep × 108–110 high; open about 116 deep | 206 × 42 × 108 closed | cabinet, front panel, and when open the mattress and feet |
+| Children's wardrobe | two plain doors, lower than an adult one; shallow or full depth | 60 × 42–57 × 181 | 60 × 57 × 181 | carcass, 2 doors (the app's `wardrobe`, resized) |
+| Nursing chair (mecedora de lactancia) | upholstered high-back armchair on curved rockers or a glider base | 68–82 × 80–100 × 82–105, seat about 48 high | 75 × 88 × 100 | seat, high back, arms, 2 rockers |
+| Playpen (parque) | square, mesh sides between padded corner posts, soft base | 93–106 square × 73 | 93 × 93 × 73 | base, 4 posts, padded top rail, see-through sides |
+| Learning tower (torre de aprendizaje) | step stool with a rail on all sides, used at the kitchen worktop | 40–45 × 44–45 × 80–92 | 40 × 44 × 90 | 2 side frames, step, platform, rails |
+| Play kitchen (cocinita) | small worktop with hob and sink, doors below, a shelf or hood above | 72 × 40 × 109 | 72 × 40 × 109 | carcass, 2 doors, worktop, back uprights, top shelf |
+| Children's foam armchair | one soft block with low arms, no legs | about 44–56 wide × 34–56 deep × 53–56 high (listings mix up the order) | 50 × 45 × 53 | base, back, 2 arms |
+
+Rules of thumb:
+
+- One bunk template can cover the family: bed count (1, 2 or 3), height under the upper bed (83 mid, about 142 loft) and what sits below (nothing, bed, desk). The posts, rails and ladder stay the same.
+- The ladder can add about 8 to the footprint, so it belongs inside the item's size, not outside it.
+- Proportions for the drawing, not a safety claim: first ladder step at most 40 off the floor, guard rail about 16 above the mattress, ladder opening 30–40. The first figure is from the 2012 text of EN 747-1 and the other two from a shop guide; the 2024 edition was not read.
+- A folding bed has two footprints, 42 deep closed and about 116 open. The open one has to fit the plan, so it needs an open/closed choice rather than a resize.
+- The wardrobe needs no template of its own: the app's `wardrobe` has no fixed-height parts and resizes to 60 × 57 × 181.
+- The foam armchair has different proportions from the adult one; check the existing `armchair` at that size before adding a template.
+
 ## Gaps and what was filed
 
 Nothing filed this round: catalog issues are at the cap of 5 (#147, #148, #149, #150, #153).
@@ -80,6 +107,8 @@ Nothing filed this round: catalog issues are at the cap of 5 (#147, #148, #149, 
 
 Second pass: nothing filed, still at the cap of 5 (#147, #148, #149, #150, #153). Bunk bed stays first when a slot opens.
 
+Third pass: nothing filed, still at the cap of 5 (same issues). Bunk bed stays first, now with mid-height and loft as styles of the same template. After the pieces already listed: horizontal folding bed (small flats, also useful in a home office or guest room), then nursing chair. Extendable bed, playpen, learning tower, play kitchen and foam armchair are low priority.
+
 ## Sources
 
 - Bunk and loft beds: [IKEA MYDAL](https://www.islas.ikea.es/lagomera/es/pd/mydal-litera-con-somier-90cm-art-00102452), [IKEA VITVAL](https://www.islas.ikea.es/lapalma/es/pd/vitval-estructura-de-litera-blanco-gris-claro-art-80411272), [IKEA TUFFING](https://www.islas.ikea.es/menorca/es/pd/tuffing-litera-con-somier-90cm-gris-oscuro-art-00239233), [IKEA KURA](https://www.islas.ikea.es/lagomera/es/pd/kura-cama-reversible-blanco-art-80253809), [IKEA SMÅSTAD loft](https://www.islas.ikea.es/menorca/es/pd/smastad-cama-alta-blanco-blanco-spr-59428873), [Carrefour wooden bunk 90×190](https://www.carrefour.es/litera-madera-blanca-90x190cm/8435437117557/p), [Carrefour house bunk](https://www.carrefour.es/litera-casita-madera-blanco-90x190-90x190cm/8437025524174/p), [IKEA children's sleep guide](https://www.ikea.com/cl/es/files/pdf/62/dd/62dd1ece/childrens_sleep_buying_guide_cl.pdf)
@@ -87,4 +116,6 @@ Second pass: nothing filed, still at the cap of 5 (#147, #148, #149, #150, #153)
 - Floor beds: [Hola: Montessori beds](https://www.hola.com/seleccion/20241002721542/mejores-camas-montessori/), [MediaMarkt tipi bed 80×190](https://www.mediamarkt.es/es/product/_cama-nido-miroytengo-infantil-tipi-color-materoble-80x190-cm-198-cm-melamina-blanco-madera-174658949.html)
 - Cots: [IKEA SNIGLAR](https://www.islas.ikea.es/mallorca/es/pd/sniglar-cuna-art-30248537), [El Corte Inglés Micuna Clara](https://www.elcorteingles.es/bebes/A52392022-crudo-pr-cuna-clara-120-x-60-cm-micuna/), [El Corte Inglés co-sleeping cot](https://www.elcorteingles.es/bebes/A39149072-blanco-pr-cuna-de-colecho-60-x-120-cm-doco-style/), [El Corte Inglés convertible 70×140](https://www.elcorteingles.es/bebes/A18152298-cuna-convertible-70x140-cm-con-cajones-sero-bubble)
 - Second pass: [IKEA PÅHL desk](https://www.ikea.com/pt/en/p/pahl-desk-white-s49128945), [IKEA PÅHL with shelf](https://www.ikea.com/es/gl/p/pahl-escritorio-con-estante-branco-s49529052), [Sklum children's shelves](https://www.sklum.com/es/17442-comprar-estanterias-infantiles), [Zara Home children's shelf](https://www.zarahome.com/es/estanteria-infantil-juguetes-y-libros-l46681000716BHTS), [Sklum toy chest](https://www.sklum.com/es/comprar-organizadores-de-juguetes/114742-baul-juguetero-boby-kids.html), [Carrefour toy box](https://www.carrefour.es/caja-de-juguetes/3560238695883/p), [Leroy Merlin chest bench 70×48×40](https://www.leroymerlin.es/productos/banco-baul-de-madera-pino-para-interior-astigarraga-70-x-48-x-40-cm-y-capacidad-de-85-l-36302504.html), [IKEA ANTILOP high chair](https://www.ikea.com/es/gl/p/antilop-trona-con-bandexa-branco-gris-prata-s29067293)
+- Third pass, beds: [IKEA KURA](https://www.ikea.com/es/en/p/kura-reversible-bed-white-pine-80253809/), [IKEA SMÅSTAD loft with desk](https://www.islas.ikea.es/menorca/es/pd/smastad-cama-alta-blanco-blanco-spr-99428866), [ManoMano loft with desk and wardrobe](https://www.manomano.es/p/cama-alta-90x200-con-escritorio-y-armario-blanca-okmyhome-227439627), [Carrefour triple bunk](https://www.carrefour.es/litera-triple-jesus/3517920701032/p), [IKEA SUNDVIK extendable](https://www.islas.ikea.es/mallorca/es/pd/sundvik-cama-extensible-con-somier-de-laminas-80cm-blanco-spr-49046068), [IKEA extendable mattress](https://www.islas.ikea.es/lagomera/es/pd/nattsmyg-colchon-espuma-cama-extensible-art-20593005), [El Corte Inglés horizontal folding bed](https://www.elcorteingles.es/hogar/A48722632-cama-individual-abatible-horizontal-noel-el-corte-ingles/), [Wallapop folding bed, open and closed sizes](https://es.wallapop.com/item/cama-abatible-horizontal-90cm-1286196195), [EN 747-1:2024 summary](https://standards.iteh.ai/catalog/standards/cen/9966305b-4d0d-410f-8b20-4225f0758e30/en-747-1-2024), [bunk bed safety guide](https://home.lazada.sg/safety-standards-and-structural-checks-for-kids-double-decker-beds-sg/)
+- Third pass, other pieces: [IKEA SMÅSTAD wardrobe](https://www.islas.ikea.es/ibiza/en/pd/smastad-wardrobe-spr-69549092), [Carrefour rocking chair](https://www.carrefour.es/mecedora-oporto-turquesa/8435660002057/p), [El Corte Inglés nursing chair](https://www.elcorteingles.es/bebes/A25642345-gris-pr-butaca-mecedora-de-lactancia-reclinable-micuna-flor-relax/), [El Corte Inglés playpen](https://www.elcorteingles.es/bebes/A50037571-parque-cuadrado-bbest-coleccion-jungle/), [Carrefour playpen](https://www.carrefour.es/parque-cuadrado-selva-asalvo/VC4A-31247827/p), [El Corte Inglés learning tower](https://www.elcorteingles.es/bebes/A28643673-torre-de-aprendizaje-convertible-micuna-micussori/), [IKEA DUKTIG](https://www.ikea.com/es/en/p/duktig-play-kitchen-birch-60319972), [Carrefour foam armchair](https://www.carrefour.es/sillon-guarderia-tex/VC4A-27315438/p), [Carrefour children's armchair](https://www.carrefour.es/sillon-multicolor-little-kids/VC4A-9618741/p)
 - Toy storage, tables and chairs: [IKEA TROFAST frame](https://www.islas.ikea.es/elhierro/es/pd/trofast-estructura-art-20308697), [TROFAST with boxes](https://www.islas.ikea.es/menorca/es/pd/trofast-combinacion-de-almacenaje-con-cajas-gris-oscuro-spr-49533285), [IKEA MAMMUT chair](https://www.islas.ikea.es/lagomera/es/pd/mammut-silla-para-ninos-blanco-art-40365371), [IKEA MAMMUT table](https://www.islas.ikea.es/mallorca/es/pd/mammut-mesa-para-ninos-blanco-art-50365177), [IKEA FLISAT table](https://www.ikea.com/mx/en/p/flisat-childrens-table-50298418)
