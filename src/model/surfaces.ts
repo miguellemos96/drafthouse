@@ -47,6 +47,15 @@ export const sharpPoint = (position: Vec3, normal: Vec3, face: Axis, radius: num
   return { x: position.x + normal.x * reach, y: position.y + normal.y * reach, z: position.z + normal.z * reach }
 }
 
+/**
+ * Texture coordinates in cm on the side of an upright cylinder: the grain runs up it, and the pattern is wrapped
+ * around it. `turn` is how far around the point is, from 0 to 1. The seam is at both.
+ */
+export const cylinderSideUv = (y: number, turn: number, size: { width: number; depth: number }): { u: number; v: number } => ({
+  u: y,
+  v: (turn * Math.PI * (size.width + size.depth)) / 2,
+})
+
 const OTHER_AXES: Record<Axis, [Axis, Axis]> = { x: ['z', 'y'], y: ['x', 'z'], z: ['x', 'y'] }
 
 /**
