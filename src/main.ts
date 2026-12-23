@@ -148,6 +148,20 @@ const timeFrame = (moving: boolean) => {
   lights.setQuality(quality)
 }
 
+/**
+ * The homes `draw` replaced since the last frame. They're disposed only once the new home has rendered: three.js
+ * deletes a shader program when its last material goes, so disposing them sooner would recompile it on every edit.
+ */
+const retired: THREE.Group[] = []
+const disposeHome = (group: THREE.Group) => {
+  group.traverse((object) => {
+    if (object instanceof THREE.Mesh || object instanceof THREE.Line) {
+      object.geometry.dispose()
+      object.material.dispose()
+    }
+  })
+}
+
 /** One frame: what the view does each time it draws. True while the camera is still moving. */
 const frame = () => {
   const focusing = rig.update()
@@ -156,6 +170,7 @@ const frame = () => {
   if (home.applyFade(rig.isTopView() ? null : camera.position)) lights.redrawShadow()
   home.showArcs(rig.isTopView())
   renderer.render(scene, camera)
+  for (const old of retired.splice(0)) disposeHome(old)
   measures.update()
   timeFrame(focusing || damping)
   return focusing || damping
@@ -197,12 +212,7 @@ const showClashes = (plan: Plan, items: Item[]) => {
 
 const draw = (plan: Plan) => {
   scene.remove(home.group)
-  home.group.traverse((object) => {
-    if (object instanceof THREE.Mesh || object instanceof THREE.Line) {
-      object.geometry.dispose()
-      object.material.dispose()
-    }
-  })
+  retired.push(home.group)
   const version = currentVersion(store.get())
   home = buildHome(plan, version.items, version.finishes)
   home.applyHidden(hiddenRooms)
