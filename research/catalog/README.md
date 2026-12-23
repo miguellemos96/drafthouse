@@ -7,7 +7,7 @@ The research lane takes the topic researched longest ago ("never" first, then th
 | Topic | File | Last researched | Summary |
 |---|---|---|---|
 | Living room | [living-room.md](living-room.md) | 2026-12-23 | Fourth pass: radiators, air conditioning units, roller blinds, electric fireplaces, pellet stoves, folding screens, rocking chairs and pianos are missing too, not filed (cap reached); TV first, then radiator, then curtains with blinds. |
-| Dining | [dining.md](dining.md) | 2026-12-21 | Third pass: pendant size and hang height over the table, dining rug sizes, and serving carts (missing, not filed: cap reached); bar stool (#153) still first. |
+| Dining | [dining.md](dining.md) | 2026-12-23 | Fourth pass: round and oval tops already work but need a pedestal or plinth base (#120), chairs with arms are 10–15 wider, high chairs and bar cabinets are missing too, not filed (cap reached); bar stool (#153) still first, then dining bench and high chair. |
 | Bedroom | [bedroom.md](bedroom.md) | 2026-12-21 | Third pass: clothes rails, standing coat racks and ceiling fans are missing too, rug sizes around a bed noted; not filed (cap reached); bedside table still first. |
 | Home office | [home-office.md](home-office.md) | 2026-12-21 | Third pass: wall shelves, desk lamps, ladder shelves, office cabinets with doors and secretary desks are missing too, not filed (cap reached); office chair still first. |
 | Kitchen | [kitchen.md](kitchen.md) | 2026-12-21 | Third pass: under-counter fridges, wine coolers, chest freezers and pantry cabinets are missing too, not filed (cap reached); base unit (plinth and legs) and worktop still first. |

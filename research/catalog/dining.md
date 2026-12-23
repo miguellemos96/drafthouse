@@ -1,10 +1,10 @@
 # Dining
 
-Researched 2026-12-19; second pass 2026-12-20 (folding and wall tables, high bar tables, bench sizes from Spain); third pass 2026-12-21 (pendants, rugs and carts around the table). Sizes are width × depth × height in cm, from product pages of IKEA, El Corte Inglés, Carrefour and Sklum (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (folding and wall tables, high bar tables, bench sizes from Spain); third pass 2026-12-21 (pendants, rugs and carts around the table); fourth pass 2026-12-23 (round and oval tables, chairs with arms, high chairs, taller display cabinets, bar cabinets). Sizes are width × depth × height in cm, from product pages of IKEA, El Corte Inglés, Carrefour and Sklum (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
-From `src/model/templates.ts`: `table` (160 × 90 × 75, top and four square legs) and `chair` (45 × 50 × 85, seat, back, four round legs). Styles for chairs and dining tables come with #120; a sideboard is filed as #149 (living room round).
+From `src/model/templates.ts`: `table` (160 × 90 × 75, top and four square legs; since #146 and #240 the top can be square, rounded or oval) and `chair` (45 × 50 × 85, seat, back, four round legs). Styles for chairs and dining tables come with #120; a sideboard is filed as #149 (living room round).
 
 ## Kinds, sizes and parts
 
@@ -17,7 +17,7 @@ From `src/model/templates.ts`: `table` (160 × 90 × 75, top and four square leg
 | Bar stool | backless round seat on four splayed legs with a footrest ring, with a low back, swivel on a single column and disc base | seat Ø 35–45; seat height 63–68 (kitchen counter 90) or 75–80 (bar 100–110) | 40 × 40 × 75 | seat, legs or column and base, footrest ring or bar, optional back |
 | Dining bench | plain wooden board on legs, upholstered top, with a low back, with storage under the seat | 107–210 × 35–46 × 43–50 | 120 × 38 × 46 | seat board, legs or panels, optional back, optional box or shelf under the seat |
 | Sideboard | see living room and #149 | 90–200 × 40–45 × 65–100 | 160 × 45 × 78 | carcass, doors, drawers, legs or plinth |
-| Display cabinet | tall with glass doors, low with glass top section | tall 70–105 × 31–48 × 140–180; low 100–120 × 34–40 × 83–86 | 80 × 40 × 180 | carcass, glass doors, shelves, legs or plinth |
+| Display cabinet | tall with glass doors, low with glass top section | tall 70–134 × 31–48 × 140–200 (widest 180 × 37 × 197); low 100–120 × 34–40 × 83–86 | 80 × 40 × 180 | carcass, glass doors, shelves, legs or plinth |
 
 ### Second pass: kinds the first pass skipped
 
@@ -51,6 +51,28 @@ Rules of thumb that matter for the plan:
 - Allow 55–60 cm of table length per diner.
 - Leg room above a seat is 25–30 cm: a table at 75 needs a 45–48 seat; a counter at 90 a 63–65 stool; a bar at 105 a 75–80 stool.
 
+### Fourth pass: round and oval tables, arms, high chairs (2026-12-23)
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Round dining table | wooden top on four legs, usually set in from the edge; central pedestal in one stone-look or wood finish | Ø 100–120 × 75 (100, 105, 110, 115 and 120 all on sale) | Ø 110 × 75 | round top; legs, or column and foot |
+| Oval dining table | round ends with straight sides, or a softer organic outline; legs set in, or a central plinth | 180–200 × 90–105 × 75–76 | 180 × 100 × 75 | oval top; legs or plinth |
+| Small table with flaps | two hinged leaves, each folds on its own | 80 × 100, open 163, × 76 | 100 × 80 × 76 (closed) | top, two leaves, legs |
+| Large extendable table | extra leaves add 40 each | 200 × 100 × 75, open 240 or 280 | 200 × 100 × 75 (closed) | top, leaves, legs |
+| Dining chair with arms | open wooden or metal arms; woven rattan; upholstered shell where back and arms are one curve | 55–59 × 49–58 × 78–84; seat 38–48 wide, 44–46 high | 57 × 54 × 82, seat 45 | seat, back, four legs, two arms or a wrap-round shell |
+| High chair, plastic | small moulded seat on four thin splayed legs, optional tray | 56 × 60–62 × 90; seat at 54 | 56 × 60 × 90 | seat shell, four legs, tray |
+| High chair, wooden | two slanted side rails with an adjustable seat and foot plate, pulled up to the table without a tray | 46 × 49 × 79 | 46 × 49 × 79 | two side rails, two floor runners, seat, foot plate, back |
+| Bar cabinet | closed doors over bottle cubbies, or an open bottle grid | about 65–100 × 36–53 × 115–180 (weak data: few labelled sizes, some from outside Spain) | 80 × 40 × 120 | carcass, doors, shelves, bottle grid |
+
+What this means for the app:
+
+- **Round and oval tops already work.** `table` with the oval outline is a circle when width equals depth, and its legs move in under the top. The missing part is the **base**: a pedestal for round tables and a plinth for long ovals. That belongs in #120.
+- **Useful table presets:** round Ø 110, oval 180 × 100.
+- **Arms change the plan.** A chair with arms is 10–15 wider than the current 45, so four round a table need more room. Arm height wasn't on the product pages; it has to pass under a tabletop at 75 (underside about 71).
+- **Room around a round table:** a Ø 120 table wants a clear circle of about 260–280, so 70–80 on every side.
+- **High chairs are missing**, and resizing `chair` puts the seat at the wrong height. They fit the kids' room list too, but stand in the dining area.
+- **Corner benches:** a second search again found no ready-made L-shaped size. Straight storage benches are about 130 × 46 × 51. Stop looking; two benches cover it.
+
 ## Gaps and what was filed
 
 | Gap | Why it matters | Filed |
@@ -63,6 +85,10 @@ Rules of thumb that matter for the plan:
 | High bar table | pairs with the bar stool (#153); a table resized to 105 high has legs that are too thick and no footrest | not filed (cap reached); a table style could cover it |
 | Drop-leaf and book tables | styles of the table with a folded state; wait for #120 | not filed |
 | Serving cart | small and cheap, common in small kitchens and dining corners; a shelf resized to 35 wide has no castors or tray rims | not filed (cap reached, 5 open) |
+| Pedestal and plinth table bases | round and oval tops exist, but always on four legs | not filed: part of #120 |
+| Dining chair with arms | common, and wider in the plan | not filed: a chair style in #120 |
+| High chair | common in family homes; no template has its seat height or tray | not filed (cap reached, 5 open); after the dining bench |
+| Bar cabinet | less common; a wardrobe or sideboard resized is close | not filed: low priority |
 | Pendant and rug placement | the existing lamp and rug cover them; a default "dining pendant" size and hang height would help | not filed; could be a lamp style in #121 |
 
 ## Sources
@@ -76,4 +102,11 @@ Rules of thumb that matter for the plan:
 - Pendants: [Louis Poulsen, lighting above the dining table](https://www.louispoulsen.com/es-es/reflections/lighting-above-your-dining-table), [Idealista, lamp heights](https://www.idealista.com/news/node/883415), [BORA dining lighting](https://www.bora.com/es-es/guia/iluminacion-del-comedor-ideas-para-un-ambiente-agradable), [Indomio](https://www.indomio.es/news/?p=41377)
 - Rugs: [IKEA rug guide (PDF, not downloaded)](https://www.ikea.com/cl/es/files/pdf/76/cc/76cc26b2/rugs_home_furnishing_guide_a4_spanish.pdf), [Falabella rug sizes](https://www.falabella.com/falabella-cl/page/blog/medidas-de-alfombras), [Sodimac choosing rugs](https://www.sodimac.cl/sodimac-cl/content/como-elegir-alfombras)
 - Carts: [IKEA RÅSKOG](https://www.islas.ikea.es/menorca/es/pd/raskog-carrito-blanco-art-00586789), [IKEA RÅSKOG small](https://www.islas.ikea.es/lapalma/es/pd/raskog-carrito-blanco-art-30586783)
+- Round and oval tables: JYSK [JEGIND Ø105](https://jysk.es/comedor/mesas-de-comedor/mesa-de-comedor-jegind-o105-blanco-natural), [HANSTED Ø100](https://jysk.es/comedor/mesas-de-comedor/mesa-de-comedor-hansted-o100-gris-calido), [KRONDAL Ø110](https://jysk.es/comedor/mesas-de-comedor/mesa-de-comedor-krondal-o110-color-travertino), [GRIBSKOV Ø120](https://jysk.es/comedor/mesas-de-comedor/mesa-de-comedor-gribskov-o120-roble-natural), [VORDINGBORG oval](https://jysk.es/comedor/mesas-de-comedor/mesa-de-comedor-vordingborg-98x198-beis); [IKEA STOCKHOLM 2025 Ø115](https://www.ikea.com/mx/es/p/stockholm-2025-mesa-chapa-roble-chapa-roble-s49579985); [Sklum Milford oval](https://www.sklum.com/es/comprar-mesas-comedor/215719-mesa-de-comedor-ovalada-200x105-cm-en-mdf-milford.html); [Carrefour oval 180 × 90](https://www.carrefour.es/mesa-de-comedor-olova-negra-180x90x76cm/3560233538475/p); [Sklum, space around a Ø120 table](https://www.sklum.com/es/27075-comprar-mesas-redondas-120-cm)
+- More extendable tables: JYSK [ALLING with flaps](https://jysk.es/comedor/mesas-de-comedor/mesa-de-comedor-alling-80x100-163-color-roble-calido), [MARSTRAND 200/280](https://jysk.es/comedor/mesas-de-comedor/mesa-de-comedor-marstrand-100x200-280-blanco-natural)
+- Chairs with arms: IKEA [GRÖNSTA](https://www.ikea.com/es/es/p/gronsta-silla-con-reposabrazos-blanco-90557886/), [SALNÖ](https://www.ikea.com/es/es/p/salno-silla-con-reposabrazos-ratan-50551202/), [YPPERLIG](https://www.ikea.com/mx/es/p/ypperlig-silla-con-reposabrazos-int-ext-verde-40346580/)
+- High chairs: [IKEA ANTILOP](https://www.ikea.com/es/ca/p/antilop-trona-amb-cinturo-seguretat-blanc-blanc-s49597512), [Stokke Tripp Trapp at El Corte Inglés](https://www.elcorteingles.es/bebes/A54721902-tripp-trapp-pack-de-trona--stokke-bandeja), [Stokke sizes](https://www.stokke.com/es-cr/customer-service/faq.html)
+- Bar cabinets: [Sklum Tombol](https://www.sklum.com/es/comprar-vitrinas/67380-mueble-bar-en-madera-tombol.html?id_c=324536) (sizes unlabelled on the page), [Homecenter 65 × 36 × 118](https://www.homecenter.com.co/homecenter-co/product/3110839/mueble-bar-ibiza-2-puertas-y-6-botellas-648x118x36-blanco-miel/3110839/)
+- Storage bench: [El Corte Inglés Byron](https://www.elcorteingles.es/hogar/A200387222-banco-tapizado-con-almacenaje-byron/)
+- Display cabinets, fourth pass: [JYSK SANDBY](https://jysk.es/comedor/vitrinas/vitrina-sandby-2-puertas-roble-natural-negro), [El Corte Inglés Limoux](https://www.elcorteingles.es/hogar/A44432892-vitrina-con-2-cajones-limoux-el-corte-ingles), [Leroy Merlin 80 × 36 × 164](https://www.leroymerlin.es/productos/vitrina-de-exposicion-de-vidrio-mueble-de-almacenamiento-con-4-estantes-y-2-puertas-164-3-x-80-5-x-36-3-cm-salon-despacho-blanco-99320815.html)
 - Display cabinets: [IKEA HEMNES](https://www.ikea.com/cl/es/p/hemnes-vitrina-menta-grisaceo-cafe-s19602341), [IKEA MALSJÖ](https://www.ikea.com/mx/es/p/malsjoe-vitrina-tinte-negro-60303481)
