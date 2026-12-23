@@ -6,7 +6,7 @@
 
 import type { FloorRect, Mount, Size } from './item.ts'
 import { sofaDefaults, sofaMeasured, sofaParts } from './sofas.ts'
-import { box, clamp, CUSHION_RADIUS, cylinder, disc, edged, frame, LEG_SHADE, legs, made, padded, panel, roundedSlab, sidePanels, type Part } from './toolkit.ts'
+import { box, clamp, CUSHION_RADIUS, cylinder, disc, edged, frame, LEG_SHADE, legs, made, modules, padded, panel, roundedSlab, sidePanels, type Part } from './toolkit.ts'
 
 export type { Part }
 
@@ -174,6 +174,9 @@ export function rugParts({ width, depth, height }: Size, outline: Outline = 'squ
   return [roundedSlab(0, 0, 0, width, Math.min(1, height), depth, outlineRadius(outline, depth, clamp(cornerRadius, RUG_RADIUS)))]
 }
 
+/** The width a wardrobe's doors aim for, in cm. */
+const DOOR_WIDTH = 50
+
 export const templates = {
   box: {
     defaultSize: { width: 50, depth: 50, height: 50 },
@@ -247,13 +250,10 @@ export const templates = {
     parts: ({ width, depth, height }) => {
       const door = Math.min(2, depth * 0.05)
       const gap = Math.min(0.5, width * 0.01)
-      const doorWidth = (width - gap) / 2
-      const doorX = gap / 2 + doorWidth / 2
       const doorZ = depth / 2 - door / 2
       return made('wood', [
         edged('carcass', box(0, 0, -door / 2, width, height, depth - door)),
-        edged('door', panel(-doorX, 0, doorZ, doorWidth, height, door, 0.1)),
-        edged('door', panel(doorX, 0, doorZ, doorWidth, height, door, 0.1)),
+        ...modules(width, DOOR_WIDTH, 1, 6, gap).map((piece) => edged('door', panel(piece.center, 0, doorZ, piece.length, height, door, 0.1))),
       ])
     },
   },
