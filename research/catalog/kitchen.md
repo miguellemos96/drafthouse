@@ -1,6 +1,6 @@
 # Kitchen
 
-Researched 2026-12-19; second pass 2026-12-20; third pass 2026-12-21 (under-counter fridges, wine coolers, chest freezers, pantry cabinets). Sizes are width × depth × height in cm, from product pages and spec sheets of IKEA, Leroy Merlin, Obramat, El Corte Inglés, MediaMarkt and appliance makers (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20; third pass 2026-12-21 (under-counter fridges, wine coolers, chest freezers, pantry cabinets); fourth pass 2026-12-23 (boilers, water heaters, hood types, taps, bins, worktop appliances). Sizes are width × depth × height in cm, from product pages and spec sheets of IKEA, Leroy Merlin, Obramat, El Corte Inglés, MediaMarkt and appliance makers (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -92,7 +92,38 @@ What this changes for the plan:
 - **Pantry cabinet:** the same shape as the tall office cabinet in [home-office.md](home-office.md) and a narrow wardrobe; one "tall cabinet with doors" template with widths 40–110 covers all three.
 - **Order to file when slots open** is unchanged: base unit, worktop, wall unit, corner base unit; then the fridge styles above.
 
+## Fourth pass (2026-12-23)
+
+Still no kitchen units in `src/model/templates.ts`; nothing filed (catalog issues at the cap of 5: #147, #148, #149, #150, #153). This pass looked at what hangs on kitchen walls besides units, and at what stands on the worktop and floor.
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Wall boiler (gas, condensing) | plain white upright box with a small control strip at the bottom | 39–41 × 28–31 × 67–74 | 40 × 30 × 71 | body, control strip |
+| Electric water heater (50–100 l) | white upright cylinder on the wall, some hung sideways | 38–45 × 38–48 × 55–75 (50 l), 85–95 (100 l) | 44 × 46 × 75 | cylinder, control panel |
+| Island hood | canopy hung from the ceiling over an island, chimney in the middle | 90 × 60 × about 100, adjustable | 90 × 60 × 100 | canopy, centred chimney |
+| Built-in or telescopic hood | hidden in a wall unit, only a thin front edge shows | 60 or 90 wide, about 18 high | 60 wide | front strip; the wall unit does the rest |
+| Kitchen tap | high curved spout, or a taller sprung "professional" one | 33–53 high, reach 21–29 | 40 high | base, spout, lever |
+| Pedal bin | tall round, D-shaped or rectangular; recycling ones have two compartments | 29–48 × 29–40 × 43–70 (25–55 l) | 37 × 38 × 65 | body, lid, pedal |
+| Worktop appliances | automatic coffee machine, air fryer, multicooker | 19 × 40 × 32; 28–31 × 30–39 × 31–34; 35 × 37–41 × 37–41 | 30 × 35 × 33 | body, front panel |
+
+Portugal: Leroy Merlin sells the same base unit (60 × 58 × 77) and wall units (30, 40, 60 and 80 wide, 35 deep, 39, 51 or 77 high) as in Spain. New sizes there: a corner base unit of 97, and tall units only 35 deep (45 or 60 × 35 × 215) beside the 58-deep ones.
+
+What this changes for the plan:
+
+- **Boiler and water heater:** they take a wall unit's place in the row, so a kitchen plan without them has space it doesn't really have. A boiler is a plain wall box: one wall-mount template with a box and a cylinder style covers both, and serves bathrooms and utility rooms too.
+- **Island hood:** the `cooker-hood` template puts its chimney against the wall. An island hood needs a centred chimney, on the ceiling mount the spec already has: a style of `cooker-hood`.
+- **Built-in hood:** no template; it's the hood wall unit in the first table.
+- **Tap:** a part of the kitchen sink, not an item of its own.
+- **Bin and worktop appliances:** `box` is close enough; an appliance needs a worktop to stand on first.
+- **Tall units:** depth has two presets, 35 and 58–60.
+- **Order to file when slots open:** base unit, worktop, wall unit, corner base unit, then boiler and water heater, then the fridge styles.
+
 ## Sources
+
+- Fourth pass, heating: [Bosch Condens 4300i W](https://www.mediamarkt.es/es/product/_caldera-bosch-condens-4300i-w-2430-gas-natural-bosch-blanco-140159369.html), [Bosch Condens 1200 W](https://www.bosch-homecomfort.com/es/es/ocs/condens-1200-w-20064432-p/), [Baxi Neodens Plus](https://www.mediamarkt.es/es/product/_caldera-baxi-neodens-plus-2424-f-eco-sin-griferia-baxi-138-l-blanco-140159347.html), [Hermann Micraplus](https://nuevosvecinos.com/descargas/losaltosderivas/Caldera_Estanca_1404_Catalogo_Tarifa_Hermann.pdf), [Leroy Merlin 50 l heater, Elprom](https://www.leroymerlin.es/productos/termo-electrico-elprom-de-50-litros-vertical-en-color-blanco-96465064.html), [Leroy Merlin 50 l heater, Seico](https://www.leroymerlin.es/productos/termo-electrico-vertical-seico-de-50-litros-71281311.html), [Leroy Merlin 100 l heater, Cointra](https://www.leroymerlin.es/productos/termo-electrico-cointra-tnd-plus-100-l-vertical-clase-energetica-b-82201217.html), [Leroy Merlin 100 l heater, Tesy](https://www.leroymerlin.es/productos/termo-electrico-tesy-bilight-cloud-wifi-de-100-litros-de-capacidad-72325507.html)
+- Fourth pass, hoods and taps: [Bosch hood types](https://www.bosch-home.es/electrodomesticos/cocina/campanas/que-campana-comprar), [Balay hood guide](https://blog.balay.es/la-mejor-campana-extractora), [Leroy Merlin Chef tap](https://www.leroymerlin.es/productos/grifo-de-cocina-monomando-extraible-chef-cromo-89447286.html), [Cata CSE tap](https://www.lacoop.es/cata-cse-grifo-de-cocina-monomando-de-cano-alto-extraible-cromo.html), [Cata CPB tap](https://www.lacoop.es/cata-cpb-grifo-de-cocina-monomando-profesional-extraible-cromo.html)
+- Fourth pass, bins and appliances: [Brabantia Bo 30 l](https://www.elcorteingles.es/hogar/A58276209-cubo-de-basura-bo-30l-brabantia/), [Simplehuman 55 l](https://www.elcorteingles.es/hogar/A21124620-cubo-de-basura-con-pedal-55l-simplehuman), [Curver Decobin 25 l](https://elcorteingles.es/hogar/A10262035-cubo-de-basura-con-pedal-25l-decobin-curver), [Cecotec Cremmaet Compact](https://www.lacasadelelectrodomestico.com/Articulo~x~Cremmaet-compact~IDArticulo~201179.html), [Bosch MAF671B0 air fryer](https://media3.bosch-home.com/Documents/specsheet/es-PE/MAF671B0.pdf), [Cecotec air fryer](https://www.beep.es/03214-freidora-cecotec-dietetica-cecofry-advance-precision/p), [Cecotec multicooker](https://www.mediamarkt.es/es/product/_robot-de-cocina-cecotec-gm-h-fry-1000-w-6-l-27-modos-11-temperaturas-5-presiones-incluye-cabezal-de-aire-caliente-negro-1549521.html)
+- Fourth pass, Portugal: [Leroy Merlin base unit 60](https://www.leroymerlin.pt/produtos/modulo-inferior-delinia-60-x-58-x-77-cm-branco-436245.html), [corner base unit 97](https://www.leroymerlin.pt/produtos/modulo-inferior-de-canto-delinia-97x58x77cm-cinza-80137201.html), [tall unit 60 × 35 × 215](https://www.leroymerlin.pt/produtos/modulo-coluna-delinia-60x35x215cm-cinza-80137199.html), [wall unit 80 × 35 × 39](https://www.leroymerlin.pt/produtos/modulo-superior-delinia-80x35x39cm-cinza-80137181.html)
 
 - Third pass: [Bosch KUW21AHG0 wine cooler](https://www.lacasadelelectrodomestico.com/Articulo~x~Vinoteca-bosch-kuw21ahg0~IDArticulo~185164.html), [Avintage AVU50PANEL](https://qubbos.es/products/vinoteca-avintage-avu50panel), [Cata VI 5424 slim wine cooler](https://www.electronicavicente.com/vinotecas-integrables/vinoteca-integrable-cata-vi-5424-x-6-cm-28-botellas-12298.html), [Liebherr RDi 1620 under-counter fridge](https://www.lacasadelelectrodomestico.com/Articulo~x~Liebherr-rdi-1620-plus-frigorifico-bajo-encimera-85-x-60-x-607-easyfersh~IDArticulo~192626.html), [Balay 3KUB3253 spec](https://media3.bsh-group.com/Documents/specsheet/es-ES/3KUB3253.pdf), [Hisense FT200N1AWDL chest freezer](https://hisense.es/p/000000000020018118), [Candy CCHH 200E](https://www.lacasadelelectrodomestico.com/Articulo~x~Candy-cchh-200e-arcon-congelador-200-litros-945x89-cm-clase-e-blanco~IDArticulo~193215.html), [Leroy Merlin pantry 180 × 79 × 42](https://www.leroymerlin.es/productos/armario-alto-despensero-roble-180x79x42-cm-con-2-puertas-91290009.html), [Leroy Merlin 3-door pantry 180 × 109 × 37](https://www.leroymerlin.es/productos/armario-escobero-multiusos-180x109x37-cm-3-puertas-4-estantes-regulables-84656950.html), [Leroy Merlin 1-door pantry 180 × 40 × 42](https://www.leroymerlin.es/productos/armario-alto-despensero-roble-180x40x42-cm-con-1-puerta-91290007.html)
 
