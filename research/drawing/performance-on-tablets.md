@@ -125,3 +125,62 @@ Sources for this revisit:
 - [Canvas jumps when the iOS address bar hides (three.js forum)](https://discourse.threejs.org/t/three-js-canvas-jumps-on-mobile-when-address-bar-hides-shows-100vh-issue/87435)
 - [Mobile MSAA analysis (Meta)](https://developers.meta.com/horizon/documentation/native/android/mobile-msaa-analysis/)
 - [Disabling MSAA on high-DPI mobile (Mozilla bug 912551)](https://bugzilla.mozilla.org/show_bug.cgi?id=912551)
+
+## Revisit 2026-12-23: every edit recompiles the shaders
+
+Measured on the built site in headless Chromium at 1280 × 800, low quality, one 18 × 9 m room, WebGL calls counted by wrapping the context. The times come from this machine and only compare with each other; the counts hold on any device.
+
+| Items (tables, sofas, chairs) | Draw calls, still view | Draw calls, with the sun shadow redrawn | Triangles, still / with shadow | Programs linked per edit |
+|---|---|---|---|---|
+| 0 | 9 | 12 | 109 / 145 | 4 |
+| 10 | 44 | 97 | 6 000 / 14 600 | 6 |
+| 40 | 118 | 321 | 20 700 / 57 500 | 6 |
+
+The still view skips items outside the camera's view, so a view of the whole home draws more than this.
+
+**The cause.** `draw()` in `src/main.ts` disposes every material before the new home first renders. three.js counts the materials using each shader program and deletes a program when its count reaches 0 (`releaseProgram` in `WebGLPrograms.js`). So each store change, and each pointer move of a corner, door or window drag, deletes the programs and compiles them again.
+
+| 40 items, frame after an edit (median of 9) | Programs linked | Time |
+|---|---|---|
+| Today | 6 | 342 ms |
+| One set of materials never disposed | 0 | 82 ms |
+| No edit, shadow redrawn (the floor for an edit) | 0 | 71–77 ms |
+
+About three quarters of an edit's frame is recompiling. This corrects our earlier advice: rebuilding the meshes is **not** the main cost of a drag. The rebuild itself (`store.set`, clash check included) took 24 ms.
+
+**The fix, smallest first**
+
+1. Render the new home before disposing the old one's materials, or dispose them after the next frame. The programs then always have a user. This is the least code, but a frame with a surface type missing (the last window deleted, say) still drops that program.
+2. Better: share materials from a cache that outlives `draw()`, keyed by colour, surface and shade, and don't dispose them there. Clash tints need their own material, since `tintClash` changes the colour in place; walls keep one each for their fade and highlight.
+
+```ts
+// Sketch of 1: hold the old home until the new one has rendered.
+const retired: THREE.Object3D[] = []
+// draw(): scene.remove(home.group); retired.push(home.group); home = buildHome(…)
+// frame(): renderer.render(scene, camera); for (const old of retired.splice(0)) disposeAll(old)
+```
+
+The test: count `linkProgram` calls in e2e (wrap `WebGL2RenderingContext.prototype.linkProgram` in an init script). After the first frame, moving a room corner should link 0 programs. It's a count, so CI's software GPU doesn't matter.
+
+**What landed since the last round, and what's left**
+
+| Step | State |
+|---|---|
+| Cap the pixel ratio | Done in #117: 2 on high, 1.25 on low. `resize()` still doesn't re-apply it, so moving the window to another screen keeps the old ratio |
+| Tablet tier | Done in part: `startQuality` picks low on a touch screen, and slow movement steps down to it. MSAA is still on for low, and a tablet that's slow on low has nowhere further to go |
+| Lower ratio while moving | Not done |
+| Fixed light count | Done (a pool of 4 spots), but low still computes all 4 |
+| Shadow redraw only on change | Done. A wall fading during an orbit also redraws it: with 40 items that one frame makes 321 draw calls instead of 118 |
+| Merge parts by shade | Not done. Now worth double, since the shadow pass draws every part again. Merge by surface as well: wood, fabric and plain use different programs |
+| Draw-call budget, context loss | Not done |
+
+Updated order of work: (1) **keep the shader programs alive across edits**; (2) merge parts by surface and shade; (3) keep item groups during corner and opening drags; (4) the draw-call and program-link counters in e2e; (5) a lower ratio while moving, and the ratio re-applied in `resize()`; (6) context loss.
+
+Not filed: the `drawing` label is at its cap of 3 open issues (#145, #155, #247). Step 1 is small and touches only `src/main.ts`: file it first when a slot frees up.
+
+Not checked: a real tablet. Compile times there will differ; the 6 recompiles per edit won't.
+
+Sources for this revisit:
+- [How to dispose of objects (three.js manual)](https://threejs.org/manual/pages/how-to-dispose-of-objects.html): a program goes once all its materials are disposed.
+- [Consequences of disposing materials in use (three.js forum)](https://discourse.threejs.org/t/consequences-of-disposing-materials-in-use/18988)
+- [The same recompile in drei's `Line` (pmndrs/drei #2771)](https://github.com/pmndrs/drei/issues/2771)
