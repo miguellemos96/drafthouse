@@ -184,3 +184,38 @@ Sources for this revisit:
 - [How to dispose of objects (three.js manual)](https://threejs.org/manual/pages/how-to-dispose-of-objects.html): a program goes once all its materials are disposed.
 - [Consequences of disposing materials in use (three.js forum)](https://discourse.threejs.org/t/consequences-of-disposing-materials-in-use/18988)
 - [The same recompile in drei's `Line` (pmndrs/drei #2771)](https://github.com/pmndrs/drei/issues/2771)
+
+## Evening check 2026-12-23: both top fixes tried in the app
+
+Tried in a scratch copy of `src/`, on the built site, headless Chromium at 1280 × 800, low quality, 40 items (10 tables, 10 sofas, 10 chairs, 10 shelves) in an 18 × 9 m room. Each edit moves a room corner by 1 cm; medians of 11. Times come from this machine's software GPU and only compare with each other.
+
+| Version | Programs linked per edit | Draw calls, still / with shadow | GPU geometries | Edit until drawn |
+|---|---|---|---|---|
+| Today | 6 | 131 / 364 | 238 | 486 ms |
+| Old home disposed after the new one renders | **0** | 131 / 364 | 238 | **199 ms** |
+| Parts merged by surface and shade | 6 | **50 / 123** | 78 | 469 ms |
+| Both | 0 | 50 / 123 | 78 | 194 ms |
+
+"Edit until drawn" includes one extra still frame (about 75 ms), used to wait for the GPU.
+
+**What this settles**
+
+- **Late disposal is enough.** The smallest fix (sketch 1 in the revisit above) links 0 programs per edit, needs no material cache, changes only `src/main.ts`, and draws exactly the same picture. After 11 edits it holds the same 238 geometries as today's code, so nothing piles up.
+- **It must be a list, not one slot.** Several edits can land before the next frame, and each retires a home.
+- **Merging cuts draw calls by about two thirds, but didn't save measurable time here.** A software GPU is limited by pixels, not by draw calls. Whether a tablet gains is still to be measured on one, so late disposal comes first.
+- **Merging leaves the picture alone:** 126 of 3 million colour values differ, by at most 18 of 255. Building took the same time (about 35 ms), and triangles rose 4 % in the still view.
+
+**How to merge, for the builder**
+
+- Key by `surface` and `shade`. Bake each part's matrix into its geometry, including the splayed legs' own matrix (`matrixAutoUpdate` is off, so don't call `updateMatrix()` on those).
+- `mergeGeometries` needs all indexed or all non-indexed: `RoundedBoxGeometry` and the slabs are non-indexed, so call `toNonIndexed()` on the others.
+- Do it in its own step after `buildItem`, called from `buildHome`. `items.test.ts` and `legs.test.ts` read `group.children` as one mesh per part, so merging inside `buildItem` would break tests that must stay as they are.
+- Keep `userData.colour` on the merged mesh, since the clash tint reads it. Picking tests the item's group, so it should work unchanged (not tried).
+
+**Order of work now:** (1) late disposal, filed as #284; (2) measure draw calls on a real tablet, then merge parts; (3) keep item groups during corner and opening drags; (4) the ratio re-applied in `resize()` and lowered while moving; (5) context loss.
+
+Not checked: a real tablet or a real GPU.
+
+Sources for this check:
+- [How to dispose of objects (three.js manual)](https://threejs.org/manual/en/how-to-dispose-of-objects.html): a shared program is kept while another material uses it.
+- [Merging geometries (three.js forum)](https://discourse.threejs.org/t/merging-three-geometry/29103), found through search summaries: merging cuts draw calls but gives up culling and moving the pieces separately. Merging within one item keeps both per item.
