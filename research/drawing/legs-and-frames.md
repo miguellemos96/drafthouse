@@ -1,6 +1,6 @@
 # Legs and frames
 
-Researched 2026-12-19, revisited 2026-12-20 and 2026-12-21. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [soft-cushions-and-upholstery.md](soft-cushions-and-upholstery.md).
+Researched 2026-12-19, revisited 2026-12-20, 2026-12-21 and 2026-12-23. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [soft-cushions-and-upholstery.md](soft-cushions-and-upholstery.md).
 
 ## How the app draws today
 
@@ -68,6 +68,70 @@ Compared with four straight legs at 24 segments (≈ 4 × 96 = 384 triangles, 4 
 
 Order once a slot frees: this lands well after the `leg` piece (1 above), but before #147's round styles; if #147 is picked up first, it can draw a pedestal as two cylinders (foot + column) and switch to `turned` later.
 
+### Revisit, 2026-12-23: oval tops, contact shadows and splay
+
+`legs` itself is unchanged, and #145, #155 and #247 fill the three drawing slots. Since the last visit, tables can be rounded or oval (#146, #240) and floor items have contact patches (#117). Both affect legs.
+
+#### Legs under rounded and oval tops
+
+`tableParts` puts each leg's outer corner exactly on the rim of the top's underside. Run on today's code (75 cm tall, legs 6 cm):
+
+| Table | Leg inset from the box, each side | Clear between legs, width × depth | Overhang past the rim |
+|---|---|---|---|
+| 160 × 90 square | 0 | 148 × 78 | 0 |
+| 160 × 90 rounded | 1.8 | 144 × 74 | 0 |
+| 160 × 90 oval | 13.5 | 121 × 51 | 0 |
+| Ø 110 | 16.5 | 65 × 65 | 0 |
+| Ø 60 | 9.1 | 30 × 30 | 0 |
+
+- The legs never stick out, but there is no overhang, so round tables have the same flush look as square ones. The `leg` piece's inset should be **added to** the outline's inset.
+- On small round tops an inset eats the space between the legs fast. Below about Ø 80, a pedestal (`turned`, above) suits better than four legs.
+- Pedestal foot: guides disagree, from 40 to 70 % of the top's diameter. Suggested default 60 %, with the foot always inside the top. This is a rule of thumb for looks, not a stability figure.
+
+#### Contact patches ignore the outline and the legs
+
+`contactShadows` (`src/model/lighting.ts`) darkens the item's whole footprint rectangle at opacity 0.4, plus a 3–15 cm fade. That suits a sofa or a wardrobe, which stand on their whole base. It doesn't suit these:
+
+| Item | What the patch does | Measured |
+|---|---|---|
+| Oval or round table or rug | full-strength dark corners outside the top's outline | 12 % of the patch's core for a 160 × 90 oval, 21 % for a circle; reaches 19–23 cm past the rim at the corners (160 × 90 oval, Ø 110) |
+| Table on legs | as dark in the open middle as at the feet | the feet cover about 1 % of the core (160 × 90) |
+
+This is worked out from the numbers, not judged on a screenshot. Clashes, snapping and the selection outline use the rectangle on purpose (#240); the patch is only a look, so it can follow the outline without touching them.
+
+Fix, all in the model, still one mesh and one draw call:
+
+- Each patch becomes a convex polygon (`inner`, `outer`) of any length instead of always 4 points. `contactGeometry` then needs a fan plus a ring of n quads: 3n − 2 triangles, so 10 for a rectangle (as today) and 70 for a 24-point oval.
+- Outline: take the points from the item's outline and corner radius. The outer polygon uses the same arc centres with the radius plus the margin.
+- Legged items: a faint patch under the whole top (about 0.1–0.15), plus one per foot at 0.4 with a 2–3 cm margin. Find the feet from the parts, as in [soft-shadows-and-ambient-occlusion.md](soft-shadows-and-ambient-occlusion.md): parts that touch the floor and are under about 15 cm across. The sun's shadow map already draws the shadow of the top. The opacities are starting guesses for a human to judge.
+- Tests: no point of an oval's inner patch lies outside the top's outline; a table gives five patches; a sofa and a wardrobe give the same patches as today.
+
+#### Splay by shear, not rotation
+
+This replaces the `setFromUnitVectors` rotation in the sketch below. A rotated leg tilts its end faces too, so its foot half digs in and half lifts off. A **shear** slides each level sideways and keeps the ends level.
+
+Tested with our three.js on a chair leg (3.5 cm, taper 0.65, 41 cm tall, 12 segments, foot moved 4 cm out in x and z):
+
+| | Foot's lowest and highest point | Top end | Shading error |
+|---|---|---|---|
+| Rotated | 0.15 cm below the floor to 0.15 cm above | ± 0.23 cm | — |
+| Sheared | exactly on the floor | exactly level | 5.2° at worst, against 5.1° for a straight leg |
+
+- `BufferGeometry.applyMatrix4` transforms normals with the normal matrix, so no `computeVertexNormals` is needed.
+- The part needs only `splay: { x, z }`, how far the foot moves in cm. Height stays the part's height, so "stands on the floor" and the footprint check stay simple sums.
+- Works the same on square legs, where a rotation would also twist the faces.
+
+```ts
+// Centred on the origin: the top moves half the splay in, the foot half out.
+const kx = -splay.x / height
+const kz = -splay.z / height
+geometry.applyMatrix4(new THREE.Matrix4().set(1, kx, 0, 0, 0, 1, 0, 0, 0, kz, 1, 0, 0, 0, 0, 1))
+```
+
+The part's centre is then halfway between top and foot in x and z. Its box in plan is the leg plus the splay.
+
+**Order once slots free up:** the `leg` piece (issue 1 below, now with shear and with inset added to the outline's), then contact patches that follow the outline and the feet (issue 5), then merging by shade.
+
 ## What makes legs and frames read right
 
 | Cue | What it is | Why it matters |
@@ -105,7 +169,7 @@ In the model (pure, tested):
 
 In the scene:
 
-- A tapered leg is one `CylinderGeometry(top / 2, top · taper / 2, length)` (round) or the same with 4 segments turned 45° (square). For splay, set its length to the distance from top to foot and turn it with `quaternion.setFromUnitVectors(up, footToTop)`.
+- A tapered leg is one `CylinderGeometry(top / 2, top · taper / 2, length)` (round) or the same with 4 segments turned 45° (square). For splay, set its length to the distance from top to foot and turn it with `quaternion.setFromUnitVectors(up, footToTop)`. (Superseded: shear it instead, see the 2026-12-23 revisit.)
 - Cache geometry by `(shape, top, taper, length)`, rounded to the millimetre, as for rounded boxes.
 
 ### Frame part: sketch
@@ -148,6 +212,7 @@ A sofa's seat height stays its `seatHeight`: raising it on legs shortens the bas
 2. **Sofas and armchairs on legs**: a raised base on 4–15 cm legs, with a plinth option; seat height unchanged.
 3. **Merge each item's parts by shade**: one geometry and material per shade per item, so a chair is 2 draw calls, not 6.
 4. **Tube and edge frames**: `tubeFrame` (bends at a fixed radius) and `edgeFrame`, for hairpin, sled and industrial pieces.
+5. **Contact patches that follow the outline and the feet**: no dark corners outside round and oval tables and rugs, and darkness at a table's feet rather than its open middle.
 
 ## Sources
 
@@ -161,3 +226,6 @@ A sofa's seat height stays its `seatHeight`: raising it on legs shortens the bas
 - [VIMLE leg heights, IKEA](https://www.ikea.com/se/en/customer-service/knowledge/articles/153g08f2-d39d-47e5-8c06-fb9321dd6578.html): sofa legs of 4 and 6.5 cm
 - [Furniture leg height guide, Hammersmith](https://hammersmith.com.au/blogs/news/furniture-leg-height-guide): choosing leg heights
 - [DIY hairpin leg table, Dwell](https://www.dwell.com/article/diy-hairpin-leg-table-e9b9d4b8) and [28 inch hairpin leg, Lee Valley](https://www.leevalley.com/en-us/shop/hardware/table-hardware/legs/legs/111126-28-inch-steel-hairpin-leg): rod sizes and heights
+- [BufferGeometry source, three.js](https://github.com/mrdoob/three.js/blob/dev/src/core/BufferGeometry.js): `applyMatrix4` and normals (read in our installed copy)
+- Pedestal foot sizes, from search summaries, not read in full: [Homestyler](https://www.homestyler.com/article/the-ultimate-guide-to-designing-stable-and-ergonomic-pedesta), [Povison](https://www.povison.com/blog/buying-guide/pedestal-dining-table-guide-small-dining-rooms.html), [Fine Woodworking forum](https://finewoodworking.com/forum/pedestal-table-minimum-base-size)
+- Legs under round and oval tops, from search summaries: [tablelegs.com](https://tablelegs.com/resources-how-tos/dining-table-design-basics) (about 10 cm overhang), [Fine Woodworking forum](https://finewoodworking.com/forum/placement-of-legs-on-an-eliptical-table)
