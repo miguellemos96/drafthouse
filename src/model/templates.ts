@@ -6,7 +6,7 @@
 
 import type { FloorRect, Mount, Size } from './item.ts'
 import { sofaDefaults, sofaMeasured, sofaParts } from './sofas.ts'
-import { box, cushion, cylinder, disc, frame, LEG_SHADE, legs, made, panel, roundedSlab, sidePanels, type Part } from './toolkit.ts'
+import { box, clamp, CUSHION_RADIUS, cylinder, disc, edged, frame, LEG_SHADE, legs, made, padded, panel, roundedSlab, sidePanels, type Part } from './toolkit.ts'
 
 export type { Part }
 
@@ -88,7 +88,7 @@ export function resolveMeasured(
   return { layout, measurements, problems: measured.problems(layout, measurements) }
 }
 
-// Base, back and two arms, as cushions: a straight sofa with the default measurements for its size.
+// Base, back and two arms, all padded: a straight sofa with the default measurements for its size.
 // Used by the sofa and the armchair.
 const upholstered = (size: Size): Part[] => sofaParts('straight', sofaDefaults(size, 'straight'))
 
@@ -107,7 +107,7 @@ function shelfParts({ width, depth, height }: Size): Part[] {
   const count = shelfCount(height)
   const board = Math.min(2, (height * 0.5) / count)
   const step = count > 1 ? (height - board) / (count - 1) : 0
-  const shelves = Array.from({ length: count }, (_, i) => panel(0, i * step, 0, width - 2 * side, board, depth))
+  const shelves = Array.from({ length: count }, (_, i) => edged('shelf', panel(0, i * step, 0, width - 2 * side, board, depth)))
   return [...sidePanels(width, depth, side, height), ...shelves]
 }
 
@@ -141,12 +141,10 @@ export const OUTLINES: readonly Outline[] = ['square', 'rounded', 'oval']
 
 /** A tabletop's corner radius in plan, in cm: the allowed range and the default. */
 export const TABLETOP_RADIUS = { min: 3, max: 15, default: 5 }
-/** A tabletop's edge bevel, in cm. */
+/** A tabletop's edge bevel, in cm. A square top's edges are chamfered by the same amount. */
 export const TABLETOP_BEVEL = { min: 0.3, max: 1, default: 0.5 }
 /** A rug's corner radius in plan, in cm. */
 export const RUG_RADIUS = { min: 2, max: 10, default: 3 }
-
-const clamp = (value: number, { min, max }: { min: number; max: number }) => Math.min(max, Math.max(min, value))
 
 /** The corner radius for an outline: an oval's is half the depth, which the toolkit caps at half the shorter side. */
 const outlineRadius = (outline: Outline, depth: number, radius: number) =>
@@ -164,10 +162,11 @@ export function tableParts(
   const legHeight = size.height - top
   const radius = outlineRadius(outline, size.depth, clamp(cornerRadius, TABLETOP_RADIUS))
   const slab = roundedSlab(0, legHeight, 0, size.width, top, size.depth, radius, clamp(bevel, TABLETOP_BEVEL))
+  const tabletop = slab.shape === 'box' ? edged('shelf', slab, bevel) : slab
   // A leg's outer corner sits on the arc of the top's underside, which the bevel pulls in.
   const r = slab.cornerRadius ?? 0
   const inset = r > 0 ? r - (r - (slab.bevel ?? 0)) / Math.SQRT2 : 0
-  return made('wood', [slab, ...legs({ width: size.width - 2 * inset, depth: size.depth - 2 * inset }, leg, legHeight, 'box')])
+  return made('wood', [tabletop, ...legs({ width: size.width - 2 * inset, depth: size.depth - 2 * inset }, leg, legHeight, 'box')])
 }
 
 /** A rug: one flat slab, at most 1 cm thick, square by default (see RUG_RADIUS for rounded corners). */
@@ -203,8 +202,8 @@ export const templates = {
       const leg = Math.min(4, width * 0.15, depth * 0.15)
       const legHeight = seat - thickness
       return made('wood', [
-        panel(0, legHeight, 0, width, thickness, depth),
-        panel(0, seat, -depth / 2 + back / 2, width, height - seat, back),
+        edged('shelf', panel(0, legHeight, 0, width, thickness, depth)),
+        edged('shelf', panel(0, seat, -depth / 2 + back / 2, width, height - seat, back)),
         ...legs(size, leg, legHeight, 'cylinder'),
       ])
     },
@@ -222,7 +221,7 @@ export const templates = {
       const top = Math.min(3, height * 0.1)
       const side = Math.min(3, width * 0.1)
       const sideHeight = height - top
-      return made('wood', [panel(0, sideHeight, 0, width, top, depth), ...sidePanels(width, depth, side, sideHeight)])
+      return made('wood', [edged('shelf', panel(0, sideHeight, 0, width, top, depth)), ...sidePanels(width, depth, side, sideHeight)])
     },
   },
   bed: {
@@ -236,9 +235,9 @@ export const templates = {
       const front = depth / 2
       const back = -depth / 2 + head
       return [
-        ...made('wood', [box(0, 0, (back + front) / 2, width, base, front - back, -0.2)]),
-        ...cushion(-width / 2 + inset, width / 2 - inset, base, base + mattress, back + inset, front - inset, 0.3),
-        ...made('wood', [panel(0, 0, -depth / 2 + head / 2, width, height, head, -0.2)]),
+        ...made('wood', [edged('carcass', box(0, 0, (back + front) / 2, width, base, front - back, -0.2))]),
+        ...padded('mattress', -width / 2 + inset, width / 2 - inset, base, base + mattress, back + inset, front - inset, 0.3, CUSHION_RADIUS),
+        ...made('wood', [edged('headboard', panel(0, 0, -depth / 2 + head / 2, width, height, head, -0.2))]),
       ]
     },
   },
@@ -252,9 +251,9 @@ export const templates = {
       const doorX = gap / 2 + doorWidth / 2
       const doorZ = depth / 2 - door / 2
       return made('wood', [
-        box(0, 0, -door / 2, width, height, depth - door),
-        panel(-doorX, 0, doorZ, doorWidth, height, door, 0.1),
-        panel(doorX, 0, doorZ, doorWidth, height, door, 0.1),
+        edged('carcass', box(0, 0, -door / 2, width, height, depth - door)),
+        edged('door', panel(-doorX, 0, doorZ, doorWidth, height, door, 0.1)),
+        edged('door', panel(doorX, 0, doorZ, doorWidth, height, door, 0.1)),
       ])
     },
   },
@@ -266,7 +265,7 @@ export const templates = {
   'tv-unit': {
     defaultSize: { width: 160, depth: 40, height: 50 },
     defaultMount: 'floor',
-    parts: ({ width, depth, height }) => made('wood', [box(0, 0, 0, width, height, depth)]),
+    parts: ({ width, depth, height }) => made('wood', [edged('carcass', box(0, 0, 0, width, height, depth))]),
   },
   rug: {
     defaultSize: { width: 200, depth: 140, height: 1 },
@@ -282,7 +281,7 @@ export const templates = {
   'wall-panel': {
     defaultSize: { width: 60, depth: 3, height: 80 },
     defaultMount: 'wall',
-    parts: ({ width, depth, height }) => [box(0, 0, 0, width, height, depth)],
+    parts: ({ width, depth, height }) => [edged('carcass', box(0, 0, 0, width, height, depth))],
   },
   toilet: {
     defaultSize: { width: 38, depth: 68, height: 78 },
@@ -299,7 +298,7 @@ export const templates = {
       return [
         cylinder(0, 0, bowlZ, bowlWidth, bowlHeight, bowlDepth),
         cylinder(0, bowlHeight, bowlZ, bowlWidth, seat, bowlDepth, 0.2),
-        box(0, bowlHeight / 2, -depth / 2 + tank / 2, width, height - bowlHeight / 2, tank),
+        edged('carcass', box(0, bowlHeight / 2, -depth / 2 + tank / 2, width, height - bowlHeight / 2, tank)),
       ]
     },
   },
@@ -309,7 +308,7 @@ export const templates = {
     parts: ({ width, depth, height }) => {
       const rim = Math.min(15, height * 0.4)
       return [
-        box(0, 0, 0, width * 0.6, height - rim, depth * 0.7, -0.1),
+        edged('carcass', box(0, 0, 0, width * 0.6, height - rim, depth * 0.7, -0.1)),
         cylinder(0, height - rim, 0, width, rim, depth),
       ]
     },
@@ -323,14 +322,14 @@ export const templates = {
       const pedestal = Math.min(20, width * 0.4, depth * 0.6)
       return [
         cylinder(0, 0, 0, pedestal, height - basin, pedestal, -0.1),
-        box(0, height - basin, 0, width, basin, depth),
+        edged('carcass', box(0, height - basin, 0, width, basin, depth)),
       ]
     },
   },
   'shower-tray': {
     defaultSize: { width: 90, depth: 90, height: 4 },
     defaultMount: 'floor',
-    parts: ({ width, depth, height }) => [box(0, 0, 0, width, Math.min(4, height), depth)],
+    parts: ({ width, depth, height }) => [edged('carcass', box(0, 0, 0, width, Math.min(4, height), depth))],
   },
   bathtub: {
     defaultSize: { width: 170, depth: 75, height: 55 },
@@ -356,7 +355,7 @@ export const templates = {
         [-1, 1],
         [1, 1],
       ].map(([sx, sz]) => cylinder((sx * width) / 4, slab, (sz * depth) / 4, diameter, burner, diameter, -0.4))
-      return [box(0, 0, 0, width, slab, depth), ...burners]
+      return [edged('carcass', box(0, 0, 0, width, slab, depth)), ...burners]
     },
   },
   oven: {
@@ -366,8 +365,8 @@ export const templates = {
     parts: ({ width, depth, height }) => {
       const door = Math.min(3, depth * 0.1)
       return [
-        box(0, 0, -door / 2, width, height, depth - door),
-        panel(0, 0, depth / 2 - door / 2, width, height * 0.8, door, -0.4),
+        edged('carcass', box(0, 0, -door / 2, width, height, depth - door)),
+        edged('door', panel(0, 0, depth / 2 - door / 2, width, height * 0.8, door, -0.4)),
       ]
     },
   },
@@ -380,8 +379,8 @@ export const templates = {
       const chimneyWidth = Math.min(30, width * 0.5)
       const chimneyDepth = Math.min(25, depth * 0.5)
       return [
-        box(0, 0, 0, width, canopy, depth),
-        box(0, canopy, -depth / 2 + chimneyDepth / 2, chimneyWidth, height - canopy, chimneyDepth),
+        edged('carcass', box(0, 0, 0, width, canopy, depth)),
+        edged('carcass', box(0, canopy, -depth / 2 + chimneyDepth / 2, chimneyWidth, height - canopy, chimneyDepth)),
       ]
     },
   },
@@ -395,9 +394,9 @@ export const templates = {
       const lower = (height - gap) * 0.35
       const doorZ = depth / 2 - door / 2
       return [
-        box(0, 0, -door / 2, width, height, depth - door),
-        panel(0, 0, doorZ, width, lower, door, 0.1),
-        panel(0, lower + gap, doorZ, width, height - lower - gap, door, 0.1),
+        edged('carcass', box(0, 0, -door / 2, width, height, depth - door)),
+        edged('door', panel(0, 0, doorZ, width, lower, door, 0.1)),
+        edged('door', panel(0, lower + gap, doorZ, width, height - lower - gap, door, 0.1)),
       ]
     },
   },
@@ -409,7 +408,7 @@ export const templates = {
     parts: ({ width, depth, height }) => {
       const door = Math.min(3, depth * 0.1)
       const diameter = Math.min(35, width * 0.6, height * 0.6)
-      return [box(0, 0, -door / 2, width, height, depth - door), disc(0, height * 0.45, depth / 2 - door / 2, diameter, door, -0.4)]
+      return [edged('carcass', box(0, 0, -door / 2, width, height, depth - door)), disc(0, height * 0.45, depth / 2 - door / 2, diameter, door, -0.4)]
     },
   },
 } satisfies Record<string, Template>
