@@ -1,6 +1,6 @@
 # Bedroom
 
-Researched 2026-12-19; second pass 2026-12-20 (floor mirrors, wall beds, beds with drawers); third pass 2026-12-21 (clothes rails, ceiling fans, rug sizes). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, Sklum and MediaMarkt (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (floor mirrors, wall beds, beds with drawers); third pass 2026-12-21 (clothes rails, ceiling fans, rug sizes); fourth pass 2026-12-23 (Portuguese bed sizes, day beds, open wardrobes, wall-hung bedside tables, chests). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, Sklum and MediaMarkt (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -100,7 +100,40 @@ Notes for the plan:
 
 Third pass (2026-12-21): still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed. Bedside table and chest of drawers stay first when a slot opens; clothes rail and ceiling fan after the floor mirror.
 
+## Fourth pass (2026-12-23)
+
+**Beds in Portugal.** There is no single standard. A double (casal) is usually 140 wide, sold as 140 × 190 or 140 × 200, where Spain sells 135 and 150. Singles are mostly 90 × 190 or 90 × 200, and king is 180 × 200. Size presets for beds should include 140 as well as 135 and 150.
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Day bed (diván) | a single bed with a back along the long side and two ends, drawers below; pulls out to a double | 205–207 × 86–88 × 57–86; open depth about 160 | 206 × 87 × 80 (closed) | base, two or three drawer fronts, long back, two ends, mattress (two stacked) |
+| Open wardrobe (vestidor abierto) | wardrobe without doors: uprights, shelves, one or two rails, some drawers; with a back panel, or a bare frame | 98–218 × 40–45 × 167–205 | 120 × 45 × 205 | uprights, shelves, rails, drawer fronts, optional back |
+| Wall-hung bedside table | a shallow drawer box, or a drawer with an open shelf, fixed to the wall | 40–60 × 20–35 × 15–30 | 45 × 30 × 20, top at 55 from the floor | box, drawer front, optional shelf |
+| Chest at the foot of the bed (baúl) | wooden box with a hinged lid, or a padded lid that doubles as a seat | about 70–120 × 40–48 × 40–50 (weak data: few labelled sizes) | 100 × 42 × 45 | box, lid, optional cushion |
+
+Notes for the plan:
+
+- An open wardrobe is shallower than one with doors (40–45, not 60) and needs no door swing. Leave about 100 in front, 60 at least.
+- A day bed has two footprints, closed and open, like the wall bed and the folding tables.
+- A wall-hung bedside table needs a wall mount and an elevation. It should be a style of the bedside table, not its own template.
+- Four-poster beds: no sizes found in Spanish shops, so not worth a template.
+
+| Gap | Next |
+|---|---|
+| Open wardrobe | a wardrobe style in #121: same carcass, no doors |
+| Day bed | later, with the wall bed: both need open and closed footprints |
+| Wall-hung bedside table | include it as a style when the bedside table is filed |
+| Chest at the foot of the bed | later; it shares parts with a storage bench |
+
+Fourth pass (2026-12-23): still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed. Bedside table first, then chest of drawers, then floor mirror.
+
 ## Sources
+
+- Portuguese bed sizes: [Idealista.pt](https://www.idealista.pt/news/node/59033), [Imovirtual](https://www.imovirtual.com/noticias/?p=1313), [Continente 140 × 190 mattress](https://www.continente.pt/produto/colchao-molas-ensacadas-casal-140x190cm-touch-lusocolchao-lusocolchao-7772725.html)
+- Day beds: [IKEA BRIMNES](https://www.islas.ikea.es/mallorca/es/pd/brimnes-estructura-divan-con-2-cajones-blanco-art-00228705), [IKEA FLEKKE](https://www.islas.ikea.es/elhierro/es/pd/flekke-estructura-divan-con-2-cajones-blanco-art-00320134)
+- Open wardrobes: [Livan Suit 119.5](https://www.livanhome.com/products/modulo-vestidor-suit-blanco-y-madera-natural-con-trasera-reversible-altura-205-cm-ancho-119-5-cm), [Livan Trok 120](https://www.livanhome.com/products/armario-vestidor-trok-negro-y-madera-natural-altura-167-cm-ancho-120-cm), [Carrefour Tissa](https://www.carrefour.es/vestidor-con-barra-y-6-cajones-tissa/3560232779107/p), [Habitissimo guide](https://www.habitissimo.es/presupuestos/hacer-vestidor)
+- Wall-hung bedside tables: [Sklum 45 × 30](https://www.sklum.com/es/comprar-mesitas-de-noche/192899-mesita-de-noche-flotante-45x30-cm-en-madera-de-acacia-narbona.html), [Sklum 40 × 20](https://www.sklum.com/es/comprar-mesitas-de-noche/223768-mesita-de-noche-rectangular-flotante-40x20-cm-en-madera-carmen.html), [Leroy Merlin Auri](https://www.leroymerlin.es/productos/mesita-de-noche-flotante-auri-1-cajon-color-blanco-99271253.html)
+- Chests: [Leroy Merlin Astigarraga](https://www.leroymerlin.es/productos/banco-baul-de-madera-pino-para-interior-astigarraga-70-x-48-x-40-cm-y-capacidad-de-85-l-36302504.html)
 
 - Bed sizes: [Consumer.es on Spanish bed sizes](https://www.consumer.es/?p=27272), [acciyo bed sizes](https://www.acciyo.com/es/medidas-camas/)
 - Storage beds: [Leroy Merlin canapé 150x190](https://www.leroymerlin.es/productos/decor-natur-canape-abatible-guadiana-150x190-cambria-con-subida-a-domicilio-73711054.html), [Leroy Merlin canapé 31 cm](https://www.leroymerlin.es/productos/canape-abatible-31cm-150x190-envio-montaje-y-recogida-incluido-royal-sleep-blanco-87547923.html), [El Corte Inglés Flex 25](https://www.elcorteingles.es/hogar/A46588013-canape-abatible-de-madera-con-2-tapas-25-flex/), [Sklum upholstered storage bed](https://www.sklum.com/es/comprar-camas/183493-cama-tapizada-con-canape-abatible-abiel.html)
