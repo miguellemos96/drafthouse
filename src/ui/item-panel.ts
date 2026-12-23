@@ -14,7 +14,7 @@ import { isValidSize, resizeItem, setOutline } from '../model/editItem.ts'
 import { currentVersion, setItems, updateItem } from '../model/home.ts'
 import type { ItemClash } from '../model/clashes.ts'
 import type { Item, Mount } from '../model/item.ts'
-import { safeHttpUrl } from '../model/linkProduct.ts'
+import { safeHttpUrl, safePhotoUrl } from '../model/linkProduct.ts'
 import { measuredItemValues, measuredValuesOf, measurementErrors, measurementsFor, type MeasuredValues } from '../model/measuredItem.ts'
 import { changeMount, placeOnMount } from '../model/mounts.ts'
 import { ITEM_SIZE_LIMITS, SIZE_FIELDS, type SizeField } from '../model/newItem.ts'
@@ -348,6 +348,7 @@ export function mountItemPanel(
   }
 
   const show = (item: Item | null) => {
+    const opened = item?.id !== current?.id
     current = item
     panel.hidden = !item
     if (!item) return
@@ -390,14 +391,15 @@ export function mountItemPanel(
     outlineSelect.value = item.outline ?? 'square'
 
     const url = safeHttpUrl(item.product?.url)
-    const photoUrl = safeHttpUrl(item.product?.photoUrl)
+    const photoUrl = safePhotoUrl(item.product?.photoUrl)
     if (url) link.href = url
     link.hidden = !url
     // Only reload (and un-hide) the photo when it changes, so a failed one stays hidden.
     if (photoUrl !== shownPhoto) {
-      shownPhoto = photoUrl
-      photo.hidden = !photoUrl
-      if (photoUrl) photo.src = photoUrl
+      // Only opening an item loads its photo. A home that changes under an open item (redoing an import) must not.
+      shownPhoto = opened ? photoUrl : undefined
+      photo.hidden = !shownPhoto
+      if (shownPhoto) photo.src = shownPhoto
       else photo.removeAttribute('src')
     }
   }

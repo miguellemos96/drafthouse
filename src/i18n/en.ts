@@ -38,6 +38,7 @@ export const en = {
   'file.error.not-json': 'That file could not be read: it is not a DraftHouse file.',
   'file.error.not-a-home': 'That file is not a DraftHouse home.',
   'file.error.newer-version': 'That file was saved by a newer version of DraftHouse.',
+  'file.error.too-large': 'Home too large.',
   'file.error.unreadable': 'That file could not be opened.',
   'template.box': 'Box',
   'template.sofa': 'Sofa',

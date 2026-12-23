@@ -269,6 +269,8 @@ A measured item is built from its real measurements, so it stands in the plan at
 - When another open tab saves the home, this tab reloads to show the newest home, so no tab saves an older copy over it. The reload clears that tab's undo history.
 - **Undo and redo** cover every change in the current session.
 - **Export** downloads the home as a `.drafthouse.json` file, and **Import** opens one. The file has a `formatVersion` number, so older files can be migrated later.
+  - Import refuses a home that's too large, with a short error: a file over 2 MB, more than 100 rooms, 100 corners in a room, 500 doors and windows, 50 versions or 500 items in a version, or any text over 4,096 characters. The file size limit goes up when exported files include the user's own models.
+  - A product photo loads only when you open its item, and only over `https` from a public host name.
 
 ### Languages and units
 
