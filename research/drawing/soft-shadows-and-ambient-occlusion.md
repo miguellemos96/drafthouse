@@ -2,6 +2,69 @@
 
 Researched 2026-12-19. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md), [legs-and-frames.md](legs-and-frames.md) and [code-made-textures.md](code-made-textures.md).
 
+## Revisit 2026-12-23, evening: the contact patch rule, prototyped
+
+The shadow code hasn't changed since the last round, and no issue covers its gaps yet. This round built sections 1 and 2 below as a throwaway prototype and rendered it before and after (headless, one 700 × 500 cm room, high quality). The prototype isn't in the repo.
+
+| Seen in the render | Before | With the rule below |
+|---|---|---|
+| Table on bare floor | dark mat with a hard outline | faint shade that fades out, and a small dark spot at each foot |
+| Same table on a rug | no patch | same look as on bare floor |
+| Chair | dark mat | spots at the feet, very faint shade |
+| Sofa overlapping a rug | patch hidden where the rug is | patch drawn on the rug too |
+| Patches at 1.3 cm, camera 25 cm above the floor | not tried | no visible gap |
+
+### New: shade depends on how high the underside is
+
+The 0.12 suggested below for the faint patch was a guess. The share of the sky that a flat `w × d` board at height `h` hides from the floor under its centre has an exact formula, so one rule covers a low sofa and a high table:
+
+```ts
+// model/lighting.ts: 1 when it lies on the floor, falling to 0 as it rises
+const hiddenSky = (w: number, d: number, h: number) => {
+  if (h <= 0) return 1
+  const x = w / 2 / h, y = d / 2 / h
+  const a = Math.hypot(1, x), b = Math.hypot(1, y)
+  return (2 / Math.PI) * ((x / a) * Math.atan(y / a) + (y / b) * Math.atan(x / b))
+}
+```
+
+| Board | w × d, underside at (cm) | Hidden | Patch opacity (× 0.4) |
+|---|---|---|---|
+| Sofa on low legs | 210 × 95, 5 | 0.99 | 0.40 |
+| Sofa on high legs | 210 × 95, 15 | 0.95 | 0.38 |
+| Bed on legs | 160 × 210, 30 | 0.92 | 0.37 |
+| TV unit on legs | 160 × 40, 20 | 0.70 | 0.28 |
+| Coffee table | 110 × 60, 40 | 0.53 | 0.21 |
+| Table | 160 × 90, 71 | 0.45 | 0.18 |
+| Chair seat | 45 × 50, 41 | 0.30 | 0.12 |
+| Desk | 120 × 60, 72 | 0.29 | 0.11 |
+
+A sampled check of the 160 × 90 table gave the same 0.45. Sampling along the front edge also shows how the shade fades: a low board (up to 15 cm) hides about half as much at its edge as at its centre, so the fade should be centred on the edge and about as wide as the board is high.
+
+### The rule, as prototyped
+
+1. **Which items:** on a room's floor, or standing on a rug (`baseOf(items, item)?.templateId === 'rug'`).
+2. **Feet:** the parts whose bottom is below 0.5 cm.
+3. **Feet cover 80 % or more of the footprint:** today's patch, unchanged (sofa, armchair, bed, wardrobe, shelf, TV unit, bathtub, fridge, oven, washer).
+4. **Otherwise** (chair, table, desk, lamp, toilet, bidet, sink), patches are:
+   - one per foot: its rectangle, 4 cm margin, opacity 0.4;
+   - one for the largest part above the floor: opacity 0.4 × `hiddenSky`, `inner` pulled in by its height (at most half its shorter side), `outer` pushed out by its height, at most 15 cm.
+5. **Height:** rugs' own patches at 0.3 cm, all others at 1.3 cm.
+
+It fits the existing `ContactShadow` shape (`inner`, `outer`, `opacity`) plus a `lift`. Still one mesh and one draw call; a table goes from 1 patch to 5, so 10 triangles become 50. The existing lighting and scene tests passed with it.
+
+### Watch out for
+
+- **Keep the 15 cm cap on `outer`.** Walls are 10 cm thick, so a wider fade from an item against a wall shows on the next room's floor. Today's 15 cm margin already reaches 5 cm past the wall, where it is almost clear.
+- **Tapered and splayed legs (#273, PR #278, still open):** a foot's centre is `center + splay / 2` and its size is `size × taper`. A part's plain box would put the spot in the wrong place.
+- **Item outlines:** a rectangle still stands in for round and oval tops. With the faint, wide fade it matters much less than with today's mat.
+- **Adding up overlapping parts:** the 80 % test sums the parts' areas. That is fine for today's templates; overlapping feet would count twice.
+- **Not prototyped:** a real tablet, the dark floor finishes, and the shadow blur in cm (section 3 below).
+
+### Issue to file first when a slot frees up
+
+**Contact shadows follow what touches the floor, on rugs too.** Done when: the rule above is in `src/model/lighting.ts` with unit tests (table: 5 patches; sofa: unchanged; table on a rug: same as on the floor; wall items: none), and a screenshot shows a table on the floor and one on a rug. Not filed: the cap of 3 is full (#155, #247, #273).
+
 ## Revisit 2026-12-23
 
 #117 (PR #245) landed most of this plan: contact patches, floor bands along the walls, and a soft sun shadow redrawn only on change. This round checks the result, with the app's own model code and a scratch render (headless, software WebGL, one 700 × 500 cm room).
