@@ -195,6 +195,37 @@ A one-strip chamfer needs 44 triangles instead of 108: 6 faces, 12 strips and 8 
 2. File "Build rounded boxes from a table" when a `drawing` slot frees up. #145, #155 and #247 fill the cap today, so nothing was filed.
 3. Then merge parts by shade, with the slabs given an index or everything made non-indexed.
 
+## Check 2026-12-23, evening: the table tried in the app
+
+#145 (#267) and tapered legs (#273) have landed. The rounded box from a table was tried on `main` (`fdb19fe`), with texture coordinates in cm included. The picture didn't change: a sofa, table, chair and wardrobe gave the same screenshot in every pixel. Measured on a desktop PC, not a tablet.
+
+| Measure | Addon (today) | Table |
+|---|---|---|
+| Applying an edit, home with 40 items (`store.set`, median of 20, two runs each) | 39–45 ms | about 10 ms |
+| Geometry of all 23 templates (68 parts) | about 7 ms | about 1 ms |
+| One part with cm texture coordinates, 1 / 2 / 3 segments | about 100 / 280 / 510 µs | 9 / 20 / 38 µs |
+| Vertices, all templates | 25 468 | 8 560 |
+| Buffers, all templates | 825 KB | 319 KB |
+| Triangles, all templates | 9 264 | 9 264 |
+
+The edit time covers our own code up to the end of `store.set`. The frame drawn after it is extra; #284 is about that part.
+
+### What the builder needs to know
+
+| Finding | Detail |
+|---|---|
+| Copy the normals (corrects "can be shared" above) | `taperLeg` changes a leg's normals in place, so shared normals would spoil every other box. Copying them is included in the times above. The index numbers can be shared, each geometry with its own `BufferAttribute` |
+| Texture coordinates need no stored face | Vertices come in six equal runs: +x, −x, +y, −y, +z, −z. So the face axis is `['x', 'y', 'z'][Math.floor((i * 3) / count)]`. This replaces the "sum three normals" step, which only works on non-indexed geometry |
+| Same result as the addon | Positions and texture coordinates differ by less than 0.00001 cm; normals are equal |
+| Merging needs texture coordinates on every part | Merging each template's parts by shade and surface fails for one group today, the toilet's plain cylinder and rounded box. The table alone doesn't fix it, because a plain part gets no texture coordinates. Writing them on every rounded box does. Default sizes and outlines only, so no extruded slabs |
+| 11 tests check the addon's class | `edges.test.ts` (9) and `items.test.ts` (2) expect a `RoundedBoxGeometry` or `BoxGeometry`. No other scene or model test fails. The issue must allow replacing those checks with a stricter one: same positions, normals and triangles as the addon, for every edge kind |
+| The smear test needs care | `edges.test.ts` also walks vertices three at a time as triangles. On indexed geometry it must go through the index, or it passes without checking real triangles |
+
+### Next
+
+1. File "Build rounded boxes from a table" as soon as a `drawing` slot frees up. Not filed today: #155, #247 and #284 fill the cap.
+2. Then merge parts by shade and surface (see performance-on-tablets.md).
+
 ## Sources
 
 - [RoundedBoxGeometry docs, threejs.org](https://threejs.org/docs/pages/RoundedBoxGeometry.html)
@@ -207,3 +238,4 @@ A one-strip chamfer needs 44 triangles instead of 108: 6 faces, 12 strips and 8 
 - [RoundedBoxGeometry commit history, three.js on GitHub](https://github.com/mrdoob/three.js/commits/dev/examples/jsm/geometries/RoundedBoxGeometry.js)
 - [Rounded boxes from a table, three.js forum](https://discourse.threejs.org/t/building-a-city-of-rounded-boxes-from-a-table-instead-of-the-generator-11x-faster/97238) (claims 11× faster than the generator; gives no method or hardware)
 - [Smooth edges with weighted normals, runevision](https://blog.runevision.com/2017/01/the-quest-for-automatic-smooth-edges.html)
+- [Performance pass, hugoogb/personal-portfolio on GitHub](https://github.com/hugoogb/personal-portfolio/pull/82) (another project that replaced the addon with an indexed copy; same vertex counts as ours, read as a search summary)
