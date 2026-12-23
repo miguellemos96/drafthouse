@@ -1,6 +1,6 @@
 # Living room
 
-Researched 2026-12-19; second pass 2026-12-20 (TVs, recliners, display cabinets, wall shelves). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour and Sklum in Spain (see Sources). They are typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (TVs, recliners, display cabinets, wall shelves); third pass 2026-12-21 (decor, heating, storage); fourth pass 2026-12-23 (radiators, air conditioning, blinds, dividers, piano). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour and Sklum in Spain (see Sources). They are typical market ranges, not a standard.
 
 ## What the app has
 
@@ -63,6 +63,32 @@ Rules of thumb:
 - A wood stove needs clearance of about 40–80 from walls and furniture (check the maker's figures) and a flue: draw the flue to the ceiling so it reads as a stove, not a cabinet.
 - Cube shelving is the same piece as the `shelf` template with a grid instead of shelves: likely a style, not a new template.
 
+### Fourth pass (2026-12-23): fixed equipment, blinds, dividers and hobby pieces
+
+None of these is in `src/model/templates.ts`, and no open or closed issue names one. Sizes come from shop listings as search results show them. **(few)** marks a range resting on one or two products.
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Water radiator | row of identical flat vertical aluminium sections, white, a small gap under it; usually below a window | 8 per section, so 10 sections = 80; about 10 deep; H 42–66 | 80 × 10 × 56, 10–15 off the floor | repeated sections, valve; wall-mounted |
+| Air conditioner, indoor unit (split) | long white rounded box high on the wall, one flap along the bottom | 84–90 × 19 × 28–31 (few) | 85 × 19 × 30, top near the ceiling | body, flap; wall-mounted |
+| Roller blind (estor enrollable) | plain or screen fabric on a tube; **day-and-night** has alternating sheer and solid bands; side chain | 45–200 wide × 180–250 drop; widths 90, 120, 135, 150, 160 most listed | the window's width + 10 | tube, fabric panel, bottom bar, chain |
+| Electric fireplace | **mantel**: a surround with a shelf on top, free-standing; **wall panel**: wide, thin black glass; **stove look**: small box on legs | mantel 102 × 30 × 95 (few); panel 128–152 × 11–13 × 50–56; stove 51 × 34 × 60 (few) | mantel 102 × 30 × 95 | surround and shelf, dark opening, flame glow; or a thin panel |
+| Pellet stove | tall narrow steel cabinet with a small glass door in the upper half; flat top; thin flue at the back | 44–52 × 46–50 × 85–103 | 50 × 49 × 100 | body, glass door, top, flue about Ø8 |
+| Folding screen (biombo) | 3–6 hinged panels standing in a zigzag; bamboo, fabric or woven paper cord in a thin wooden frame | flat 120–240 wide, 40 a panel, H 170–180; wide fabric ones 250–260 × 180–200 | 4 panels, 160 × 180 | panels, frames; folded angle sets the depth |
+| Nesting tables | two tables, the smaller sliding under the larger; square, rectangular or round; thin legs | large 50–72 × 47–55 × 36–45, small 35–40 across × 35–40 high; glass-and-metal set 90 × 50 × 50 | 55 × 55 × 45 with 35 × 35 × 35 | two tops, two sets of legs |
+| Rocking chair | armchair on two curved runners; bent-wood frame, or a padded shell on wooden runners | 65–72 × 80–94 × 79–98; seat 38–53 high | 68 × 94 × 95 | seat, back, arms, 2 curved runners |
+| Upright piano | tall flat cabinet, keyboard shelf sticking out at the front, two front legs, pedals; a digital one is lower and slimmer | 149–156 × about 62 × 101–131; digital about 142 wide | 153 × 62 × 121 | cabinet, key shelf, white and black keys, lid, legs, pedals |
+| Cat tree | posts wrapped in sisal, platforms and a box at different heights on a square base | base 36–60 × 37–48; H 80–150, floor-to-ceiling 225–285 | 48 × 48 × 120 | base, posts, platforms, box |
+
+What this means for the templates:
+
+- **Wall-mounted equipment is what a remodel plan is missing most here.** Radiators and split units decide where a sofa, a curtain or a tall cabinet can go. Both are simple boxes and use the existing `wall` mount, so they are cheap to draw.
+- **Radiators** should add or drop sections as the width changes, never stretch them. The bathroom towel radiator in [bathroom.md](bathroom.md) is a different shape.
+- **Blinds and curtains** share the same need: they belong to a window opening. Design that attachment once, for both. The kitchen note's "blind" is a corner cabinet, not this.
+- **Nesting tables** can be two side tables (#147) placed together; no template needed.
+- **Rocking chair** is an armchair style with runners in place of legs.
+- **Pellet stove** is a style of the wood stove from the third pass.
+
 ## Style cues (to make a style recognisable)
 
 - **Scandi / mid-century:** thin tapered wooden legs splayed slightly, rounded edges, light wood.
@@ -90,6 +116,11 @@ Rules of thumb:
 | Cube shelving | very common open storage; a grid style of `shelf` | not filed (cap reached); best as a style once #121 lands |
 | Wood stove | common in Spanish and Portuguese houses outside cities; flue and clearance matter for planning | not filed (cap reached) |
 | Wall mirror | common decor; same wall mount as the wall shelf | not filed (cap reached) |
+| Radiator | in most heated homes; blocks the wall under a window | not filed (cap reached, 2026-12-23); file after the TV, before curtains |
+| Air conditioner, indoor unit | very common in Spain and Portugal; needs free wall above furniture | not filed (cap reached); same issue as the radiator or right after |
+| Roller blind | as common as curtains; same window attachment | not filed (cap reached); with curtains |
+| Pellet stove, electric fireplace | heating pieces; pellet as a wood stove style | not filed (cap reached); with the wood stove |
+| Folding screen, rocking chair, piano, cat tree | less common; the piano has the largest footprint | not filed (cap reached); low priority |
 
 ## Sources
 
@@ -110,3 +141,9 @@ Rules of thumb:
 - Third pass, wood stoves: [Leroy Merlin Panadero Onix](https://www.leroymerlin.es/productos/estufa-de-lena-panadero-onix-7-1kw-81973212.html), [Leroy Merlin Joyma Jaén with oven](https://www.leroymerlin.es/productos/estufa-de-lena-con-horno-joyma-jaen-16631076.html), [Leroy Merlin Supra Chloe](https://www.leroymerlin.es/productos/estufa-de-lena-supra-chloe-piedra-6kw-71434825.html), [Leroy Merlin Tigre](https://www.leroymerlin.es/productos/estufa-de-lena-tigre-ecodesign-de-7-47kw-84988228.html)
 - Third pass, wall mirrors: [Leroy Merlin round 60](https://www.leroymerlin.es/productos/espejo-enmarcado-de-pared-redondo-trento-mdf-marron-satinado-de-60-cm-de-diametro-apto-para-banos-90892079.html), [Leroy Merlin round 80](https://www.leroymerlin.es/productos/espejo-de-pared-redondo-con-marco-de-aluminio-negro-de-80-cm-lolahome-94167631.html), [Leroy Merlin rectangular 52 × 152](https://www.leroymerlin.es/productos/espejo-enmarcado-de-pared-rectangular-pierre-mdf-roble-mate-de-52-x-152-cm-81926166.html)
 - Rugs: [Leroy Merlin 160 × 230](https://www.leroymerlin.es/productos/vounot-alfombra-moderna-para-salon-160x230-cm-crema-96512095.html), [Leroy Merlin 200 × 290](https://www.leroymerlin.es/productos/rugura-alfombra-salon-moderna-unicolor-lavable-antideslizante-pelo-corto-y-suave-200x290cm-beige-94310273.html)
+- Fourth pass, radiators and air conditioning: [Leroy Merlin 10 sections 80 × 55.6 × 9.7](https://www.leroymerlin.es/productos/radiador-de-agua-equation-50-10-elementos-82313241.html), [Leroy Merlin 65.6 high](https://www.leroymerlin.es/productos/radiador-de-agua-equation-equation-60-10-elementos-82313247.html), [Leroy Merlin 42 high](https://www.leroymerlin.es/productos/radiador-de-agua-baxi-dubal-45-10-elementos-82424842.html), [LG indoor unit 83.7 × 30.8 × 18.9](https://www.lg.com/mx/aire-acondicionado/multisplit/a3uq34gfab/)
+- Fourth pass, roller blinds: [Leroy Merlin 135 × 190](https://www.leroymerlin.es/productos/estor-enrollable-noche-dia-blanco-de-135x190cm-93390272.html), [Leroy Merlin 160 × 180](https://www.leroymerlin.es/productos/estores-noche-y-dia-estor-enrollable-con-doble-tejido-lino-160-x-180-cm-88672500.html), [Leroy Merlin 200 × 250](https://www.leroymerlin.es/productos/estor-enrollable-noche-dia-bolero-de-200x250-poliester-liso-blanco-inspire-con-cadena-84763494.html), [Leroy Merlin 45 × 190](https://www.leroymerlin.es/productos/estor-enrollable-noche-dia-bolero-de-45x190-poliester-liso-blanco-inspire-con-cadena-instalacion-sin-taladrar-84763434.html)
+- Fourth pass, fireplaces and pellet stoves: [Leroy Merlin mantel 102 × 30 × 95](https://www.leroymerlin.es/productos/chimenea-electrica-homcom-blanco-102x30x95-cm-metal-85577469.html), [Leroy Merlin wall panel 128 × 55 × 13](https://www.leroymerlin.es/productos/chimenea-electrica-mural-de-suelo-che-515-de-1600w-84843539.html), [Leroy Merlin wall panel 140 × 56 × 11](https://www.leroymerlin.es/productos/chimenea-electrica-purline-che-500-2000-w-negro-19123510.html), [Leroy Merlin wall panel 152 wide](https://www.leroymerlin.es/productos/chimenea-electrica-dimplex-sierra-60-de-49-5x152-4x13-2-cm-84722709.html), [Leroy Merlin stove look](https://www.leroymerlin.es/productos/chimenea-electrica-dimplex-lucia-negra-82235000.html), [Xataka Home pellet stove](https://www.xatakahome.com/seleccion/esta-estufa-pellet-leroy-merlin-calienta-tu-casa-rapidez-ayuda-a-reducir-tu-factura-mejor-150-euros-descuento), [Chollometro pellet stove 43.5 wide](https://www.chollometro.com/ofertas/estufa-de-pellets-watt-con-9-kw-de-potencia-fabricada-en-acero-vendido-y-enviado-por-leroy-merlin-2033428)
+- Fourth pass, folding screens: [Carrefour bamboo screens](https://www.carrefour.es/hogar-bambu-biombos-gres-metalalgodon/F-1027Z17mlZ1wpsZpsvaZq28f/c), [ManoMano 6 panels 240 × 170](https://www.manomano.es/p/homcom-biombo-separador-de-ambientes-de-6-paneles-240x170-cm-divisor-de-habitacion-plegable-de-cuerda-de-papel-y-marco-de-madera-decoracion-blanco-229360327), [Leroy Merlin FR 260 × 180](https://www.leroymerlin.fr/produits/paravent-cloison-de-separation-separateur-3-panneaux-anthracite-260x180-cm515839-90583543.html), [Leroy Merlin FR 250 × 200](https://www.leroymerlin.fr/produits/cloison-de-separation-5-panneaux-blanc-250x200-cm-tissu-88917838.html)
+- Fourth pass, nesting tables and rocking chairs: [IKEA LACK set](https://www.islas.ikea.es/elhierro/es/pd/lack-mesa-nido-j2-blanco-spr-59442727), [IKEA STOCKHOLM set](https://www.islas.ikea.es/lagomera/es/pd/stockholm-mesa-nido-j2-art-10239713), [IKEA VITTSJÖ set](https://www.islas.ikea.es/lagomera/es/pd/vittsjo-mesa-nido-j2-negro-marron-art-80215332), [JYSK round set Ø50 and Ø40](https://jysk.es/salon/mesas-de-centro/auxiliares/mesas-nido-falsled-o50/40-cristal/roble-juego-de-2), [IKEA POÄNG rocker](https://www.islas.ikea.es/elhierro/es/pd/poang-mecedora-beige-claro-spr-19429266), [Carrefour rocker](https://www.carrefour.es/silla-mecedora-de-tejido-boucle-gris-kaira/3701227207490/p), [ManoMano rocker](https://www.manomano.es/p/silla-mecedora-de-diseo-en-madera-lorens-rocking-44167052)
+- Fourth pass, pianos and cat trees: [Yamaha U series](https://mx.yamaha.com/es/musical-instruments/pianos/products/upright-pianos/u-series/specs.html), [Yamaha M series](https://mx.yamaha.com/es/musical-instruments/pianos/products/upright-pianos/m-series/specs.html), [Yamaha U1 TransAcoustic](https://mx.yamaha.com/es/products/musical_instruments/pianos/transacoustic/u1shta/specs.html), [Yamaha digital CVP-905](https://mx.yamaha.com/es/musical-instruments/pianos/products/clavinova/cvp-905/specs.html), [MediaMarkt cat tree](https://www.mediamarkt.es/es/product/_arbol-rascador-gatos-d30-663v00gy-pawhut-gris-150460407.html), [MediaMarkt cat tree, second model](https://www.mediamarkt.es/es/product/_arbol-rascador-para-gatos-pawhut-d30-951v00bg-para-gato-beige-173693174.html)
