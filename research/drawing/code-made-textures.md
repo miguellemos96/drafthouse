@@ -2,6 +2,63 @@
 
 Researched 2026-12-19. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [legs-and-frames.md](legs-and-frames.md).
 
+## Revisit 2026-12-23
+
+The work now has an issue, #118, and an open PR, #253 (wood and fabric on furniture, following these notes). This round ran the PR's `boxUv` and wood pattern, at commit `1f54a14`, on the app's own parts. Wood boxes are right. Three things are worth improving, and the first corrects **advice in these notes**.
+
+### Correction: project by the triangle's face, not each vertex's normal
+
+These notes said to project each vertex by its own normal's main axis. On smooth-shaded parts, a triangle on a round edge can have vertices that pick different axes, so its texture coordinates come from two different planes and the pattern smears.
+
+"Off" means the pattern is drawn at less than half or more than twice its real size:
+
+| Part (default sizes) | By vertex normal (#253) | By face normal | By arc length |
+|---|---|---|---|
+| Sofa parts | 2.2–4.2 % of the area off, 152 of 588 triangles; up to 25× too large | none off; 1–1.64× | — |
+| Mattress | 2.0 % off, 152 of 588; up to 7× | none off; 1–1.64× | — |
+| Round chair leg | 7.9 % off, 4 of 96 | none off; 1–1.26× | exact |
+| Square table top | exact | exact | — |
+
+- It hides well today: it's a thin line at rounded corners, on a faint weave. It would show once **wood gets rounded edges** (#145) or on crowned cushions (#155), where more triangles curve.
+- Fix: work out one normal per triangle (the cross product of its sides) and pass it for all three vertices. `boxUv` itself doesn't change. `RoundedBoxGeometry` and `ExtrudeGeometry` are already non-indexed, so each triangle owns its vertices. An indexed cylinder needs `toNonIndexed()` first, or arc-length coordinates.
+- Up to 1.64× at 45° on a round edge is the normal limit of box projection, and it is confined to the edge.
+- Test to add: for every template, no triangle's pattern scale is below 0.5 or above 2.
+
+An own indexed generator for crowned cushions (planned in [soft-cushions-and-upholstery.md](soft-cushions-and-upholstery.md)) shares vertices between triangles, so it can't use this. It should write its own cm coordinates, one patch per face, with the seam's vertices doubled.
+
+### A grey map darkens the chosen colour
+
+The map multiplies the item's colour, so its average brightness matters. Averages in linear light, where the multiplying happens:
+
+| Pattern | Average | Effect |
+|---|---|---|
+| #253's wood (greys from about 183 to 245) | ≈ 0.76 | wood reads about 24 % darker than the colour picked |
+| Test grain, contrast 15 % | 0.83 | |
+| Test grain, contrast 25 % | 0.72 | |
+| Test grain, contrast 40 % | 0.59 | |
+
+A colour matched to a product should look like that product. Options, best first:
+
+1. Start the base at 255 and keep the dark lines thin, so most pixels stay white. Aim for an average of at least 0.9.
+2. Divide the material colour by the map's average. Watch the clash tint: it stores the colour with `getHex()`, which cuts off anything over 1, so pale woods would change after a clash.
+
+### Identical parts get identical grain
+
+Coordinates start at each part's centre, so all four legs, both wardrobe doors and every shelf show the same grain, in the same place. Real boards differ, and copies side by side look like a stamp. Add an offset per part to `u` and `v`, worked out from its index in the item (for example `u + 37 · i`, `v + 11 · i` cm). It costs nothing, the pattern still tiles, and it stays the same on every redraw.
+
+### Cost, measured
+
+- A 512 × 512 wood canvas with three noise lookups per pixel takes about 23–26 ms in Node on this PC. Earlier notes guessed "a few ms". Tablets will be slower, so draw it while the view first loads, never in the middle of a drag. 256 × 512 (along × across) halves it, as grain changes slowly along the board.
+- The wrapped-noise grain does tile: the step across the canvas edge is no bigger than between neighbouring pixels inside it, in both directions.
+
+### Order of work now
+
+1. After #253: face normals for the coordinates, a lighter wood base, and an offset per part. One small issue, best **before** #145 rounds the wooden parts.
+2. Anisotropy, which #253 left out on purpose, with the tablet work in [performance-on-tablets.md](performance-on-tablets.md).
+3. Tiled walls.
+
+Not filed: the drawing cap of 3 is full (#145, #155, #247), and #253 is still open.
+
 ## Revisit 2026-12-21
 
 No app change since the last revisit: `Part` has no finish or grain, `src/scene/items.ts` still makes a `MeshStandardMaterial` per part with no map, and `floor-textures.ts` is unchanged (still no `anisotropy`). three.js is `^0.187.0`. New findings this round:
@@ -77,7 +134,7 @@ What changed since the first round: the drawing toolkit landed (`src/model/toolk
 | `Part` in `src/model/toolkit.ts` | no finish, no grain axis | `finish?: 'wood' \| 'fabric' \| 'metal' \| 'plain'` and `grain?: 'x' \| 'y' \| 'z'` on the part; the toolkit sets them (`legs` → wood, grain `y`; `cushion` → fabric; `panel` → wood, grain along the longest side) so templates mostly get them for free |
 | `src/scene/items.ts` | a new `MeshStandardMaterial` per part, default roughness 1, metalness 0, no map | a material per finish and colour (or per shade, once parts merge), with the finish's shared texture and roughness |
 | `BoxGeometry` / `CylinderGeometry` UVs | 0–1 per face: stretch with size | overwrite the `uv` attribute in cm (box projection), cached with the geometry |
-| `RoundedBoxGeometry` UVs | also 0–1 per face (arc length around the round edges, divided by the face's size) | the same overwrite: it's non-indexed and has normals, so project each vertex by its normal's main axis. Seams fall on the round edges, where they don't show |
+| `RoundedBoxGeometry` UVs | also 0–1 per face (arc length around the round edges, divided by the face's size) | the same overwrite: it's non-indexed and has normals, so project each vertex by its normal's main axis (wrong: use the triangle's face normal, see the 2026-12-23 revisit). Seams fall on the round edges, where they don't show |
 | `floorTexture` | grey canvas, `repeat = 1 / cm`, no `anisotropy` | add `anisotropy` (the default of 1 blurs plank lines and grout at grazing angles); share the helper with furniture finishes |
 
 ### Fit with the planned merge by shade
@@ -126,7 +183,7 @@ Still not filed: the drawing issue cap of 3 is full (#145, #146, #155).
 | Technique | What it does | Cost | Notes |
 |---|---|---|---|
 | Canvas texture, grey, multiplied by colour | draw the pattern in greys on a 2D canvas once, use it as `map`; the material colour tints it | 1 texture per pattern (256² ≈ 0.25 MB, 512² ≈ 1 MB with mipmaps); no extra draw calls; drawn in a few ms at start | what floors do now. One texture per pattern for every item and colour. Recommended for wood and tiles |
-| Box-projected UVs in cm | after building a part's geometry, set each vertex's UV from its position on the face's two axes, in cm (for a box face facing ±X, `u = z`, `v = y`); `texture.repeat = 1 / patternCm` | a loop over the vertices once per geometry, cached with it | the key to no stretching: a 200 cm table top shows twice the grain of a 100 cm one. Works for rounded boxes too (project by the vertex normal's main axis) |
+| Box-projected UVs in cm | after building a part's geometry, set each vertex's UV from its position on the face's two axes, in cm (for a box face facing ±X, `u = z`, `v = y`); `texture.repeat = 1 / patternCm` | a loop over the vertices once per geometry, cached with it | the key to no stretching: a 200 cm table top shows twice the grain of a 100 cm one. Works for rounded boxes too (project by the triangle's face normal, see the 2026-12-23 revisit) |
 | Grain direction | pick the face axes so the grain runs along the part's longest side | free | a model rule: the part says which axis its grain runs along (default: longest of width and depth; legs: height) |
 | Bump / normal map for fabric | a small tileable weave (64–128 px) as `bumpMap`, or a canvas-made normal map | 1 small texture; slightly more fragment work | `bumpMap` from a grey weave is simplest: no normal math in code. Tile every 1–2 cm. From across a room it reads as softness, not threads, so keep `bumpScale` low |
 | Roughness per material | wood 0.6–0.8, fabric 0.9–1, metal 0.3–0.5, glazed tile 0.2–0.4 | free | the cheapest cue of all, and needs no texture |
@@ -162,6 +219,10 @@ In the scene:
 1. **Box-projected UVs in cm for furniture parts**: a pure `boxUv` with grain direction; every part gets UVs so a texture never stretches.
 2. **Wood, fabric and metal finishes for furniture parts**: shared grey canvas textures tinted by the item colour, plus roughness and metalness per finish.
 3. **Tiled walls**: a wall finish with a tile size in cm, reusing the floor tile pattern.
+
+1 and 2 are covered by #118 (PR #253).
+
+4. **Truer wood and fabric**: texture coordinates by face normal, a wood map that doesn't darken the colour, and different grain on identical parts.
 
 ## Sources
 
