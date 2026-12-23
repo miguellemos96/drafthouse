@@ -68,7 +68,7 @@ describe('import limits (#143)', () => {
   })
 
   it('refuses a file nested so deep that it could not be saved again', async () => {
-    const text = toFile(home()).replace('{', `{"extra": ${'['.repeat(100_000)}${']'.repeat(100_000)},`)
+    const text = `{"extra": ${'['.repeat(100_000)}${']'.repeat(100_000)},${toFile(home()).slice(1)}`
     expect(await importFile(new Blob([text]))).toEqual(TOO_LARGE)
   })
 
