@@ -23,6 +23,8 @@ export interface Part {
   shade?: number
   /** A box's edges and corners are rounded with this radius, in cm. Never more than half its smallest side. */
   radius?: number
+  /** Steps across each rounded edge of a box: 1 is a flat chamfer, more is a softer round. Goes with `radius`. */
+  segments?: number
   /** A rounded slab's corner radius in plan, in cm. Never more than half its shorter plan side. */
   cornerRadius?: number
   /** A rounded slab's edge bevel, in cm. Never more than a quarter of its thickness, nor its corner radius. */
@@ -34,8 +36,29 @@ export interface Part {
 /** The darker shade of legs, sides and other structure. */
 export const LEG_SHADE = -0.3
 
+/**
+ * The edge of each kind of part: its radius in cm (the allowed range and the default) and its segments. Boards
+ * get a crisp chamfer, frames a round edge and padding a soft one. These are real sizes: they stay the same
+ * whatever the item's size.
+ */
+export const EDGES = {
+  carcass: { radius: { min: 0.3, max: 0.5, default: 0.4 }, segments: 1 },
+  door: { radius: { min: 0.2, max: 0.4, default: 0.3 }, segments: 1 },
+  shelf: { radius: { min: 0.3, max: 1, default: 0.5 }, segments: 1 },
+  arm: { radius: { min: 2, max: 8, default: 4 }, segments: 2 },
+  back: { radius: { min: 2, max: 5, default: 3 }, segments: 2 },
+  headboard: { radius: { min: 2, max: 5, default: 3 }, segments: 2 },
+  cushion: { radius: { min: 3, max: 8, default: 5 }, segments: 3 },
+  mattress: { radius: { min: 4, max: 8, default: 6 }, segments: 3 },
+  pouffe: { radius: { min: 5, max: 10, default: 6 }, segments: 3 },
+} as const
+
+export type Edge = keyof typeof EDGES
+
 /** How round a cushion's edges are, in cm. */
-export const CUSHION_RADIUS = 5
+export const CUSHION_RADIUS = EDGES.cushion.radius.default
+
+export const clamp = (value: number, { min, max }: { min: number; max: number }) => Math.min(max, Math.max(min, value))
 
 const withShade = (part: Part, shade: number | undefined): Part => {
   if (shade !== undefined) part.shade = shade
@@ -57,12 +80,21 @@ export function span(x0: number, x1: number, y0: number, y1: number, z0: number,
 }
 
 /** A block with rounded edges: the radius stays the same at any size, capped at half the smallest side. */
-export function roundedBox(x: number, y0: number, z: number, width: number, height: number, depth: number, radius: number, shade?: number): Part {
-  const part = box(x, y0, z, width, height, depth, shade)
-  const r = Math.min(radius, width / 2, height / 2, depth / 2)
-  if (r > 0) part.radius = r
-  return part
+export function roundedBox(
+  x: number, y0: number, z: number, width: number, height: number, depth: number, radius: number, shade?: number, segments: number = EDGES.cushion.segments,
+): Part {
+  return withRadius(box(x, y0, z, width, height, depth, shade), radius, segments)
 }
+
+const withRadius = (part: Part, radius: number, segments: number): Part => {
+  const { width, height, depth } = part.size
+  const r = Math.min(radius, width / 2, height / 2, depth / 2)
+  return r > 0 ? { ...part, radius: r, segments } : part
+}
+
+/** A block with the edges of its kind of part (see EDGES). A radius outside the kind's range is moved into it. */
+export const edged = (edge: Edge, part: Part, radius: number = EDGES[edge].radius.default): Part =>
+  withRadius(part, clamp(radius, EDGES[edge].radius), EDGES[edge].segments)
 
 /**
  * A slab with its corners rounded in plan, such as a tabletop or a rug, centred on `x` and `z`, standing on
@@ -84,13 +116,16 @@ export function roundedSlab(
 }
 
 /**
- * A padded block, such as a sofa's seat, back or arm, or a mattress: a rounded block from x0 to x1, y0 to y1
- * and z0 to z1, upholstered in fabric.
+ * A padded block, such as a sofa's back or arm, or a mattress: a block from x0 to x1, y0 to y1 and z0 to z1 with
+ * the edges of its kind, upholstered in fabric. Nothing when it would be empty.
  */
-export function cushion(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, shade?: number): Part[] {
-  if (x1 <= x0 || y1 <= y0 || z1 <= z0) return []
-  return made('fabric', [roundedBox((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, CUSHION_RADIUS, shade)])
-}
+export const padded = (
+  edge: Edge, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, shade?: number, radius?: number,
+): Part[] => made('fabric', span(x0, x1, y0, y1, z0, z1, shade).map((part) => edged(edge, part, radius)))
+
+/** A seat or back cushion: a padded block from x0 to x1, y0 to y1 and z0 to z1. */
+export const cushion = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, shade?: number): Part[] =>
+  padded('cushion', x0, x1, y0, y1, z0, z1, shade)
 
 /** An upright cylinder centred on `x` and `z`, standing on `y0`, with diameters along X and Z. */
 export function cylinder(x: number, y0: number, z: number, diameterX: number, height: number, diameterZ: number, shade?: number): Part {
@@ -104,7 +139,7 @@ export function disc(x: number, y: number, z: number, diameter: number, thicknes
 
 /**
  * Four legs in the corners of the item's footprint, `thickness` across and `height` tall, standing on the
- * floor: back left, back right, front right, front left.
+ * floor: back left, back right, front right, front left. Square legs are chamfered.
  */
 export function legs({ width, depth }: Pick<Size, 'width' | 'depth'>, thickness: number, height: number, shape: Part['shape'] = 'box'): Part[] {
   const x = width / 2 - thickness / 2
@@ -114,7 +149,10 @@ export function legs({ width, depth }: Pick<Size, 'width' | 'depth'>, thickness:
     [x, -z],
     [x, z],
     [-x, z],
-  ].map(([lx, lz]) => withShade({ shape, center: { x: lx, y: height / 2, z: lz }, size: { width: thickness, depth: thickness, height } }, LEG_SHADE))
+  ].map(([lx, lz]) => {
+    const leg: Part = { shape, center: { x: lx, y: height / 2, z: lz }, size: { width: thickness, depth: thickness, height }, shade: LEG_SHADE }
+    return shape === 'box' ? edged('carcass', leg) : leg
+  })
 }
 
 /** A thin board, such as a shelf, a door or a table top: a block centred on `x` and `z`, standing on `y0`. */
@@ -123,12 +161,13 @@ export const panel = box
 /** The left and right side boards of a piece, `thickness` wide, the full depth, from `y0` up `height`. */
 export function sidePanels(width: number, depth: number, thickness: number, height: number, y0 = 0, shade: number = LEG_SHADE): Part[] {
   const x = width / 2 - thickness / 2
-  return [box(-x, y0, 0, thickness, height, depth, shade), box(x, y0, 0, thickness, height, depth, shade)]
+  return [-x, x].map((side) => edged('carcass', box(side, y0, 0, thickness, height, depth, shade)))
 }
 
 /**
  * Four boards around a hollow, `thickness` thick and `height` tall: left, right, back and front. The left and
- * right boards run the full depth; the back and front boards fit between them.
+ * right boards run the full depth; the back and front boards fit between them. Their edges are sharp, so they read
+ * as one moulded piece: a chamfer would show a seam at every joint.
  */
 export function frame({ width, depth }: Pick<Size, 'width' | 'depth'>, thickness: number, height: number, shade?: number): Part[] {
   const inner = width - 2 * thickness

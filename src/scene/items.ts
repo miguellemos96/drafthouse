@@ -3,13 +3,11 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { Item } from '../model/item.ts'
 import { itemPlacement, partsOf, shadeColour } from '../model/placement.ts'
-import { boxUv, grainAxis, SURFACE_ROUGHNESS } from '../model/surfaces.ts'
+import { boxUv, faceAxis, grainAxis, sharpPoint, SURFACE_ROUGHNESS } from '../model/surfaces.ts'
 import type { Part } from '../model/templates.ts'
 import { surfaceTexture } from './surface-textures.ts'
 
 const CYLINDER_SEGMENTS = 24
-/** Segments in each rounded edge of a rounded box. */
-const ROUND_SEGMENTS = 3
 /** Segments in each plan corner of a rounded slab. */
 export const CORNER_SEGMENTS = 6
 /** Segments across a rounded slab's edge bevel. */
@@ -57,9 +55,9 @@ const roundedSlabGeometry = ({ size, cornerRadius = 0, bevel = 0 }: Part) => {
 
 /** The geometry of one part, built at its real size and centred on the origin. */
 export const partGeometry = (part: Part) => {
-  const { shape, size, axis, radius } = part
+  const { shape, size, axis, radius, segments } = part
   if (shape === 'roundedRect') return roundedSlabGeometry(part)
-  if (shape === 'box' && radius) return new RoundedBoxGeometry(size.width, size.height, size.depth, ROUND_SEGMENTS, radius)
+  if (shape === 'box' && radius) return new RoundedBoxGeometry(size.width, size.height, size.depth, segments, radius)
   if (shape === 'box') return new THREE.BoxGeometry(size.width, size.height, size.depth)
   // A unit-diameter cylinder scaled to the part's diameters, so an oval leg keeps its width and depth.
   const geometry = new THREE.CylinderGeometry(0.5, 0.5, 1, CYLINDER_SEGMENTS)
@@ -76,7 +74,11 @@ export const partGeometry = (part: Part) => {
 /** Bump height of the fabric weave: faint, so it reads as softness from across a room. */
 const FABRIC_BUMP = 0.6
 
-/** Writes a part's texture coordinates in cm, projected from each face, with u along its grain (see surfaces.ts). */
+/**
+ * Writes a part's texture coordinates in cm, projected from each face, with u along its grain (see surfaces.ts).
+ * A rounded box's triangles each belong to one face, the one their normals mostly point to, so the texture is
+ * never smeared across an edge.
+ */
 export const writeSurfaceUvs = (geometry: THREE.BufferGeometry, part: Part) => {
   const positions = geometry.getAttribute('position')
   const normals = geometry.getAttribute('normal')
@@ -84,10 +86,15 @@ export const writeSurfaceUvs = (geometry: THREE.BufferGeometry, part: Part) => {
   const uvs = new Float32Array(positions.count * 2)
   const p = new THREE.Vector3()
   const n = new THREE.Vector3()
+  const facing = new THREE.Vector3()
   for (let i = 0; i < positions.count; i++) {
     p.fromBufferAttribute(positions, i)
     n.fromBufferAttribute(normals, i)
-    const { u, v } = boxUv(p, n, grain)
+    if (part.radius && i % 3 === 0) {
+      facing.set(0, 0, 0)
+      for (let k = i; k < i + 3; k++) facing.add(new THREE.Vector3().fromBufferAttribute(normals, k))
+    }
+    const { u, v } = part.radius ? boxUv(sharpPoint(p, n, faceAxis(facing), part.radius), facing, grain) : boxUv(p, n, grain)
     uvs[i * 2] = u
     uvs[i * 2 + 1] = v
   }

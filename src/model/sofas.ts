@@ -5,7 +5,7 @@
 
 import type { FloorRect, Size } from './item.ts'
 import type { Dimension, MeasuredTemplate, Measurements } from './templates.ts'
-import { cushion, type Part } from './toolkit.ts'
+import { CUSHION_RADIUS, cushion, padded, type Part } from './toolkit.ts'
 
 export const SOFA_LAYOUTS = ['straight', 'chaise-left', 'chaise-right', 'corner-left', 'corner-right'] as const
 
@@ -74,6 +74,10 @@ export function sofaSize(layout: string, m: Measurements): Size {
 
 const mirrorX = (part: Part): Part => ({ ...part, center: { ...part.center, x: part.center.x === 0 ? 0 : -part.center.x } })
 
+// Arms and backs are as round as the seats they meet.
+const armOf = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) => padded('arm', x0, x1, y0, y1, z0, z1, undefined, CUSHION_RADIUS)
+const backOf = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) => padded('back', x0, x1, y0, y1, z0, z1, undefined, CUSHION_RADIUS)
+
 /**
  * The parts of a sofa whose measurements pass `sofaProblems`. Seats run under the back, as before measurements:
  * each seat is a block up to the seat height, and the back stands on it at the rear, up to the height.
@@ -89,15 +93,15 @@ export function sofaParts(layout: string, m: Measurements): Part[] {
   const right = w / 2
   const rear = -length / 2
   const front = length / 2
-  const rightArm = cushion(right - arm, right, 0, armHeight, rear, rear + d)
+  const rightArm = armOf(right - arm, right, 0, armHeight, rear, rear + d)
 
   // Built with the chaise or the second side on the left (-X); a right layout is the mirror image.
   let parts: Part[]
   if (kind === 'straight') {
     parts = [
       ...cushion(left + arm, right - arm, 0, seat, rear, rear + d),
-      ...cushion(left + arm, right - arm, seat, h, rear, rear + back),
-      ...cushion(left, left + arm, 0, armHeight, rear, rear + d),
+      ...backOf(left + arm, right - arm, seat, h, rear, rear + back),
+      ...armOf(left, left + arm, 0, armHeight, rear, rear + d),
       ...rightArm,
     ]
   } else if (kind === 'chaise') {
@@ -105,8 +109,8 @@ export function sofaParts(layout: string, m: Measurements): Part[] {
     parts = [
       ...cushion(chaise, right - arm, 0, seat, rear, rear + d),
       ...cushion(left + arm, chaise, 0, seat, rear, front),
-      ...cushion(left + arm, right - arm, seat, h, rear, rear + back),
-      ...cushion(left, left + arm, 0, armHeight, rear, front),
+      ...backOf(left + arm, right - arm, seat, h, rear, rear + back),
+      ...armOf(left, left + arm, 0, armHeight, rear, front),
       ...rightArm,
     ]
   } else {
@@ -117,9 +121,9 @@ export function sofaParts(layout: string, m: Measurements): Part[] {
     parts = [
       ...cushion(left, right - arm, 0, seat, rear, rear + d),
       ...cushion(left, side, 0, seat, rear + d, sideEnd),
-      ...cushion(left, right - arm, seat, h, rear, rear + back),
-      ...cushion(left, sideBack, seat, h, rear + back, sideEnd),
-      ...cushion(left, side, 0, armHeight, sideEnd, front),
+      ...backOf(left, right - arm, seat, h, rear, rear + back),
+      ...backOf(left, sideBack, seat, h, rear + back, sideEnd),
+      ...armOf(left, side, 0, armHeight, sideEnd, front),
       ...rightArm,
     ]
   }

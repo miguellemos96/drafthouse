@@ -28,13 +28,23 @@ export const grainAxis = (size: { width: number; depth: number; height: number }
 }
 
 /** The axis a normal mostly faces along. */
-const faceAxis = (normal: Vec3): Axis => {
+export const faceAxis = (normal: Vec3): Axis => {
   const ax = Math.abs(normal.x)
   const ay = Math.abs(normal.y)
   const az = Math.abs(normal.z)
   if (ax >= ay && ax >= az) return 'x'
   if (ay >= az) return 'y'
   return 'z'
+}
+
+/**
+ * Where a point on a block rounded by `radius` would be on the sharp block it was rounded from, seen from the
+ * face along `face`. A texture laid on that point stays put on the flat of the face and meets the next face's
+ * at the middle of the edge.
+ */
+export const sharpPoint = (position: Vec3, normal: Vec3, face: Axis, radius: number): Vec3 => {
+  const reach = radius * (1 / Math.abs(normal[face]) - 1)
+  return { x: position.x + normal.x * reach, y: position.y + normal.y * reach, z: position.z + normal.z * reach }
 }
 
 const OTHER_AXES: Record<Axis, [Axis, Axis]> = { x: ['z', 'y'], y: ['x', 'z'], z: ['x', 'y'] }
