@@ -1,6 +1,6 @@
 # Home office
 
-Researched 2026-12-19; second pass 2026-12-20 (wall-mounted folding desks, desks with a shelf unit); third pass 2026-12-21 (wall shelves, desk lamps, ladder shelves, office cabinets with doors, secretary desks). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, MediaMarkt and PcComponentes (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (wall-mounted folding desks, desks with a shelf unit); third pass 2026-12-21 (wall shelves, desk lamps, ladder shelves, office cabinets with doors, secretary desks); fourth pass 2026-12-23 (monitors, double desks, printers and stands, PC towers, boards, chair mats). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, MediaMarkt and PcComponentes (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -85,8 +85,48 @@ Notes for the plan:
 
 Still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed. When slots open, the order for this room stays: office chair, drawer unit on castors, then wall shelf (it also serves living room, bedroom and kitchen).
 
+## Fourth pass (2026-12-23)
+
+Still no office chair, drawer unit, wall shelf or anything that sits on a desk. `desk` is still a square top on two panels; only `table` and `rug` have rounded and oval outlines. #120 and #121 are still open; #273 (inset, tapered and splayed legs) covers chairs and tables, so a four-leg desk style can use the same legs.
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Monitor | thin panel on a stem and flat foot; 24" and 27" are flat 16:9, ultrawides are wider, some curved | 24": 54 × 19–20 × 37–45; 27": 61 × 17–24 × 45–57; 34" ultrawide: 83 × 28 (height not found) | 61 × 20 × 46 | panel, stem, foot |
+| Double desk | one long top with two places side by side, often with a raised monitor shelf | about 200 × 53 × 76 top, 100 with the raised shelf | 200 × 55 × 76 | top, legs or panels, optional raised shelf |
+| Printer stand | low open trolley, 2–3 shelves, or cubbies above open shelves; castors | 40–70 × 35–50 × 38–67 | 60 × 40 × 60 | top, sides, shelves, four castors |
+| Printer (all-in-one) | low box with a flat scanner lid, closed for the plan | 37–43 × 32–50 × 18–26 | 40 × 38 × 18 | body, lid |
+| PC tower | plain upright box, narrow side to the front; gaming ones have a glass side | 18–24 × 31–48 × 36–45 | 20 × 42 × 42 | body, front panel |
+| Kneeling chair | sloped seat and lower knee pad on a wooden rocking or metal frame; with or without a back | about 55 × 85 × 55; seat 49–58 high | 55 × 85 × 55 | seat, knee pad, two side runners |
+| Chair mat | thin flat mat under the desk chair | 90–120 × 90–120, under 1 thick | 120 × 90 | one flat slab |
+| Pegboard | perforated board for hooks and trays above the desk | 36–76 × 2–4 × 56 | 56 × 2 × 56 | board, optional trays |
+| Whiteboard or cork board | flat board with a thin wood or aluminium frame | 60–120 × 2 × 45–90 | 90 × 2 × 60 | board, frame |
+
+Checked again: L-shaped desks go larger than noted in the first pass. IKEA Portugal lists 120 × 160, and corner desks with a shelf tower reach 140 × 125 × 149. Use 120–160 for either wing.
+
+What needs a template and what doesn't:
+
+- **Chair mat:** the `rug` template already draws it.
+- **Pegboard, whiteboard, cork board:** the `wall-panel` template already draws the shape; a frame and a dotted board could be styles.
+- **PC tower, printer:** `box` is close enough for the plan.
+- **Double desk:** the straight desk stretched to 200, if a wide top gets middle legs. A desk style in #120.
+- **Monitor:** needs its own template. It makes a desk read as a workplace, and shares its panel, stem and foot with the TV that [living-room.md](living-room.md) puts first. One template could cover both; it uses the `on-item` mount the hob already has.
+- **Printer stand:** a drawer unit's castors on a small open shelf, so it comes after the drawer unit.
+- **Kneeling chair:** uncommon; skip.
+
+Notes for the plan:
+
+- A 27" monitor is about 20 deep on its foot, so a 50-deep desk leaves about 30 in front of it: enough for a keyboard, not for papers.
+- Two monitors of 27" side by side take about 122, wider than the default 120 desk.
+
+Still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed. Order when slots open: office chair, drawer unit on castors, monitor (with the TV), then wall shelf.
+
 ## Sources
 
+- Fourth pass, desks: [ManoMano double desk 200 × 53 × 100](https://www.manomano.es/p/escritorio-doble-de-estilo-industrial-con-estantes-y-soporte-para-monitor-escritorio-estanteria-de-oficina-que-ahorra-espacio-estacion-de-trabajo-fabricado-en-metal-y-mdf-200-x-53-x-100-cm-negro-224172676), [IKEA Portugal desks](https://www.ikea.com/pt/pt/cat/secretarias-e-mesas-para-portatil-20649/), [PcComponentes Portugal corner desk 140 × 125 × 149](https://www.pccomponentes.pt/homcom-secretaria-com-estantes-para-escritorio-140x125x149-cm-madeira-branca)
+- Monitors: [LG 24MS500](https://www.lg.com/es/monitores/full-hd-qhd/24ms500-b), [LG 24MP450](https://www.lg.com/co/monitores/fhd-qhd/24mp450-b/), [Lenovo L27e-30](https://www.pccomponentes.com/lenovo-l27e-30-27-led-fullhd-freesync), [AOC 27B2H](https://www.pccomponentes.com/aoc-27b2h-27-led-ips-fullhd-75hz), [LG 34UM69G](https://www.pccomponentes.com/lg-34um69g-b-34-led-ips-wfullhd-freesync)
+- Printers and stands: [PcComponentes stand 70 × 36 × 60](https://www.pccomponentes.com/homcom-mueble-para-impresora-con-ruedas-compartimentos-70x36x60-cm-blanco), [ManoMano stand 40 × 35 × 55.5](https://www.manomano.es/p/soporte-para-impresora-con-ruedas-y-2-estantes-abiertos-de-madera-40-x-35-x-55-5-cm-blanco-224175028), [ManoMano stand 49 × 40 × 38](https://www.manomano.es/p/costway-soporte-para-impresora-con-ruedas-2-nivles-mueble-impresora-de-metal-con-almacenamiento-carrito-de-almacenamiento-cocina-oficina-49-x-40-x-38-cm-negro-79039387), [Vetonek stand 60 × 50 × 67](https://vetonek.com/en/products/soporte-para-impresora-con-ruedas-roble-sonoma-60x50x67-cm), [OCU Epson ET-2865](https://www.ocu.org/tecnologia/impresora/comparador/epson-ecotank-et-2865/16/105072), [OCU HP DeskJet 2823e](https://www.ocu.org/tecnologia/impresora/comparador/hp-deskjet-2823e/28432_106428), [Buscapé small printers](https://www.buscape.com.br/impressora-e-multifuncional/conteudo/impressora-pequena)
+- PC towers: [Inter-Tech TM-515](https://www.pccomponentes.com/torre-pc-caja-pc-inter-tech-tm-515-micro-torre-negro-micro-atx-metal), [Mars Gaming MC-3000](https://www.pccomponentes.com/torre-pc-mars-gaming-mc-3000-semi-tower-atx-cristal-templado-usb-3-0-negra), [Coolbox MPC-45](https://www.pccomponentes.com/torre-pc-coolbox-mpc-45-1-mid-tower-matx-usb-3-0-negra-plus-fuente-500w), [Montech Heritage Pro](https://www.pccomponentes.com/torre-pc-torre-montech-heritage-pro-black-micro-atx-ventana-usb-c-4x120mm-cpu-170mm-gpu-400mm)
+- Kneeling chairs, mats and boards: [PcComponentes kneeling chair 55 × 85 × 55](https://www.pccomponentes.com/homcom-silla-ergonomica-de-rodillas-de-madera-55x85x55-cm-crema), [Vinsetto kneeling chair](https://lacasasibarita.es/?p=64509), [IKEA KOLON](https://www.ikea.com/be/en/p/kolon-floor-protector-44881100/), [IKEA LÅNESPELARE](https://www.islas.ikea.es/tenerife/es/pd/lanespelare-protector-de-suelo-art-80507793), [PcComponentes mat 90 × 120](https://www.pccomponentes.com/homcom-alfombrilla-protectora-para-suelos-90x120-cm-para-oficinas-negro), [IKEA SKÅDIS](https://www.islas.ikea.es/tenerife/es/pd/skadis-tablero-perforado-blanco-art-00320803), [MediaMarkt whiteboard 90 × 60](https://www.mediamarkt.es/es/product/_pizarra-magnetica-blanca-homcom-911-016v01wt-157090653.html), [CS Papelería boards](https://www.cspapeleria.com/sites/default/files/12_presentacion25.pdf)
 - Desks: [IKEA MITTZON sit-stand](https://www.islas.ikea.es/mallorca/es/pd/mittzon-escritorio-elevable-blanco-spr-89528239), [IKEA UPPSPEL](https://www.ikea.com/co/es/p/uppspel-base-escritorio-ajustable-negro-70511352), [Leroy Merlin Rivoli](https://www.leroymerlin.es/productos/mesa-escritorio-rivoli-roble-155x68x76-cm-88264353.html), [Leroy Merlin Iain (straight or L)](https://www.leroymerlin.es/productos/mesa-de-escritorio-iain-blanco-139x92x75-cm-82711006.html), [Leroy Merlin Adapta](https://www.leroymerlin.es/productos/mesa-escritorio-adapta-plus-blanco-artik-y-cemento-136x66x74-cm-90128856.html), [PcComponentes L desk](https://www.pccomponentes.com/vidaxl-escritorio-forma-de-l-madera-contrachapada-blanco-120x140x75-cm)
 - Chairs: [PcComponentes Euromof Sidney](https://www.pccomponentes.com/euromof-sidney-silla-de-oficina-blanca-negra), [PcComponentes Euromof Viena](https://www.pccomponentes.com/euromof-viena-silla-de-oficina-ergonomica-negra), [El Corte Inglés Sayl](https://www.elcorteingles.es/hogar/A40025733-silla-de-escritorio-ergonomica-sayl-herman-miller), [Carrefour Magno](https://www.carrefour.es/silla-de-escritorio-ergonomica-magno-negra/VC4A-34187912/p), [PcComponentes Vinsetto gaming](https://www.pccomponentes.com/vinsetto-silla-gaming-racing-giratoria-cuero-pu-con-altura-ajustable-blanca-negra), [PcComponentes ThunderX3 BC5](https://www.pccomponentes.com/thunderx3-bc5-silla-gaming-negra)
 - Wall-mounted desks: [IKEA NORBERG](https://www.ikea.com/cl/es/p/norberg-mesa-mural-abatible-con-almacenaje-blanco-20497928), [ManoMano wall table 100 × 60](https://www.manomano.es/p/mesa-montada-en-la-pared-abatible-plegable-mesa-de-cocina-escritorio-100-x-60-x-58-cm-color-efecto-de-madera-de-haya-11608976), [Chollometro VCM Teala 115 × 20 × 60](https://www.chollometro.com/ofertas/escritorio-de-madera-escritorio-de-pared-teala-60x115x20-vcm-1997067)
