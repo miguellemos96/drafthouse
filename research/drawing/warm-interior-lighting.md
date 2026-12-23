@@ -223,3 +223,58 @@ The floor patch is the best fit: right shape, no leak, any number of windows (to
 - three.js 0.187 source, as installed: `tonemapping_pars_fragment.glsl.js`, `lights_pars_begin.glsl.js`, `lights_fragment_begin.glsl.js`
 - [What Khronos PBR Neutral is for, Blender pull request](https://projects.blender.org/blender/blender/pulls/118936): made for grayscale lighting, so tinted lights fall outside it
 - [Lights at intensity 0 are still computed, three.js forum](https://discourse.threejs.org/t/dynamically-disable-enable-lights-at-runtime/6545)
+
+## Revisit 2026-12-23, evening: the colour fixes, tried in the real app
+
+The lighting code hasn't changed since the last round, which predicted its fixes with a small model. This round ran them in the app itself with a throwaway prototype (not in the repo), and also tried `RoomEnvironment`. Same 9 colours on flat box tops, no window, high quality, headless with software WebGL. The "today" row came out the same as last round's table.
+
+| Setting | Mean ΔE | Worst | White top | Black top `#222222` | Default wall `#f2efe9` |
+|---|---|---|---|---|---|
+| today | 13.5 | 15.9 | `#e5d3ce` | `#120803` | `#af998c` |
+| sun 5200 K, exposure 1.3 (two numbers) | 8.1 | 13.6 | `#f2e7e5` | `#120b08` | `#c6b5aa` |
+| **own curve, sun 5200 K, exposure 1.15** | **4.3** | 9.1 | `#efe5e3` | `#272423` | `#c1b2a8` |
+| own curve, sun 5600 K, exposure 1.15 | 3.8 | 8.3 | `#efe7e7` | `#272524` | `#c1b4ac` |
+| reflections 0.3, sky 0.6, sun 5200 K, Neutral | 7.1 | 10.4 | `#f0e8e4` | `#14100d` | `#dbd1c8` |
+| reflections 0.4, sky 0.3, sun 5200 K, Neutral | 6.2 | 10.6 | `#f2ebe7` | `#171310` | `#e7ded5` |
+| reflections 0.3, sky 0.6, sun 5200 K, own curve | 3.7 | 7.7 | `#f2eae6` | `#2f2d2c` | `#e0d7ce` |
+
+ΔE is CIE76, lower is truer. "Own curve" is Neutral without its 0.04 subtraction. "Reflections" is `scene.environmentIntensity`; exposure is 1 unless given. Colours were read from three camera positions and the averages moved by at most 0.2, so the results don't depend on the view from above.
+
+### What it settles
+
+- **The own curve is the fix.** It works in the app as the model predicted (4.3 against 4.1). In a furnished room, the black TV unit turns from brown to black, the sage sofa from olive to sage, and the walls lose most of their pink.
+- **Correction to last round's point 3:** reflections do *not* supply what Neutral subtracts. Our surfaces are too matte, so blacks stay crushed (`#14100d`). Use the own curve with or without reflections.
+- **Reflections fix the walls,** which the own curve alone leaves grey (`#c1b2a8`). They light upright surfaces about as well as flat ones.
+- **Reflections make dark wood look grey** at a low camera angle: the `#222222` TV unit reads as mid-grey in the render. Its flat top from above doesn't show this. Tune that before shipping them, for example with a lower `envMapIntensity` on dark or wood materials.
+- **Setting the reflections up took 0.8–1.5 s** here, with software WebGL and several browsers running at once. That says little about a real GPU, but it is a one-off cost at start, so time it on a tablet.
+
+### How the own curve goes in
+
+`THREE.CustomToneMapping` calls an empty shader function meant to be replaced, before the first material is compiled:
+
+```ts
+// scene: replace the empty CustomToneMapping once, before the first render
+const EMPTY = 'vec3 CustomToneMapping( vec3 color ) { return color; }'
+// Neutral's highlight roll-off (start 0.76, desaturation 0.15) with no subtraction
+const chunk = THREE.ShaderChunk.tonemapping_pars_fragment.replace(EMPTY, ownCurve)
+if (chunk === THREE.ShaderChunk.tonemapping_pars_fragment) throw new Error('three.js changed CustomToneMapping')
+THREE.ShaderChunk.tonemapping_pars_fragment = chunk
+renderer.toneMapping = THREE.CustomToneMapping
+```
+
+- Cost: slightly less work per pixel than Neutral, and no extra pass.
+- Test that the replaced text exists in the installed three.js, so an update can't silently turn tone mapping off.
+- Overlays already have `toneMapped: false`, so they don't change.
+
+### Order
+
+1. **True colours under the warm light:** own curve, sun 5200 K, exposure 1.15. Done when the 9 colours above have a mean ΔE of 5 or less in an e2e check on box tops, and a screenshot shows a furnished room. File this first when a slot frees up.
+2. **Window light as a patch on the floor** (section 2 of the last round).
+3. **Reflections:** intensity about 0.3 with the sky lowered to 0.6 and exposure 1, once dark materials are handled.
+4. **Lamps that glow.**
+
+Not filed: the cap of 3 is full (#155, #247, #273).
+
+**For the next check:** keep every measured point out of line with a faded wall. A faded wall is still slightly visible, and it shifted a first run's colours by 2–4 ΔE.
+
+Source: three.js 0.187 as installed, `tonemapping_pars_fragment.glsl.js` and `RoomEnvironment.js`.
