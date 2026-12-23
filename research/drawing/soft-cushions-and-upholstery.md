@@ -1,6 +1,6 @@
 # Soft cushions and upholstery
 
-Researched 2026-12-19, revisited 2026-12-20 and twice on 2026-12-21. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md).
+Researched 2026-12-19, revisited 2026-12-20, twice on 2026-12-21 and on 2026-12-23. **Building #155? Read "Revisit, 2026-12-23" first: it corrects parts of the sketch.** Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md).
 
 ## How the app draws today
 
@@ -96,6 +96,54 @@ Rule, in the model so it can be tested: darkness at a vertex = `max(0, 1 − d /
 - Add seam darkening as above; it stays in #155's generator, so it is not a new issue.
 - Check the screenshot for acne on crowned faces.
 
+### Revisit, 2026-12-23: a crowned cushion, prototyped
+
+A throwaway generator was built and measured in Node: vertices from a grid per face, exact normals, crown on the top face. It was not rendered. #145 has an open PR (#267); #155 is still blocked by it.
+
+#### Corrections for #155
+
+| The sketch or issue says | Measured | Do instead |
+|---|---|---|
+| Crown only the flat part, so the edge radius is kept | The crown starts at a slope while the round edge ends level, so the surface turns back up where they meet: 8° on a 65 cm seat (crown 2, radius 4), 20° on a 65 × 45 back (crown 3, radius 6). That risks a visible crease around the cushion | Measure `u` and `v` across the **whole** width, edges included, and lift every vertex of the upper half. No upward turn across the middle in any case tried. The edge keeps its radius to within about 9° of slope |
+| Recompute normals on shared vertices | Not needed, and it fights the texture coordinates, which need each face's vertices kept apart | Exact normals (below). Neighbouring faces then agree without sharing vertices |
+| 8 steps across the crowned face (≈ 1 600 triangles) | 4 steps give 960 triangles and 594 vertices; 8 give 1 568 and 930. With 4, the facets are at most 0.13 cm off a 2 cm crown and 0.19 cm off a 3 cm one | Start with 4. A sofa with 6 cushions, a base and 2 arms is then about 7 500 triangles, not 11 500 |
+| Crown added on top of the size | The part would be taller than its size. #267 tests that every template part is drawn exactly at its size, and the seat's top must stay at `seatHeight` | Take the crown out of the thickness: body = thickness − crown, and the peak is at the part's top |
+
+Building one takes about 70–110 µs with no caching. The plain rounded box from three.js takes about 250 µs at the same 3 segments.
+
+#### The shape and its normal
+
+```ts
+// (x, y, z) and normal n on the rounded box; halfW and halfD are half the whole size, edges included.
+const u = x / halfW, v = z / halfD
+y += crown * (1 - u * u) * (1 - v * v)          // the model's crownOffset
+const slopeX = (-2 * crown * u * (1 - v * v)) / halfW
+const slopeZ = (-2 * crown * v * (1 - u * u)) / halfD
+n = normalize(n.x - slopeX * n.y, n.y, n.z - slopeZ * n.y)
+```
+
+- `crownOffset` stays as #155 defines it: zero on the edges, `crown` at the centre.
+- A back cushion is the same with the crown along +Z instead of +Y.
+- Work out texture coordinates from the uncrowned box. #267's `sharpPoint` expects the rounded box's own normals.
+
+#### Traps found while building it
+
+| Trap | What happens | Rule |
+|---|---|---|
+| Radius larger than half the body | A 14 cm seat with a 3 cm crown leaves an 11 cm body; radius 6 turns it inside out | Cap the radius after taking the crown out |
+| Radius exactly half the body | The upper and lower halves start at the same height, so a test on height (`y > 0`) finds no upper half and the crown vanishes | Pick the upper half by which side of the grid the vertex is on |
+| Fold tests at the corners | The uncrowned box also shows folds of up to 9° between corner triangles | Test the profile across the middle, not every pair of triangles |
+
+Good unit tests: the bounding box equals the part's size, the profile across the middle never turns back up, and no triangle faces inward, each at radius = half the body too.
+
+#### Fit with the rounded-box table
+
+The "Rounded box from a table" in [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) is the same generator with 1 flat step and no crown. Build one function with `flat` and `crown` options, inside #155, rather than two. If #155 does that, the table needs no issue of its own.
+
+#### Issues
+
+None filed: the `drawing` label is at its cap (#145, #155, #247), and all of this belongs in #155.
+
 ## What makes upholstery read as soft
 
 | Cue | What it is | Cheap way to draw it |
@@ -169,3 +217,4 @@ Seat height stays the sofa's `seatHeight`: the cushion's top is at the seat heig
 - [Cost of not reusing materials, three.js forum](https://discourse.threejs.org/t/cost-of-not-reusing-materials/18683): fewer materials, less setup work
 - [LightShadow docs, threejs.org](https://threejs.org/docs/pages/LightShadow.html): `normalBias` against acne, `radius` blur and banding
 - [RoundedBoxGeometry source, three.js dev branch](https://github.com/mrdoob/three.js/blob/dev/examples/jsm/geometries/RoundedBoxGeometry.js): `2·segments + 1` steps per axis, one flat step, non-indexed output
+- [Transforming normals, Scratchapixel](https://scratchapixel.com/lessons/mathematics-physics-for-computer-graphics/geometry/transforming-normals.html): why a normal needs the inverse transpose, the basis of the exact normal above
