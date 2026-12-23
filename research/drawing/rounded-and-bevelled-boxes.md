@@ -43,7 +43,7 @@ Triangle counts: the addon subdivides a box into `S = 2·segments + 1` cuts per 
 
 ### Chamfer vs round
 
-- Chamfer (1 segment) is a flat 45° strip. Reads as "crisp joinery": right for cabinets, carcasses, doors and shelves.
+- Chamfer (1 segment) is two narrow strips per edge with blended normals, not one flat 45° strip (corrected 2026-12-23, see the last check). Reads as "crisp joinery": right for cabinets, carcasses, doors and shelves.
 - Round (2+ segments) reads as "soft". Right for upholstery, mattresses and arms.
 - A toolkit rounded box can do both with one function: `segments = 1` for a chamfer, more for a round.
 
@@ -134,6 +134,67 @@ No new issues this round: the drawing cap (3 open: #145, #146, #155) is full, an
 
 Order unchanged: #145, then a geometry cache, then merge by shade. No new issues: the `drawing` label is at its cap (#145, #155, #247).
 
+## Check 2026-12-23, 16:05: measured on #145's open PR (#267)
+
+PR #267 gives nearly every box part an edge (`EDGES` and `edged` in the toolkit). It isn't merged yet. Measured in Node on its branch (`cf08233`), with one of each of the 23 templates at its default size (68 parts). Nothing here was rendered or timed on a tablet.
+
+| Measure | Sharp boxes | PR #267 |
+|---|---|---|
+| Triangles, all 23 templates | 2 160 | 9 264 (4.3×) |
+| Vertices, all 23 templates | not measured | 25 468 (825 KB of buffers) |
+| Sofa | 48 triangles | 1 488 triangles, 4 464 vertices |
+| Wardrobe | 36 triangles | 324 triangles, 972 vertices |
+
+Draw calls don't change. The triangles are affordable; the waste is in vertices and build time.
+
+### Findings
+
+| Finding | Detail | What to do |
+|---|---|---|
+| The addon builds slowly | One part, geometry only: 47–49 µs at 1 segment, 137 µs at 2, about 250 µs at 3. A plain box takes 5 µs. #267's cm texture coordinates add 20 µs (1 segment) to 105 µs (3 segments) | Matters while items are rebuilt on every corner or door drag (see performance-on-tablets.md). Use the table below |
+| Only the corner spots depend on size | Each vertex is `sign · (half size − radius) + normal · radius`. Signs, normals and triangles are the same for every box with the same segment count | Work them out once per segment count, then fill in positions |
+| A 1-segment edge is not a flat chamfer | Normals across an edge are 0°, 45° and 90°, blended: two strips, shaded as a round | Fine as it is: it catches the highlight. This corrects "flat 45° strip" above |
+| Chamfers are near one pixel | 0.4 cm on a view 800 px tall (50° camera): 1.7 px at 2 m, 1.1 px at 3 m, 0.7 px at 5 m, at pixel ratio 1 | Don't add segments to boards. Judge them close up, not in the whole-home screenshot |
+| Mixed geometry can't merge | `mergeGeometries` fails on a plain box plus a rounded box (confirmed) | An indexed rounded box fixes this for boxes and cylinders; only extruded slabs stay non-indexed |
+
+### Rounded box from a table (recommended)
+
+Same shape as the addon: the largest difference in any position or normal was under 0.000001 cm.
+
+| Segments | Vertices, addon | Vertices, table | Build, addon | Build, table |
+|---|---|---|---|---|
+| 1 | 324 | 96 | 46.6 µs | 2.0 µs |
+| 2 | 900 | 216 | 136.7 µs | 3.0 µs |
+| 3 | 1 764 | 384 | 254.4 µs | 4.4 µs |
+
+Table times leave out texture coordinates and the one-off recipe.
+
+```ts
+// Once per segment count: vertices shared inside a face, never across faces.
+type Recipe = { signs: Float32Array; normals: BufferAttribute; index: BufferAttribute; face: Uint8Array }
+
+// Per part, at its real size:
+for (let i = 0; i < signs.length; i++) {
+  positions[i] = signs[i] * (half[i % 3] - radius) + normals.array[i] * radius
+}
+```
+
+- Keep `face` in the recipe. Texture coordinates in cm need to know each vertex's face, and #267 works it out again for every triangle.
+- Sharing vertices only inside a face keeps the texture seam at the middle of the edge, so the grain doesn't smear.
+- Normals and index can be shared between geometries. Merging copies them, so moving a merged part can't affect the others.
+- Test it against the addon: same positions and normals, at 1, 2 and 3 segments.
+- A geometry cache matters less after this: the 68 parts have 49 different geometries, so a cache would save few of them in a varied home. It still helps with sets of equal chairs.
+
+### Fewer triangles for boards (not now)
+
+A one-strip chamfer needs 44 triangles instead of 108: 6 faces, 12 strips and 8 corners, with each vertex keeping its face's normal. Its normals differ from the addon's by at most 4.1°. It takes all 23 templates from 9 264 to 7 024 triangles. That is a small gain for a second generator, so keep it for the low tier if triangles ever become the limit.
+
+### Next
+
+1. Merge #267 as it is; none of this blocks it.
+2. File "Build rounded boxes from a table" when a `drawing` slot frees up. #145, #155 and #247 fill the cap today, so nothing was filed.
+3. Then merge parts by shade, with the slabs given an index or everything made non-indexed.
+
 ## Sources
 
 - [RoundedBoxGeometry docs, threejs.org](https://threejs.org/docs/pages/RoundedBoxGeometry.html)
@@ -144,3 +205,5 @@ Order unchanged: #145, then a geometry cache, then merge by shade. No new issues
 - [Round-edged box flat, three.js forum](https://discourse.threejs.org/t/round-edged-box-flat/30012)
 - [RoundedBoxGeometry source, three.js on GitHub](https://github.com/mrdoob/three.js/blob/dev/examples/jsm/geometries/RoundedBoxGeometry.js)
 - [RoundedBoxGeometry commit history, three.js on GitHub](https://github.com/mrdoob/three.js/commits/dev/examples/jsm/geometries/RoundedBoxGeometry.js)
+- [Rounded boxes from a table, three.js forum](https://discourse.threejs.org/t/building-a-city-of-rounded-boxes-from-a-table-instead-of-the-generator-11x-faster/97238) (claims 11× faster than the generator; gives no method or hardware)
+- [Smooth edges with weighted normals, runevision](https://blog.runevision.com/2017/01/the-quest-for-automatic-smooth-edges.html)
