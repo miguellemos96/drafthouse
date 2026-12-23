@@ -144,3 +144,75 @@ return toCreasedNormals(g, THREE.MathUtils.degToRad(50))
 - [IKEA, PAX sizes](https://www.ikea.com/ie/en/customer-service/knowledge/articles/5042fe04-6609-4fdf-96fb-bd2f5e0d385e.html): 25 and 50 cm doors on 50, 75 and 100 cm frames.
 - [9-slice scaling (Wikipedia)](https://en.wikipedia.org/wiki/9-slice_scaling): fixed corners, stretched middle; the 27-part 3D version.
 - [three.js forum: scaling without stretching](https://discourse.threejs.org/t/how-is-this-3d-model-able-to-scale-projection-and-height-without-stretching/62686): moving vertices to keep fixed distances to the edges.
+
+## Revisit 3 (2026-12-23)
+
+New since the last round: wood and fabric textures (#118). This round ran every template at its default size and with each dimension doubled, and compared the parts.
+
+### Wood grain turns when an item is resized
+
+`grainAxis` (`src/model/surfaces.ts`) runs the grain along each part's longest side. That's right for legs, boards and most tops, but a near-square part flips when one side passes the other. Output of the real templates (x = across the width, y = upright, z = front to back):
+
+| Piece | Size (cm) | Grain today | What looks wrong |
+|---|---|---|---|
+| Wardrobe body | 100 × 60 × 200 | body y, doors y | Fine |
+| Wardrobe body | 200 × 60 × 200, 250 × 60 × 236 | **body x**, doors y | The sides, seen next to the doors, no longer run upright like them |
+| Bed headboard | 160 × 210 × 100 | x | Fine |
+| Bed headboard | 90 × 200 × 100 (a single bed) | **y** | A single and a double of the same bed don't match |
+| Desk sides | 120 × 60 × 75 | y | Fine |
+| Desk sides | 160 × 80 × 75 | **z** | The sides change from upright to front-to-back between a 70 and an 80 cm deep desk |
+| Chair back | 45 × 50 × 85 / 45 × 50 × 100 | x / **y** | Two sizes of one chair differ |
+| Chair seat | 45 × 50 / 50 × 50 | z / **x** | Same |
+
+**Rule 5, to add to the four above: grain belongs to the piece's job, not its proportions.** Let the template say it, and keep the longest side as the fallback:
+
+| Part | Grain |
+|---|---|
+| Legs, uprights, wardrobe and desk sides, tall doors | upright (y) |
+| Headboard, shelves, drawer fronts, TV unit and sideboard fronts | across (x) |
+| Chair seat | front to back (z) |
+| Chair back | across (x) for a plain board, upright for slats |
+| Tabletop | longest side, as today: a table can be placed either way round |
+
+Upright doors and level drawer fronts match what the woodworking sources describe. They say nothing on headboards or chair seats: those rows are our choice, made to match the default sizes today.
+
+```ts
+// Part gets an optional field; writeSurfaceUvs reads it first.
+grain?: Axis // missing: the part's longest side
+const grain = part.grain ?? grainAxis(part.size)
+// toolkit: sidePanels() and legs() set 'y' themselves, so most templates change nothing
+```
+
+Cost: none at run time. Tests: for each wood template, the grain of every part is the same at its smallest, default and largest size (tabletops excepted).
+
+### What still stretches
+
+| Piece | Doubled | Result | What to do |
+|---|---|---|---|
+| Shelf boards | width 80 → 160 | One 156 cm board with nothing under its middle | Add uprights: bays of `modules(width, 80, 1, 6)`. Guides put the limit for an 18 mm loaded shelf at about 60–90 cm, so a longer span looks wrong as well as weak |
+| Fridge doors | width 60 → 120 | Two 120 cm wide doors, one above the other | Above ~80 cm, two doors side by side. A style for the catalog lane, not a size rule |
+| Sofa and armchair seat and back | width | One cushion | #155 |
+| Wardrobe doors | width | Two doors of 100 cm | #247 |
+| Hob burners | width 60 → 120 | Still 4, 16–20 cm across, spread out | Fine up to ~80 cm |
+| Bed | width 160 → 320 | One mattress | Fine: 200 cm is the widest common bed |
+| Tables, desks, TV units, baths, basins | any | Fixed details keep their size | Fine |
+
+The rest pass: legs, tops, sides, tanks, rims and door thicknesses all keep their size in cm or stop at their cap.
+
+`modules` comes with #247 or #155, whichever lands first. Shelf bays should wait for it.
+
+### What to file, in this order
+
+| Work | Status |
+|---|---|
+| `grain` on `Part`, set by the toolkit's legs and side panels and by the bed, wardrobe and chair | New. Small, model-only, and fixes every wood piece |
+| Shelf bays by width | New. Needs `modules` |
+| Slab segments by radius and creased normals | Still to file |
+
+Not filed: the `drawing` label is at its cap of 3 open issues (#145, #155, #247).
+
+Sources for this revisit:
+- [Composing with grain (Woodcraft)](https://www.woodcraft.com/blogs/wood/composing-with-grain)
+- [Using grain pattern to choose lumber (Popular Woodworking)](https://popularwoodworking.com/design-matters/using-grain-pattern-to-choose-lumber)
+- [Harmonious grain (Canadian Woodworking)](https://canadianwoodworking.com/?p=54641)
+- [Shelf design guidelines (WoodBin)](https://woodbin.com/?p=1129): practical shelf spans.
