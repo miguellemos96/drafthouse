@@ -2,6 +2,107 @@
 
 Researched 2026-12-19. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md), [legs-and-frames.md](legs-and-frames.md) and [code-made-textures.md](code-made-textures.md).
 
+## Revisit 2026-12-23
+
+#117 (PR #245) landed most of this plan: contact patches, floor bands along the walls, and a soft sun shadow redrawn only on change. This round checks the result, with the app's own model code and a scratch render (headless, software WebGL, one 700 × 500 cm room).
+
+### Built, and what is still missing
+
+| Planned | Built | Gap |
+|---|---|---|
+| Contact patch per floor item, margin in cm | yes, `contactShadows` in `src/model/lighting.ts`, one merged mesh | nothing under items **on a rug**; open furniture gets a solid dark rectangle |
+| Spots under legs | no | see below |
+| Floor band along walls | yes, 18 cm, `edgeBands` | none found |
+| Sun shadow kept between frames | yes, per-light `autoUpdate = false`, `intensity` 0.5, faded walls don't cast | blur width isn't in cm |
+| Baked vertex AO on cushions | no | waits for #155 |
+
+### 1. Items on a rug lose their contact patch
+
+Seen in the render: a table on bare floor has a patch, the same table on a rug has none and looks lighter and less grounded.
+
+| Case | What happens | Why |
+|---|---|---|
+| Table or chair dropped on a rug it fits on | no patch | it becomes `mount: 'on-item'` at elevation 1, and `contactShadows` skips anything that isn't `floor` at elevation 0 |
+| Sofa wider than the rug | patch missing where the rug is | it stays on the floor, but its patch is at 0.3 cm and the rug's top is at 1 cm |
+
+Smallest fix, no clipping needed: rugs are drawn at most 1 cm thick, so
+
+- also give a patch to an item whose base (`baseOf`) is a rug;
+- draw every patch except the rugs' own at 1.3 cm instead of 0.3 cm. A 1 cm higher patch on bare floor should not be noticeable; check it in a screenshot from a low camera.
+
+Related, from reading the code (not rendered): `rugParts` caps the drawn thickness at 1 cm, but `topOf` uses the item's full height. An item on a rug entered as 3 cm thick would stand 2 cm above the drawn rug.
+
+### 2. Open furniture needs leg spots, not a full patch
+
+Share of the default footprint that really touches the floor (bounding boxes of the parts that reach it):
+
+| Item | Touches | Patch today | Better |
+|---|---|---|---|
+| table | 1 % | full rectangle, 40 % dark | leg spots + faint patch |
+| chair | 3 % | same | leg spots + faint patch |
+| desk | 5 % | same | a strip per side panel + faint patch |
+| sink | 15 % | same | patch under its foot only |
+| lamp | 36 % | same | patch under its base only |
+| bidet, toilet | 42 %, 62 % | same | patch under the foot |
+| sofa, armchair, bed, wardrobe, TV unit | 100 % | same | keep |
+
+In the render, the table's patch reads as a dark mat with a hard rectangular shape, stronger than the sun shadow beside it.
+
+Rule for the model: take the parts whose bottom is at 0.
+
+- They cover at least about 80 % of the footprint: today's patch.
+- Otherwise: one patch per touching part (its rectangle, or a disc for a cylinder), margin 3–5 cm, opacity 0.4; plus the footprint patch at about 0.12, for the shade a top throws.
+
+Cost for a table: 4 more patches of 10 triangles each, in the same mesh and draw call. The same rule corrects round pedestal tables and splayed legs, because it follows the feet and not the outline ([legs-and-frames.md](legs-and-frames.md)). A full patch under an oval top or rug still needs the outline.
+
+### 3. The sun shadow's blur changes with the home and the quality
+
+In our three.js (0.187), `PCFShadowMap` takes 5 filtered samples on a disc of `shadow.radius` **texels**. We set 6 texels, and a texel's size follows the home's size and the map's:
+
+| Home | High (2048²): texel, blur radius | Low (1024²): texel, blur radius |
+|---|---|---|
+| 3 × 3 m | 0.3 cm, 1.7 cm | 0.6 cm, 3.5 cm |
+| 5 × 4 m | 0.4 cm, 2.3 cm | 0.8 cm, 4.6 cm |
+| 10 × 8 m | 0.7 cm, 4.1 cm | 1.4 cm, 8.2 cm |
+| 15 × 10 m | 0.9 cm, 5.6 cm | 1.9 cm, 11.3 cm |
+
+So adding a room softens every shadow, and stepping down to low doubles the blur (visible side by side in the render). Fix: hold the blur in cm and derive the radius when the light is placed.
+
+```ts
+// model/lighting.ts: a blur of the same width in every home
+const shadowBlur = (radiusCm: number, frameRadius: number, mapSize: number) =>
+  clamp((radiusCm * mapSize) / (2 * frameRadius), 1.5, 10) // in texels
+```
+
+- Start at 4 cm. The 10-texel ceiling is a guess to keep 5 samples from turning grainy; tune it by eye.
+- `bias` has the same problem: it is a share of the light camera's depth, which is 2 × the frame radius, so −0.0005 is 0.3 cm in a small room and 1 cm in a big home. Derive it from about 0.4 cm. `normalBias` is already in cm.
+
+### 4. Acne: safe today, and why
+
+three.js draws **back faces** into the shadow map for normal one-sided materials (`shadowSide` left empty), so a tabletop compares against its underside and doesn't shade itself. No acne showed in the render. Keep it that way:
+
+- don't set `side: DoubleSide` on furniture materials: it puts front faces in the map, and a wide blur then speckles flat tops;
+- a thin sheet with no thickness (curtain, single-plane panel) has no back face to hide behind: give it a real thickness.
+
+### Cost
+
+| | High | Low |
+|---|---|---|
+| Frame, median of 15 | 57 ms | 65 ms |
+| Frame with the shadow redrawn, median of 15 | 61 ms | 57 ms |
+
+Software WebGL at 1280 × 800 and pixel ratio 1, so these are not tablet numbers, and the differences are within the noise. A real tablet has still not been measured.
+
+### Suggested issues (not filed: the cap of 3 is full with #145, #155, #247)
+
+1. **Contact shadows follow what touches the floor, on rugs too** (sections 1 and 2). First: it affects every table and chair.
+2. **Shadow blur and bias in cm** (section 3). Small, pure model function.
+
+### Sources (this round)
+
+- three.js 0.187 source, as installed: `shadowmap_pars_fragment.glsl.js` (samples and radius), `WebGLShadowMap.js` (`shadowSide`)
+- [r182 makes `PCFShadowMap` soft, three.js forum](https://discourse.threejs.org/t/shadow-pixelation-issue-in-three-js-0-182-0/88746)
+
 ## Revisit 2026-12-21
 
 The renderer is still unchanged: no shadow map, `setPixelRatio(window.devicePixelRatio)` uncapped, the same hemisphere (2) and sun (1.2) in `src/main.ts`. New findings this round:
