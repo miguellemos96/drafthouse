@@ -1,6 +1,6 @@
 # Hallway and storage
 
-Researched 2026-12-20 (two passes). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin (Spain and Portugal), El Corte Inglés, Carrefour, MediaMarkt and Sklum (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-20 (two passes); third pass 2026-12-23 (benches, hall sets, laundry baskets). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin (Spain and Portugal), El Corte Inglés, Carrefour, MediaMarkt and Sklum (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -53,6 +53,28 @@ Rules of thumb:
 - The shallow wall pieces (coat rack 32, shoe module 18) are mounted, like `wall-panel`: they sit on a wall at a height, coat racks at about 170–180 to the top.
 - The open shelving draws with the same post-and-board parts as the coat rack and cube shelving, so one "open frame" set of parts serves all three.
 
+## Third pass (2026-12-23): benches, hall sets, mirrored shoe cabinets, laundry baskets
+
+`templates.ts` still has no hallway piece beyond `shelf`, `wardrobe` and `wall-panel`. Sizes come from search listings of the product pages, not from opening each page; check one before filing.
+
+| Kind | Common styles and what sets them apart | Seen W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Shoe bench | open frame with 1–2 shoe shelves, or a closed box with cubbies or drawers; thin cushion on top | 79–100 × 30–41 × 40–52 | 90 × 35 × 45 | seat, cushion, sides or legs, shelves or box |
+| Upholstered storage bench | padded box with a lift-up lid; some on short legs, some with low arms | 80–130 × 38–46 × 43–51 (with arms up to 66 high) | 110 × 44 × 48 | padded box, lid, optional legs and arms |
+| Shoe cabinet with mirror fronts | the tilt-out cabinet with mirrors on the flaps; very shallow | 63 × 17 × 146 (one listing) | as the tilt-out cabinet | carcass, flaps with mirror panels |
+| Tall shoe cupboard | two hinged doors, shelves inside; reads as a narrow wardrobe | 59 × 37 × 180 (one listing) | 60 × 37 × 180 | carcass, 2 doors |
+| Hall set | low shoe cabinet with a hook panel and a mirror on the wall above | 90–135 × 24–25 × 116–180 overall; cabinet part 90 × 24 × 75, wall panel 10 deep | 90 × 24 × 180 | cabinet, wall panel, hooks, mirror |
+| Laundry basket | bamboo or plastic box or drum with a lid; a wide style with fabric bags in a frame | 40–53 × 22–40 × 51–70 | 40 × 30 × 60 | body, lid; frame and bags for the wide style |
+
+What this changes for the plan:
+
+- **Tilt-out shoe cabinet:** the added listings (50–110 × 17–25 × 76–120, plus the mirrored one at 146 high) fit the first table except for low two-flap ones at 76–92; allow heights from 75. The 60 × 24 × 113 default holds.
+- **Mirror fronts** are a finish on the flaps, not a new shape: an option on the shoe cabinet.
+- **Hall bench** (first table) splits in two: an open shoe bench, and a padded box. The padded box can share the cushion parts of the pouf (#148).
+- **Hall set** needs no template of its own: a shoe cabinet, a wall coat rack and a `wall-panel` mirror placed together give the same result.
+- **Tall shoe cupboard** is a `wardrobe` at a smaller size; check that two doors still draw well at 60 wide.
+- **Sliding-door wardrobes** also turn up in hallways; see [bedroom.md](bedroom.md).
+
 ## Gaps and what was filed
 
 Nothing filed this round: catalog issues are at the cap of 5 (#147, #148, #149, #150, #153).
@@ -67,11 +89,20 @@ Nothing filed this round: catalog issues are at the cap of 5 (#147, #148, #149, 
 | Bookcase with back and plinth | today's `shelf` is close; a back and plinth make it read right | as a shelf style |
 | Metal storage shelving | the standard storage-room and garage piece; corner posts instead of side panels | as a shelf style, after cube shelving |
 | Wall coat rack with shelf, wall shoe module | small mounted pieces, very common in narrow hallways | with the coat rack issue |
+| Shoe bench and storage bench | common entrance seat; also used at the foot of a bed | after the coat rack, once the pouf (#148) is in |
+| Laundry basket | small, a box with a lid; useful in bathrooms and laundry corners | low priority |
 | Umbrella stand | small, a simple cylinder | low priority |
 
 Second pass: nothing filed, still at the cap of 5 (#147, #148, #149, #150, #153). Order when slots open: shoe cabinet, hall console, cube shelving.
 
+Third pass (2026-12-23): nothing filed, same five issues still open. Order unchanged; the shoe cabinet issue should include the low two-flap height and the mirror-front option.
+
 ## Sources
+
+- Third pass, benches: [IKEA NIPÅSEN bench](https://www.ikea.com/es/gl/p/nipasen-banco-zapateiro-negro-20586142), [Action hall bench 90 × 35 × 43](https://www.action.com/es-es/p/3226874/banco-de-recibidor/), [ManoMano shoe bench 90 × 41 × 40](https://www.manomano.es/p/banco-zapatero-con-cojin-acolchado-y-estante-de-almacenamiento-ideal-para-recibidor-pasillo-y-dormitorio-90x41x40-cm-gris-213816302), [ManoMano shoe bench 100 × 30 × 52](https://www.manomano.es/p/banco-para-zapatos-con-cojin-almacenamiento-cerrado-con-tapa-abatible-y-estante-giratorio-en-blanco-100x30x52-cm-211228286), [El Corte Inglés storage bench 130 × 45.5 × 51](https://www.elcorteingles.es/hogar/A56646828-banco-tapizado-con-almacenaje-byron/), [ManoMano storage bench 110 × 44 × 49](https://www.manomano.es/p/banco-arcon-tapizado-con-capitone-superficie-en-franela-gran-capacidad-poliester-110x44x49cm-color-beige-90991791), [ManoMano storage bench 79.5 × 37.5 × 43](https://www.manomano.es/p/banco-de-almacenamiento-para-dormitorio-30-l-tapizado-en-terciopelo-patas-de-acero-79-5-x-37-5-x-43-cm-color-beige-224180060), [ManoMano bench with arms 118 × 42 × 66](https://www.manomano.es/p/banco-tapizado-con-almacenamiento-para-dormitorio-y-recibidor-banco-de-terciopelo-para-el-pie-de-la-cama-con-reposabrazos-118x42x66cm-azul-208269392)
+- Third pass, shoe cabinets: [Leroy Merlin 60 × 22 × 113](https://www.leroymerlin.es/productos/zapatero-con-3-compartimentos-para-18-pares-en-melamina-color-blanco-brillante-60x113x22-cm-83028667.html), [Leroy Merlin Tuc 50 × 22 × 76](https://www.leroymerlin.es/productos/zapatero-tuc-con-2-compartimentos-para-12-pares-en-melamina-color-blanco-50x76x22-cm-84606571.html), [Leroy Merlin One 70 × 25 × 120](https://www.leroymerlin.es/productos/zapatero-one-con-3-compartimentos-para-18-pares-en-melamina-color-roble-natural-70x120x25-cm-87094984.html), [Leroy Merlin Dublin 110 × 20 × 110](https://www.leroymerlin.es/productos/zapatero-dublin-con-4-compartimentos-para-8-pares-en-melamina-color-blanco-110x110x20-cm-94913979.html), [ManoMano mirrored 63 × 17 × 146](https://www.manomano.es/p/homcom-zapatero-estrecho-con-espejo-4-puertas-abatibles-zapatero-entrada-recibidor-para-12-pares-de-zapatos-para-pasillo-63x17x146-cm-blanco-91632328), [El Corte Inglés two doors 58.5 × 37 × 180](https://www.elcorteingles.es/hogar/A22380196-zapatero-multiestante-2-puertas/)
+- Third pass, hall sets: [HOMCOM set, cabinet 90 × 24 × 75](https://es.wallapop.com/item/conjunto-recibidor-1285978471), [HOMCOM set 90 × 24 × 116](https://www.ofertitas.es/homcom-mueble-recibidor-espejo/1168387/), [ManoMano set 135 × 25 × 180](https://www.manomano.es/p/elvmi-conjunto-de-muebles-de-entrada-con-2-zapateros-1-espejo-1-estante-y-5-ganchos-tablero-de-particulas-blanco-220288147)
+- Third pass, laundry baskets: [Leroy Merlin 40 × 40 × 58](https://www.leroymerlin.es/productos/cesto-de-ropa-sucia-con-tapa-bambu-de-bambu-marron-40-l-19437264.html), [Leroy Merlin 40 × 30 × 60](https://www.leroymerlin.es/productos/cesto-de-ropa-sucia-con-tapa-72-l-cesto-de-lavanderia-de-bambu-plegable-con-bolsa-lavable-extraible-asas-para-lavanderia-dormitorio-natural-96501579.html), [Leroy Merlin 42 × 22.5 × 70.5](https://www.leroymerlin.es/productos/cesto-de-ropa-sucia-con-tapa-65-l-delgada-forro-de-malla-extraible-asas-bambu-plegable-42-x-22-5-x-70-5-cm-blanco-97205840.html), [Leroy Merlin 53 × 34 × 51](https://www.leroymerlin.es/productos/cesto-de-colada-87lt-gris-de-bambu-y-poliester-88488262.html)
 
 - IKEA STÄLL, HEMNES shoe cabinets: [ikea.com/mx STÄLL 3](https://www.ikea.com/mx/es/p/staell-zapatero-con-3-compartimentos-blanco-50530262), [STÄLL 4](https://www.ikea.com/mx/es/p/staell-zapatero-con-4-compartimentos-blanco-60530266), [HEMNES 2](https://www.ikea.com/es/gl/p/hemnes-zapateiro-2-negro-marron-40216908), [HEMNES 4](https://www.ikea.com/es/gl/p/hemnes-zapateiro-con-4-compartimentos-negro-marron-80156120), [GULLABERG](https://www.ikea.com/mx/es/p/gullaberg-zapatero-con-2-compartimentos-blanco-50587692)
 - Leroy Merlin Portugal shoe cabinets: [3 doors 60×24×113](https://www.leroymerlin.pt/produtos/sapateira-klaus-com-3-portas-castanho-60x24x113cm-90150608.html), [2 doors 60×36×90](https://www.leroymerlin.pt/produtos/sapateira-aglomerado-2-portas-carvalho-18-pares-60x36x90cm-meka-block-home-nimes-87094982.html), [Classic 60×35×112.6](https://www.leroymerlin.pt/produtos/sapateira-classic-60x35x112-6cm-branco-92041777.html), [cube 83×32×155](https://www.leroymerlin.pt/produtos/newlux-sapateira-cube-c10-branco-83x32x155-cm-10-compartimentos-40-pares-96237921.html)
