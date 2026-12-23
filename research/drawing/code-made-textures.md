@@ -2,6 +2,54 @@
 
 Researched 2026-12-19. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [legs-and-frames.md](legs-and-frames.md).
 
+## Revisit 2026-12-23, evening
+
+#118 landed (PR #253), and #145 then rounded the wooden parts. This round measured what `main` draws now, on every template at its default size.
+
+### Stretched pattern: fixed on boxes, left on round legs
+
+"Off" is the same test as below: the pattern at less than half or more than twice its real size.
+
+| Parts | Area off | Worst | Verdict |
+|---|---|---|---|
+| Wood boxes, chamfered (chair, table, desk, wardrobe, shelf, TV unit) | up to 0.02 % | 2.1× | done |
+| Sofa, armchair and bed, rounded | 0.02–0.26 % | 2.7× | done |
+| Rounded and oval tabletops | 0 | 1.4× | done |
+| Round chair legs | 8 % | 4.6× | still off, now part of #273 |
+
+So `writeSurfaceUvs` already works by face for rounded boxes, and the "face normals" step in the 2026-12-23 order of work is finished. What is left in boxes is tiny corner triangles. A strict "never above 2×" test would fail on them, so test the share of the area (below 1 %) instead.
+
+### Still open: wood is about 21 % darker than the colour picked
+
+Same loop as `drawWood`, averaged in linear light:
+
+| Pattern | Average | Contrast (spread ÷ average) | Darkest grey |
+|---|---|---|---|
+| Today: base 245, lines 40, streaks 22, power 6 | 0.79 | 0.13 | 191 |
+| Base 255, rest the same | 0.87 | 0.13 | 201 |
+| Base 255, streaks 10 | 0.90 | 0.12 | 209 |
+| **Base 255, lines 34, streaks 8, power 10** | **0.93** | 0.09 | 216 |
+
+- Raising the base to 255 costs no contrast at all, so do that whatever else changes.
+- The last row meets the 0.9 target with grain about a third fainter. "Streaks 10" just reaches it and keeps nearly all of the grain, so it is the safer first try. A human should judge both on the screenshot.
+- To test without a canvas, move the grey formula to a pure function and check its average.
+
+### Still open: identical parts share identical grain
+
+`writeSurfaceUvs` starts at each part's centre and takes no index, so all four legs, both wardrobe doors and all shelves match. Add the offset to the coordinates themselves (`u + 37 · i`, `v + 11 · i` cm, `i` the part's index in the item). Setting `texture.offset` would need a texture per part, which would stop parts sharing one.
+
+### Cheaper wood canvas
+
+256 × 512 (along × across) takes 18 ms against 36 ms for 512 × 512 in Node on this PC, with the same average and contrast. Both sides are powers of two, so mipmaps and tiling work as before.
+
+### Order of work now
+
+1. **Truer wood**: lighter base, an offset per part, the smaller canvas. One small issue, all in `surface-textures.ts` and `writeSurfaceUvs`.
+2. Anisotropy, with the tablet work.
+3. Tiled walls.
+
+Not filed: the drawing cap of 3 is full (#155, #247, #273).
+
 ## Revisit 2026-12-23
 
 The work now has an issue, #118, and an open PR, #253 (wood and fabric on furniture, following these notes). This round ran the PR's `boxUv` and wood pattern, at commit `1f54a14`, on the app's own parts. Wood boxes are right. Three things are worth improving, and the first corrects **advice in these notes**.
@@ -222,7 +270,7 @@ In the scene:
 
 1 and 2 are covered by #118 (PR #253).
 
-4. **Truer wood and fabric**: texture coordinates by face normal, a wood map that doesn't darken the colour, and different grain on identical parts.
+4. **Truer wood**: a wood map that doesn't darken the colour, and different grain on identical parts. (Coordinates by face are done for boxes; round legs are in #273.)
 
 ## Sources
 
