@@ -5,6 +5,7 @@
 // improving these pieces, not from tuning each template.
 
 import type { Size } from './item.ts'
+import type { Surface } from './surfaces.ts'
 
 export interface Part {
   /**
@@ -26,6 +27,8 @@ export interface Part {
   cornerRadius?: number
   /** A rounded slab's edge bevel, in cm. Never more than a quarter of its thickness, nor its corner radius. */
   bevel?: number
+  /** What the part is made of: wood grain or fabric weave, tinted by the item's colour. Missing is plain. */
+  surface?: Surface
 }
 
 /** The darker shade of legs, sides and other structure. */
@@ -38,6 +41,9 @@ const withShade = (part: Part, shade: number | undefined): Part => {
   if (shade !== undefined) part.shade = shade
   return part
 }
+
+/** The parts, all made of `surface`. */
+export const made = (surface: Surface, parts: Part[]): Part[] => parts.map((part) => ({ ...part, surface }))
 
 /** A block centred on `x` and `z`, standing on `y0`. */
 export function box(x: number, y0: number, z: number, width: number, height: number, depth: number, shade?: number): Part {
@@ -77,10 +83,13 @@ export function roundedSlab(
   return part
 }
 
-/** A padded block, such as a sofa's seat, back or arm, or a mattress: a rounded block from x0 to x1, y0 to y1 and z0 to z1. */
+/**
+ * A padded block, such as a sofa's seat, back or arm, or a mattress: a rounded block from x0 to x1, y0 to y1
+ * and z0 to z1, upholstered in fabric.
+ */
 export function cushion(x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, shade?: number): Part[] {
   if (x1 <= x0 || y1 <= y0 || z1 <= z0) return []
-  return [roundedBox((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, CUSHION_RADIUS, shade)]
+  return made('fabric', [roundedBox((x0 + x1) / 2, y0, (z0 + z1) / 2, x1 - x0, y1 - y0, z1 - z0, CUSHION_RADIUS, shade)])
 }
 
 /** An upright cylinder centred on `x` and `z`, standing on `y0`, with diameters along X and Z. */

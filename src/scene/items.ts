@@ -3,7 +3,9 @@ import * as THREE from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { Item } from '../model/item.ts'
 import { itemPlacement, partsOf, shadeColour } from '../model/placement.ts'
+import { boxUv, grainAxis, SURFACE_ROUGHNESS } from '../model/surfaces.ts'
 import type { Part } from '../model/templates.ts'
+import { surfaceTexture } from './surface-textures.ts'
 
 const CYLINDER_SEGMENTS = 24
 /** Segments in each rounded edge of a rounded box. */
@@ -71,9 +73,47 @@ export const partGeometry = (part: Part) => {
   return geometry
 }
 
-const partMesh = (item: Item, part: Part): ItemMesh => {
+/** Bump height of the fabric weave: faint, so it reads as softness from across a room. */
+const FABRIC_BUMP = 0.6
+
+/** Writes a part's texture coordinates in cm, projected from each face, with u along its grain (see surfaces.ts). */
+export const writeSurfaceUvs = (geometry: THREE.BufferGeometry, part: Part) => {
+  const positions = geometry.getAttribute('position')
+  const normals = geometry.getAttribute('normal')
+  const grain = grainAxis(part.size)
+  const uvs = new Float32Array(positions.count * 2)
+  const p = new THREE.Vector3()
+  const n = new THREE.Vector3()
+  for (let i = 0; i < positions.count; i++) {
+    p.fromBufferAttribute(positions, i)
+    n.fromBufferAttribute(normals, i)
+    const { u, v } = boxUv(p, n, grain)
+    uvs[i * 2] = u
+    uvs[i * 2 + 1] = v
+  }
+  geometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2))
+}
+
+/** A part's material: its shaded colour, and for wood or fabric the code-made texture and how matte it is. */
+const partMaterial = (item: Item, part: Part) => {
   const material = new THREE.MeshStandardMaterial({ color: shadeColour(item.colour, part.shade) })
-  const mesh = new THREE.Mesh(partGeometry(part), material)
+  if (part.surface) {
+    material.roughness = SURFACE_ROUGHNESS[part.surface]
+    const texture = surfaceTexture(part.surface)
+    if (part.surface === 'wood') material.map = texture
+    else if (texture) {
+      material.bumpMap = texture
+      material.bumpScale = FABRIC_BUMP
+    }
+  }
+  return material
+}
+
+const partMesh = (item: Item, part: Part): ItemMesh => {
+  const material = partMaterial(item, part)
+  const geometry = partGeometry(part)
+  if (part.surface) writeSurfaceUvs(geometry, part)
+  const mesh = new THREE.Mesh(geometry, material)
   mesh.userData.colour = material.color.getHex()
   mesh.position.set(part.center.x, part.center.y, part.center.z)
   mesh.castShadow = true
