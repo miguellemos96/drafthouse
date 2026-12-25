@@ -216,3 +216,61 @@ Sources for this revisit:
 - [Using grain pattern to choose lumber (Popular Woodworking)](https://popularwoodworking.com/design-matters/using-grain-pattern-to-choose-lumber)
 - [Harmonious grain (Canadian Woodworking)](https://canadianwoodworking.com/?p=54641)
 - [Shelf design guidelines (WoodBin)](https://woodbin.com/?p=1129): practical shelf spans.
+
+## Revisit 4 (2026-12-23, evening): smooth round slabs, tried in the app
+
+Tried on the real `roundedSlab` parts in a scratch copy of `src/scene/items.ts`, with screenshots of an oval and a rounded table.
+
+**Correction: don't use `toCreasedNormals` on bevelled slabs** (our advice in Revisit 2). The first bevel step meets the flat top at a small angle, so any useful crease angle blends the two: the top's own normals tilt by up to **17°** at the rim, at both 30° and 50°. The top is a few long triangles, so that tilt spreads across it as uneven shading. Rugs have no bevel and are not affected.
+
+**Use exact normals instead.** The slab's shape is known, so each side normal can be worked out: outward from the nearest corner's centre, tipped up along the round bevel. The flat top and underside stay untouched (0° moved).
+
+| Slab | Today: steps, sag, triangles | Steps by radius: steps, sag, triangles |
+|---|---|---|
+| Table 160 × 90, 15 cm corners | 6, 0.13 cm, 332 | 8, 0.07 cm, 428 |
+| Oval table 160 × 90 | 6, 0.38 cm, 308 | 12, 0.10 cm, 596 |
+| Round table 120 | 6, 0.51 cm, 284 | 14, 0.09 cm, 668 |
+| Oval rug 200 × 140 | 6, 0.60 cm, 100 | 16, 0.08 cm, 260 |
+| Round rug 300 | 6, **1.28 cm**, 92 | 16 (the cap), 0.18 cm, 252 |
+
+Steps are per quarter circle. On screen, today's oval table has a visibly many-sided rim; with both changes it is a clean curve. Building stays under 1 ms per slab, with no extra draw calls.
+
+```ts
+// after the texture coordinates are written; cx, cz = half the size less the corner radius
+for each vertex whose normal isn't straight up or down:
+  out = (x, z) − (clamp(x, −cx, cx), clamp(z, −cz, cz)), made 1 long
+  up  = bevel ? clamp((|y| − (height / 2 − bevel)) / bevel, 0, 1) : 0
+  normal = (out.x · √(1 − up²), sign(y) · up, out.z · √(1 − up²))
+```
+
+Three traps:
+- **Order:** smooth the normals after `writeSurfaceUvs`. It picks each vertex's texture face from its normal, so with smooth normals one triangle could mix two faces and smear.
+- **Fewest steps is 6, not 3:** `items.test.ts` expects `CORNER_SEGMENTS` to be 6. Use `arcSteps(r, 0.1, 6, 16)`, so small corners stay as they are.
+- **Bevel equal to the corner radius:** the vertices on the top's edge then sit on the corner's centre and have no outward direction (the prototype's normals went wrong there). No template does this today (table corners are at least 3 cm, bevels at most 1 cm), but `roundedSlab` allows it: keep the old normal in that case and test it.
+
+### Grain by size, checked again after the new legs (#273)
+
+The grain still follows the longest side, so it still turns between common sizes:
+
+| Piece | Turns between |
+|---|---|
+| Chair seat | 45 × 50 (front to back) and 50 × 50 (across) |
+| Chair back | 85 and 100 cm tall |
+| Desk sides | 60 and 80 cm deep |
+| Bed headboard | 90 and 160 cm wide |
+| Wardrobe body | 100 and 200 cm wide |
+
+Table legs and chair legs stay upright at every size tried. Shelf boards also turn when the shelf is as deep as it is wide (30 × 30), which looks fine.
+
+### What to file, in this order
+
+| Work | Status |
+|---|---|
+| Round slabs: steps by radius and exact normals | To file next: small, visible, and fixes every oval and rounded table and rug |
+| `grain` on `Part` (Revisit 3) | To file |
+| Shelf bays by width | Needs `modules` (#247 or #155) |
+
+Not filed: the `drawing` label is at its cap of 3 open issues (#155, #247, #284).
+
+Sources for this revisit:
+- [Can an ExtrudeGeometry's normals "remember" the shape it was made from? (three.js forum)](https://discourse.threejs.org/t/can-an-extrudegeometrys-normals-remember-the-shape-it-was-made-from/74029), read as a search summary: the usual answer is `toCreasedNormals` or your own normals.
