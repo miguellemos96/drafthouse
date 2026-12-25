@@ -1,6 +1,6 @@
 # Legs and frames
 
-Researched 2026-12-19, revisited 2026-12-20, 2026-12-21 and 2026-12-23. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [soft-cushions-and-upholstery.md](soft-cushions-and-upholstery.md).
+Researched 2026-12-19, revisited 2026-12-20, 2026-12-21, 2026-12-23 and 2026-12-25. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [soft-cushions-and-upholstery.md](soft-cushions-and-upholstery.md).
 
 ## How the app draws today
 
@@ -162,6 +162,68 @@ The part's centre is then halfway between top and foot in x and z. Its box in pl
 
 **Segments:** 16 are enough for legs under 6 cm (64 triangles instead of 96; 0.03 cm off a true circle).
 
+### Revisit, 2026-12-25: after #273, what the next pieces need
+
+#273 landed: `legs` takes `inset`, `taper` and `splay`, and chairs and tables use them. This round ran today's `legs` at the sizes of the open catalog issues. Numbers only; nothing was rendered.
+
+| Piece (issue) | Asked for: thickness, inset, splay | Splay drawn, per axis | Verdict |
+|---|---|---|---|
+| Sideboard 160 × 45, legs 15 tall (#149) | 4, 5, 3 | 2.1 cm (8°) | works as it is |
+| TV unit 160 × 40, legs 15 tall (#150) | 4, 5, 3 | 2.1 cm (8°) | works |
+| TV unit 160 × 30, legs 15 tall (#150) | 4, 5, 3 | 1.1 cm (4°) | works, straighter |
+| Sofa 210 × 95 or armchair 80 × 85, legs 12 tall | 5, 6, 2 | 1.95 cm (9°) | works |
+| Side table 45 × 45, square legs (#147) | 3, 2, upright | 0.45 cm | works |
+| **Round stool Ø 40, legs 71 tall (#153)** | 3.5, 5, 6 | 3.8 cm (3°) | **leg tops stick out 0.5 cm past the round seat** |
+
+#### Stool legs under a round seat
+
+`legs` works on a rectangle, so a leg near the corner is outside a round seat. Seat Ø 40 in a 40 × 40 footprint:
+
+| Inset | Splay per axis | Lean along the diagonal | Leg top past the seat's rim |
+|---|---|---|---|
+| 3 | 3.5 | 4.0° | 3.3 outside |
+| 4 | 4.5 | 5.2° | 1.9 outside |
+| 5 | 3.8 | 4.3° | 0.5 outside |
+| **6** | 2.8 | 3.2° | **0.9 inside** |
+| 7 | 1.8 | 2.0° | 2.3 inside |
+
+- Use an inset of 6 for a Ø 40 seat. It leaves a small lean of about 3°, although the feet still have 3.75 cm of room to the edge of the footprint.
+- More inset always means less splay, because `legs` lets inset and splay share the room to the middle. A stool that should look clearly splayed needs that rule loosened for tall legs. Don't change it for chairs and tables.
+- A seat smaller than the footprint makes this worse: at Ø 34 the tops are only covered from an inset of 8, with under 1° of lean.
+- Test for #153: every leg top lies inside the seat's circle.
+
+**Footrest bars** must follow the lean. At height `y`, with `t = y / legHeight`, a leg's centre is `center + splay · (0.5 − t)` and its thickness is `size · (taper + (1 − taper) · t)`. For the stool above, at 32 cm: 13.8 cm from the middle on each axis, 2.9 thick. Run four bars between those points, ending at the leg centres.
+
+**Footrest height:** #153 says about 30 below the seat. Most sources found here say 40–45 (one says 20–25). On a 75 stool, 40–45 puts the bar 30–35 off the floor. The issue's number stands unless a human changes it.
+
+#### Long units need a middle leg
+
+IKEA sells a separate, hidden 10 cm support leg for wide BESTÅ units. A set-back middle leg is optional detail for a 160–200 cm unit: it should stand well back from the front, so it stays out of sight.
+
+#### Lathe: checked on our three.js
+
+Corrects the 2026-12-21 section.
+
+| Profile, 24 segments | Triangles | With zero area | Worst normal against its face |
+|---|---|---|---|
+| Disc foot + column, corners single | 240 | 48 | 86° (rims shade as if melted) |
+| The same, corners doubled | 432 | 240 | 7.5° (same as a cylinder) |
+| Two plain cylinders | 192 | 0 | 7.5° |
+| Tulip, curved, 14 points | 624 | 72 | 62° at the one rim left single |
+
+- **Doubling a corner works, but every doubled point adds 48 triangles with no area.** They draw nothing and still take up index space. Drop them from the index if it matters.
+- **A disc foot plus a column is cheaper as two `cylinder` parts**, which the toolkit already has. #147's pedestal and #153's swivel base need no new piece. Keep `turned` for curves: tulip bases, flared basins and turned legs.
+- **List the profile from the floor up.** From the top down, the solid is inside out (its volume comes out negative) and its faces are culled.
+- **Double every sharp corner**, including where a foot's rim meets the curve.
+- **Large tops and feet:** 24 segments sit 0.21 cm inside a true circle at Ø 50, and 48 segments 0.05 cm.
+
+#### Order now
+
+1. Rounded boxes from a table (#295, filed this round): it covers square legs too, and speeds up every template. Its normals must be copied, because `taperLeg` changes them.
+2. Sofas and armchairs on legs, after #155.
+3. Merge by shade. A splayed leg's shear is in its mesh's matrix, not its geometry, so apply `mesh.matrix` when merging, not just the position.
+4. Contact patches that follow the feet; then `turned`, and the tube and edge frames.
+
 ## What makes legs and frames read right
 
 | Cue | What it is | Why it matters |
@@ -258,5 +320,8 @@ A sofa's seat height stays its `seatHeight`: raising it on legs shortens the bas
 - [DIY hairpin leg table, Dwell](https://www.dwell.com/article/diy-hairpin-leg-table-e9b9d4b8) and [28 inch hairpin leg, Lee Valley](https://www.leevalley.com/en-us/shop/hardware/table-hardware/legs/legs/111126-28-inch-steel-hairpin-leg): rod sizes and heights
 - [BufferGeometry source, three.js](https://github.com/mrdoob/three.js/blob/dev/src/core/BufferGeometry.js): `applyMatrix4` and normals (read in our installed copy)
 - Inside-face tapers, from search summaries, not read in full: [Fine Woodworking forum](https://www.finewoodworking.com/forum/tapering-table-legs-on-inside-outside-or-all-around), [Woodworkers Institute](https://woodworkersinstitute.com/making-an-end-table-part-2/), [Canadian Woodworking](https://canadianwoodworking.com/project/build-a-gorgeous-hall-table/)
+- Lathe corners, from search summaries: [doubling profile points, three.js forum](https://discourse.threejs.org/t/lathebuffergeometry-face-normals-seam-issues/32065), checked here by running it
+- Footrest heights, from search summaries: [By-Crea](https://by-crea.com/pages/footrest-height-importance), [Megafurniture](https://megafurniture.sg/apps/aeo/ai/md/default/articles/743051100275.md)
+- Middle legs, from search summaries: [BESTÅ supporting leg, IKEA](https://www.ikea.com/de/en/p/besta-supporting-leg-grey-50293604/)
 - Pedestal foot sizes, from search summaries, not read in full: [Homestyler](https://www.homestyler.com/article/the-ultimate-guide-to-designing-stable-and-ergonomic-pedesta), [Povison](https://www.povison.com/blog/buying-guide/pedestal-dining-table-guide-small-dining-rooms.html), [Fine Woodworking forum](https://finewoodworking.com/forum/pedestal-table-minimum-base-size)
 - Legs under round and oval tops, from search summaries: [tablelegs.com](https://tablelegs.com/resources-how-tos/dining-table-design-basics) (about 10 cm overhang), [Fine Woodworking forum](https://finewoodworking.com/forum/placement-of-legs-on-an-eliptical-table)
