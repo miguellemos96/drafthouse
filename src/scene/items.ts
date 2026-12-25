@@ -1,10 +1,10 @@
 // Draws items: one group per item, one mesh per template part (see src/model/placement.ts).
 import * as THREE from 'three'
-import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import type { Item } from '../model/item.ts'
 import { itemPlacement, partsOf, shadeColour } from '../model/placement.ts'
 import { boxUv, cylinderSideUv, faceAxis, grainAxis, sharpPoint, SURFACE_ROUGHNESS } from '../model/surfaces.ts'
 import type { Part } from '../model/templates.ts'
+import { roundedBoxFace, roundedBoxGeometry } from './rounded-box.ts'
 import { surfaceTexture } from './surface-textures.ts'
 
 const CYLINDER_SEGMENTS = 24
@@ -16,7 +16,7 @@ const BEVEL_SEGMENTS = 2
 const CLASH_RED = 0xe0242a
 const CLASH_MIX = 0.55
 
-export type ItemMesh = THREE.Mesh<THREE.BoxGeometry | THREE.CylinderGeometry | THREE.ExtrudeGeometry, THREE.MeshStandardMaterial>
+export type ItemMesh = THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>
 
 /** A rectangle `width` by `depth`, centred on the origin, with its corners rounded by `radius`. */
 export const roundedRectShape = (width: number, depth: number, radius: number): THREE.Shape => {
@@ -57,7 +57,7 @@ const roundedSlabGeometry = ({ size, cornerRadius = 0, bevel = 0 }: Part) => {
 export const partGeometry = (part: Part) => {
   const { shape, size, axis, radius, segments } = part
   if (shape === 'roundedRect') return roundedSlabGeometry(part)
-  if (shape === 'box' && radius) return new RoundedBoxGeometry(size.width, size.height, size.depth, segments, radius)
+  if (shape === 'box' && radius) return roundedBoxGeometry(size, radius, segments)
   if (shape === 'box') return new THREE.BoxGeometry(size.width, size.height, size.depth)
   // A unit-diameter cylinder scaled to the part's diameters, so an oval leg keeps its width and depth.
   const geometry = new THREE.CylinderGeometry(0.5, 0.5, 1, CYLINDER_SEGMENTS)
@@ -74,10 +74,12 @@ export const partGeometry = (part: Part) => {
 /** Bump height of the fabric weave: faint, so it reads as softness from across a room. */
 const FABRIC_BUMP = 0.6
 
+const FACE_NORMALS = { x: { x: 1, y: 0, z: 0 }, y: { x: 0, y: 1, z: 0 }, z: { x: 0, y: 0, z: 1 } }
+
 /**
  * Writes a part's texture coordinates in cm, projected from each face, with u along its grain (see surfaces.ts).
- * A rounded box's triangles each belong to one face, the one their normals mostly point to, so the texture is
- * never smeared across an edge. An upright cylinder's side has it wrapped around.
+ * A rounded box's vertices each belong to one face, never shared with the next, so the texture is never smeared
+ * across an edge. An upright cylinder's side has it wrapped around.
  */
 export const writeSurfaceUvs = (geometry: THREE.BufferGeometry, part: Part) => {
   const positions = geometry.getAttribute('position')
@@ -88,17 +90,13 @@ export const writeSurfaceUvs = (geometry: THREE.BufferGeometry, part: Part) => {
   const around = part.shape === 'cylinder' && !part.axis ? geometry.getAttribute('uv') : undefined
   const p = new THREE.Vector3()
   const n = new THREE.Vector3()
-  const facing = new THREE.Vector3()
   for (let i = 0; i < positions.count; i++) {
     p.fromBufferAttribute(positions, i)
     n.fromBufferAttribute(normals, i)
-    if (part.radius && i % 3 === 0) {
-      facing.set(0, 0, 0)
-      for (let k = i; k < i + 3; k++) facing.add(new THREE.Vector3().fromBufferAttribute(normals, k))
-    }
+    const face = part.radius ? roundedBoxFace(i, positions.count) : faceAxis(n)
     const { u, v } =
-      around && faceAxis(n) !== 'y' ? cylinderSideUv(p.y, around.getX(i), part.size)
-      : part.radius ? boxUv(sharpPoint(p, n, faceAxis(facing), part.radius), facing, grain)
+      around && face !== 'y' ? cylinderSideUv(p.y, around.getX(i), part.size)
+      : part.radius ? boxUv(sharpPoint(p, n, face, part.radius), FACE_NORMALS[face], grain)
       : boxUv(p, n, grain)
     uvs[i * 2] = u
     uvs[i * 2 + 1] = v
