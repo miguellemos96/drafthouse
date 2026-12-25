@@ -1,6 +1,6 @@
 # Bedroom
 
-Researched 2026-12-19; second pass 2026-12-20 (floor mirrors, wall beds, beds with drawers); third pass 2026-12-21 (clothes rails, ceiling fans, rug sizes); fourth pass 2026-12-23 (Portuguese bed sizes, day beds, open wardrobes, wall-hung bedside tables, chests). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, Sklum and MediaMarkt (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (floor mirrors, wall beds, beds with drawers); third pass 2026-12-21 (clothes rails, ceiling fans, rug sizes); fourth pass 2026-12-23 (Portuguese bed sizes, day beds, open wardrobes, wall-hung bedside tables, chests); fifth pass 2026-12-25 (corner wardrobes, headboards with bedside tables or shelves, folding guest beds, bedding, how today's bed and wardrobe resize). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, Sklum and MediaMarkt (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -127,8 +127,74 @@ Notes for the plan:
 
 Fourth pass (2026-12-23): still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed. Bedside table first, then chest of drawers, then floor mirror.
 
+## Fifth pass (2026-12-25)
+
+`bed` and `wardrobe` still have one shape each, and #121 is still open.
+
+### How today's templates resize
+
+Worked out from `src/model/templates.ts`, for whoever takes #121:
+
+| Template | What happens | What real ones do |
+|---|---|---|
+| `bed`, low (58 high, no headboard to speak of) | base and mattress are shares of the total height, so the mattress top drops to about 29 | a storage bed 58 high has its mattress top at 58 |
+| `bed`, tall headboard (120) | base stops at 30 and mattress at 20, so the mattress top stays at 50 | right |
+| `wardrobe`, 150 wide | always two doors, so each is about 75 wide | three doors of about 50 |
+| `wardrobe`, 50 wide | two doors of about 25 | one door |
+
+So a bed style without a headboard needs the mattress top at the item's full height, and hinged wardrobes need a door count that follows the width (one door per 40–50).
+
+### Kinds
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Corner wardrobe, square | one unit that fills the corner, two hinged doors | 90–97 × 92–95 × 184–204 | 95 × 95 × 200 | carcass, two doors |
+| Corner wardrobe, L-shaped | two wardrobe runs meeting in the corner, hinged doors on both | sides 160–213 each; 201 or 236 high; runs about 58–60 deep (depth not confirmed) | 210 × 160 × 201 | two carcasses, doors on both runs |
+| Headboard with bedside tables | one wide panel behind bed and tables, the tables hung from it; plain or slatted | 214–277 wide, 60–70 high as a panel; panel about 3 thick, tables 40–50 wide | 247 × 3 × 70, tables 45 wide | panel, two drawer boxes |
+| Headboard with shelves | a shallow box behind the mattress with open compartments | bed width × 16–17 × 80–114 | 160 × 17 × 102 | box, shelves |
+| Folding guest bed on castors | metal frame and thin mattress that fold in half and stand upright | folded about 90 × 30 × 100 (weak: one buying guide); a 150 double 164 × 52 × 120 | 90 × 30 × 100 (folded) | two frame halves, mattress, castors |
+| Bedroom chair | a small armchair without bulky arms; the old "descalzadora" is lower | 57–70 × 59–72 × 75–82; descalzadora about 40 × 40 × 60 (one listing) | 60 × 60 × 79 | seat, back, legs |
+
+### Bedding
+
+For a bed style that shows a duvet and pillows:
+
+| Bed | Duvet cover (W × L) | Pillows |
+|---|---|---|
+| 135 / 140 | 220 × 220 | two of 45 × 75 |
+| 150 / 160 | 240 × 220 | two of 45 × 90 in one set; others keep 45 × 75 |
+| 180 | 260 × 240 | two of 45 × 90, or longer |
+
+A duvet overhangs a double by about 40 on each side, so it covers the mattress sides. Pillow sizes are cover sizes: the drawn pillow is a little smaller, and two must fit across the mattress (75 on a 150 bed, about 67 on a 135).
+
+### Notes for the plan
+
+- An L-shaped corner wardrobe has an L footprint, like the corner sofa: it needs a length for each side, not a resized box.
+- A headboard with bedside tables is wider than its bed: a 160 bed needs about 240–277 of wall. It can be a headboard style once bedside tables exist.
+- Two hinged runs in a corner block each other's doors if both doors open at once.
+- The bedroom chair already works as the `armchair` resized; only a style without arms is missing.
+- Bridge units over a bed (wardrobes each side, cupboards above) are sold mostly for single beds in kids' rooms: 256–303 wide, 203–240 high. No double found, so not worth a template here.
+- Wall reading lights: shops give no mounting height, and sizes were patchy. The `lamp` template has no wall shape. Needs its own search before filing.
+
+| Gap | Next |
+|---|---|
+| Door count by width; bed without a headboard | in #121, before adding more styles |
+| Pillows and duvet | in #121: they make a bed read as a bed at a glance |
+| Corner wardrobe | later; the square one is a wardrobe style, the L-shaped one needs two side lengths |
+| Headboards with tables or shelves | headboard styles, after the bedside table |
+| Folding guest bed | later, with the wall bed and day bed |
+
+Fifth pass (2026-12-25): still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed. Bedside table first, then chest of drawers, then floor mirror.
+
 ## Sources
 
+- Corner wardrobes: [Livan Essen 90.5](https://www.livanhome.com/products/armario-rinconero-essen-blanco-altura-184-cm-ancho-90-5-cm), [Livan Emax 96.9](https://www.livanhome.com/products/armario-rinconero-emax-blanco-altura-203-5-cm-ancho-96-9-cm), [IKEA PAX corner](https://www.islas.ikea.es/elhierro/es/pd/pax-armario-esquinero-spr-49502986), [IKEA PAX corner, second size](https://www.islas.ikea.es/ibiza/es/pd/pax-armario-esquinero-spr-99503139)
+- Three-door wardrobe: [Leroy Merlin Portugal 151 × 52 × 206](https://www.leroymerlin.pt/produtos/roupeiro-classic-3-portas-151x52x206cm-branco-91719288.html)
+- Headboards with tables or shelves: [Leroy Merlin 214 × 70 × 3](https://www.leroymerlin.es/productos/amueblate-online-cabecero-con-mesitas-listones-decorativos-214x70x3-cm-cama-de-135-140-150-160-cm-con-almacenamiento-blanco-95091217.html), [Leroy Merlin Sweet](https://www.leroymerlin.es/productos/cabecero-de-cama-mesillas-sweet-blanco-160x60x2-5-cm-anchoxaltoxfondo-90126584.html), [Duehome Akari 247](https://www.mediamarkt.es/es/product/_cabecero-duehome-akari-247-cm-x-3-cm-melamina-gris-grafito-182570122.html), [Woodendot Stoa](https://woodendot.com/es/products/stoa-cabecero-con-mesitas-roble-decor-160cm), [Carrefour 160 × 17 × 102](https://www.carrefour.es/cabecero-de-cama-con-led-blanco-160x17x102-cm/2326842043141/p), [IKEA NORDLI with headboard](https://www.islas.ikea.es/lagomera/es/pd/nordli-cama-160-estructura-con-almacenaje-y-cabecero-blanco-spr-69241422)
+- Folding guest beds: [Carrefour 150 × 200](https://www.carrefour.es/cama-plegable-blanco-150x200cm/8437025528639/p), [acciyo guide](https://www.acciyo.com/es/cama-plegable-de-90/)
+- Bedding: [Zara Home duvet cover](https://www.zarahome.com/es/funda-nordica-saten-1000-hilos-l41100088), [El Corte Inglés Birds set](https://www.elcorteingles.es/hogar/A55186058-juego-de-funda-nordica-algodon-birds/), [Leroy Merlin set for 150](https://www.leroymerlin.es/productos/juego-funda-nordica-gris-para-cama-150-cm-92564256.html)
+- Bedroom chairs: [El Corte Inglés Ofra](https://www.elcorteingles.es/hogar/A50141788-2401903340237-pr-butaca-tapizada-ofra-beige/), [El Corte Inglés Mahon](https://www.elcorteingles.es/hogar/A55508613-butaca-boucle-mahon/), [Wallapop descalzadora](https://es.wallapop.com/item/butaca-terciopelo-1044433122)
+- Bridge units: [Livan Kwai](https://www.livanhome.com/products/dormitorio-puente-juevenil-kwai-blanco-y-madera-natural-altura-203-cm-ancho-303-cm), [Wallapop Win](https://es.wallapop.com/item/dormitorio-puente-juvenil-win-1286369977)
 - Portuguese bed sizes: [Idealista.pt](https://www.idealista.pt/news/node/59033), [Imovirtual](https://www.imovirtual.com/noticias/?p=1313), [Continente 140 × 190 mattress](https://www.continente.pt/produto/colchao-molas-ensacadas-casal-140x190cm-touch-lusocolchao-lusocolchao-7772725.html)
 - Day beds: [IKEA BRIMNES](https://www.islas.ikea.es/mallorca/es/pd/brimnes-estructura-divan-con-2-cajones-blanco-art-00228705), [IKEA FLEKKE](https://www.islas.ikea.es/elhierro/es/pd/flekke-estructura-divan-con-2-cajones-blanco-art-00320134)
 - Open wardrobes: [Livan Suit 119.5](https://www.livanhome.com/products/modulo-vestidor-suit-blanco-y-madera-natural-con-trasera-reversible-altura-205-cm-ancho-119-5-cm), [Livan Trok 120](https://www.livanhome.com/products/armario-vestidor-trok-negro-y-madera-natural-altura-167-cm-ancho-120-cm), [Carrefour Tissa](https://www.carrefour.es/vestidor-con-barra-y-6-cajones-tissa/3560232779107/p), [Habitissimo guide](https://www.habitissimo.es/presupuestos/hacer-vestidor)
