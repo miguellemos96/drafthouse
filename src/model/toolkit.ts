@@ -185,6 +185,18 @@ export function legs(
 /** A thin board, such as a shelf, a door or a table top: a block centred on `x` and `z`, standing on `y0`. */
 export const panel = box
 
+/**
+ * Splits a run of `length` into equal pieces, such as a wardrobe's doors, each as close to `target` as the count
+ * allows: from `min` to `max` pieces, `gap` apart. A longer run gets more pieces, not stretched ones. Each piece's
+ * centre is measured from the middle of the run. Nothing when the gaps leave no room for the pieces.
+ */
+export function modules(length: number, target: number, min: number, max: number, gap: number): { center: number; length: number }[] {
+  const count = Math.min(max, Math.max(min, Math.round(length / target)))
+  const piece = (length - gap * (count - 1)) / count
+  if (!(piece > 0)) return []
+  return Array.from({ length: count }, (_, i) => ({ center: (i - (count - 1) / 2) * (piece + gap), length: piece }))
+}
+
 /** The left and right side boards of a piece, `thickness` wide, the full depth, from `y0` up `height`. */
 export function sidePanels(width: number, depth: number, thickness: number, height: number, y0 = 0, shade: number = LEG_SHADE): Part[] {
   const x = width / 2 - thickness / 2
