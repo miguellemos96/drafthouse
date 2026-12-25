@@ -2,6 +2,48 @@
 
 Researched 2026-12-19. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [legs-and-frames.md](legs-and-frames.md).
 
+## Revisit 2026-12-25: truer wood, tried in the app
+
+The advice from 2026-12-23 had only been worked out on paper. This round patched it into a scratch copy of `main` and rendered a wardrobe, shelf, table and chair in one colour (`#c89b6a`), 1280 × 720, in Chromium on a PC. Brightness is compared with the same scene with a plain white wood map, so 1 is exactly the colour picked.
+
+| Pattern | Brightness: doors, chair back, table top | Grain contrast on a door | How it looks |
+|---|---|---|---|
+| Today: base 245, lines 40, streaks 22, power 6 | 0.76–0.77 | 0.099 | clearly darker than the colour picked |
+| **B: base 255, lines 40, streaks 10, power 6** | 0.88–0.90 | 0.088 | half the error gone, the same grain |
+| C: base 255, lines 34, streaks 8, power 10 | 0.92–0.93 | 0.064 | closest colour, a third less grain, still reads as wood |
+
+- **Today is about 24 % too dark on screen**, a little more than the 21 % worked out before.
+- **B misses the 0.9 target on most parts**; C meets it. B is still the safer first step, because it keeps the grain. A human should pick from the screenshots.
+
+### An offset per part also makes the wardrobe's doors visible
+
+Today the two doors carry the same grain and their gap nearly disappears: the front reads as one board. With `u + 37 · i`, `v + 11 · i` cm (`i` is the part's index in the item), each door has its own grain and the line between them shows.
+
+| | How alike the two doors are (correlation, 1 = identical) |
+|---|---|
+| Today | 0.68 (perspective keeps it below 1) |
+| With the offset | 0.18 |
+
+- It is a few lines in `partMesh`, after `writeSurfaceUvs`, for wood only. Fabric repeats every 2 cm, so an offset does nothing visible there.
+- Across the grain the pattern repeats every 30 cm. Steps of 11 cm therefore give 30 parts different positions, which covers the 30 shelves an item can have.
+- It matters more once #247 draws three or four doors side by side.
+- Each part still has its own geometry, so nothing is shared less. If a geometry cache comes later, add the offset to its key.
+
+### Anisotropy barely shows at room distance
+
+Anisotropy 4 on the wood map changed 0.8–2.7 % of colour values by more than 2 levels, and none by more than 10. Grain on the doors gained contrast (0.088 to 0.112). It was set on furniture wood only, not on floors, where long shallow views should gain more. No benchmark for tablets was found, only one developer's report that 4 was noticeable on a phone. Keep it with the tablet work, and measure it there.
+
+### Issue text, ready for the next free slot
+
+**Truer wood grain: closer to the picked colour, different on each part**
+
+- The wood map's average, in linear light, is at least 0.87 (0.79 today). The grey formula is a pure function with a unit test for this.
+- Two parts of the same item never have the same texture coordinates, and a redraw gives the same ones again.
+- The pattern still tiles, and grain still runs along each part's longest side at its real size.
+- The PR shows a wardrobe and a table before and after, for a human to judge.
+
+Not filed: the drawing cap of 3 is full (#155, #247, #295).
+
 ## Revisit 2026-12-23, evening
 
 #118 landed (PR #253), and #145 then rounded the wooden parts. This round measured what `main` draws now, on every template at its default size.
@@ -285,4 +327,5 @@ In the scene:
 - [Round-edged box flat, three.js forum](https://discourse.threejs.org/t/round-edged-box-flat/30012): writing your own UVs for a rounded box
 - [How to texture merged geometries?, three.js forum](https://discourse.threejs.org/t/how-to-texture-merged-geometries/38507/2) and [Merging geometries with different attributes, three.js forum](https://discourse.threejs.org/t/using-mergebuffergeometries-with-geometries-that-have-different-attributes/19166): every merged geometry needs the same attributes
 - [How to increase MaxAnisotropy?, three.js forum](https://discourse.threejs.org/t/how-to-increase-maxanisotropy/252) and [Anisotropic filtering not supported on mobile, three.js forum](https://discourse.threejs.org/t/three-webglrenderer-ext-texture-filter-anisotropic-extension-not-supported-only-in-mobile/23138)
+- [Performance on mobile devices, three.js forum](https://discourse.threejs.org/t/problems-with-performance-on-mobile-devices/23734.md), [How to increase MaxAnisotropy? (reply), three.js forum](https://discourse.threejs.org/t/how-to-increase-maxanisotropy/252/3): threads on the cost of anisotropy, read as search summaries
 - [EXT_texture_filter_anisotropic, MDN](https://developer.mozilla.org/docs/Web/API/EXT_texture_filter_anisotropic)
