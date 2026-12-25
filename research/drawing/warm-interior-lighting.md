@@ -278,3 +278,57 @@ Not filed: the cap of 3 is full (#155, #247, #273).
 **For the next check:** keep every measured point out of line with a faded wall. A faded wall is still slightly visible, and it shifted a first run's colours by 2–4 ΔE.
 
 Source: three.js 0.187 as installed, `tonemapping_pars_fragment.glsl.js` and `RoomEnvironment.js`.
+
+## Revisit 2026-12-25: window light as a floor patch, tried in the app
+
+The lighting code hasn't changed since the last round. This round built "a light patch on the floor" (section 2 of the first 2026-12-23 revisit) as a throwaway prototype and compared it with today's 4 spot lights: two 400 × 400 cm rooms side by side, one 120 × 120 cm window each, high quality, 1000 × 640, headless with software WebGL. The prototype isn't in the repo.
+
+| | Today: 4 spot lights | 2 spot lights | Floor patch, no spots |
+|---|---|---|---|
+| Frame, median of 21 (two runs) | 36.0, 35.9 ms | 27.6, 28.2 ms | 22.7, 23.2 ms |
+| Shape | orange glow that hides the floor's planks | same | the window's outline, planks still visible |
+| At the inside wall | shines through | same | stops |
+| Floor in the light (unlit `#bc9c7a`) | `#f4ba88` | `#f4ba88` | `#f4c99a` |
+| Windows that light up | first 4 in plan order | first 2 | all of them |
+| Draw calls, triangles | none of its own | none of its own | 1, and 39 for both windows |
+
+- **The spot lights cost about a third of the frame**, in every material, even where they shine on nothing. The patch itself costs under 1 ms. These are software-rendered times: expect the direction to hold on a tablet, not the size.
+- **On low, 2 of the 4 spots are wasted today:** low lights up 2 windows but still computes 4. A pool of 2 gave 28 ms against 36 here.
+- The patch lights only the floor and rugs. Furniture standing in it isn't lit, and today's glow on the nearby walls goes away. In the render that reads as cleaner, not darker.
+
+### How it was drawn
+
+1. **Shape.** Throw each point of the window at height `h` onto the floor: `0.9 × h` into the room and `0.35 × h` along the wall. The same throw for every window, so patches look alike whichever way a wall faces. It isn't the sun's direction: the app's sun comes from the front, so windows in the back wall would get none.
+2. **Soft edge.** Split the outline into 3 × 3 cells, with brightness 0 on the outer edge and 1 inside; the fade is 14 cm, measured on the window.
+3. **Cut to the room.** Clip the room's outline by each cell triangle, not the other way round: the triangle is convex, so the simple clipping method also suits L-shaped rooms. Work out each new point's brightness from its place in the triangle.
+4. **Blend by multiplying up.** Drawn = floor × (1 + patch), so the floor keeps its colour and grain. Plain additive light would wash dark floors out.
+5. **Height 1.25 cm**, just above a rug's 1 cm. At 0.25 cm the rug hid the patch. Draw it before the contact shadows, so those still darken it.
+
+```ts
+// scene: brightens what is already drawn; leaves the canvas's own transparency alone
+const lightBlend = {
+  transparent: true, depthWrite: false, blending: THREE.CustomBlending,
+  blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor,
+  blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
+}
+```
+
+- The prototype wrote the colours with a tiny shader of its own. A `MeshBasicMaterial` with `toneMapped: false` should do the same, but it converts vertex colours to sRGB on output, so the strength would need setting again.
+- Strength 0.3, slightly warm (1 : 0.97 : 0.88). Tune it after "True colours" lands, since that brightens the floor.
+
+### Watch out for
+
+- **Rooms and walls:** hide a patch with its room, and keep the rule that only windows in outside walls count (`windowLights` already has it).
+- **Very light floors:** at strength 0.3 anything above about 77 % brightness clips to white in the patch. Not tried on the white tile floor.
+- **L-shaped rooms:** clipping should handle them, but only rectangles were rendered. A patch may also land past an inner corner, where the wall would really block it. Unit-test one.
+- **Shader programs:** removing the spot lights changes every material's program once, at start. Nothing recompiles while editing.
+
+### Issues, in this order
+
+1. **True colours under the warm light** (last round): every item, wall and floor. Filed this round as #302.
+2. **Window light as a patch on the floor.** Done when: a pure function in `src/model/lighting.ts` returns each window's patch in cm, with unit tests (stays inside its room, also when the window is next to an inside wall and in an L-shaped room; inside windows give none; more than 4 windows all get one); the spot lights and `windowLights` quality settings are gone; a screenshot shows a patch on the floor and across a rug.
+3. **Reflections**, then **lamps that glow**. A lamp's light on the floor can use the same patch, as a disc cut to its room.
+
+Only #302 was filed: with it the cap of 3 is full again (#155, #295, #302).
+
+Source: three.js 0.187 as installed (blending constants, `lights_fragment_begin.glsl.js`).
