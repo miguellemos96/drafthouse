@@ -1,6 +1,6 @@
 # Living room
 
-Researched 2026-12-19; second pass 2026-12-20 (TVs, recliners, display cabinets, wall shelves); third pass 2026-12-21 (decor, heating, storage); fourth pass 2026-12-23 (radiators, air conditioning, blinds, dividers, piano); fifth pass 2026-12-23 (chaise, corner and modular sofas, wall units, pictures). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour and Sklum in Spain (see Sources). They are typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (TVs, recliners, display cabinets, wall shelves); third pass 2026-12-21 (decor, heating, storage); fourth pass 2026-12-23 (radiators, air conditioning, blinds, dividers, piano); fifth pass 2026-12-23 (chaise, corner and modular sofas, wall units, pictures); sixth pass 2026-12-25 (TV sizes by inch, electric and vertical radiators, curtain poles, wingbacks). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour and Sklum in Spain (see Sources). They are typical market ranges, not a standard.
 
 ## What the app has
 
@@ -119,6 +119,60 @@ And for the rest:
 - **Soundbar:** a `box` item does the job. Not worth an issue.
 - **Ceiling fans** are in living rooms as often as bedrooms; the sizes are in [bedroom.md](bedroom.md).
 
+### Sixth pass (2026-12-25): the next pieces, ready to file
+
+Fills in what the first three issues in line still lacked (TV, radiator with air conditioner, curtains), plus three seats and trolleys not covered before. Sizes come from maker and shop pages as search results show them. **(few)** marks a range resting on one or two products.
+
+**TV.** Width and height follow the screen size, so the size in inches is the useful option; depth depends on the stand.
+
+| Screen | Panel W × H | Height on stand | Depth bare / on stand | Feet spread |
+|---|---|---|---|---|
+| 32" | 73–74 × 43–45 | 46–49 | 6–9 / 15–21 | — |
+| 43" | 97 × 56–57 | 62 | 6–9 / 19–22 | 76–85 |
+| 55" (second pass) | 122–124 × 69–73 | 77 | 3–8 / 18–26 | — |
+| 65" | 144–146 × 83–84 | 88–91 | 3–8 / 22–39 | 120–125 |
+| 75" | 167–169 × 93–98 | 103–105 | 9 / 35 (few) | — |
+
+- The bezel is under 1 at the sides, so draw the front as nearly all screen. The panel's lower edge sits 3–7 above the furniture.
+- Two side feet stand near the ends (about 80–85% of the width), so a 65" needs a TV unit at least 125 wide, and up to 40 deep. The 160 × 40 default fits.
+- Parts: thin panel, dark screen face, two feet or a central foot. Wall-mounted: no feet. It needs the `on-item` and `wall` mounts, which exist.
+
+**Radiators and air conditioning.**
+
+| Kind | What sets it apart | Typical W × D × H | Default |
+|---|---|---|---|
+| Water radiator | see the fourth pass: 8 per section | 80 × 10 × 56 for 10 sections | 80 × 10 × 56 |
+| Electric radiator (emisor térmico) | looks like a water radiator but has no pipes or valve, and a small control panel at one end; width follows the power | 500 W about 36 wide (few); 1000 W 50–60; 1500 W 82–84; H 45–59; D 6–10 | 60 × 10 × 58 |
+| Vertical radiator | tall and narrow, flat panel or upright tubes; used where there is no wall under a window | 30–50 × 11 (few) × 160–189 | 50 × 11 × 180 |
+| Air conditioner, indoor unit | see the fifth pass | 77–90 × 19–23 × 28–31 | 80 × 21 × 30, top 15 below the ceiling (makers ask for 12–20) |
+
+- One radiator template covers all three: horizontal and vertical styles, with sections added as the width grows. Electric is the horizontal style without the valve.
+- **Starting height:** `src/model/newItem.ts` starts every item at elevation 0, and an item moved from the floor to a wall goes to 120 (`WALL_MOUNT_ELEVATION` in `src/model/mounts.ts`). A radiator belongs at 10–15 and an air conditioner near the ceiling, so the issue should ask for a starting elevation per template. Wall shelves, mirrors and TVs would use it too.
+
+**Curtains.**
+
+| Part | Size |
+|---|---|
+| Pole | Ø 1.9 or 2.8 |
+| Gap between pole and wall | at least 4–5, usually 10–15 |
+| Height above the window | about 15 |
+| Past each side of the window | 15–20 |
+| Brackets | 2 up to 140 wide, a third in the middle past 200 |
+
+With the panel sizes from the third pass, a 140-wide window gets a pole of 170–180.
+
+**Seats and trolleys not covered before.**
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Stand-alone chaise longue | one long seat with a back at one end, no arms or one low arm | 90–111 × 151–164 × 83–85; seat 40–45 high | 90 × 160 × 83 | long seat cushion, back, back cushion, base or short legs |
+| Wingback armchair (orejero) | tall back with side wings that meet the arms, short wooden legs | 73–82 × 77–96 × 101–103; seat 45–48; legs about 13 | 78 × 88 × 102 | seat, tall back, 2 wings, 2 arms, 4 legs |
+| Serving trolley (camarera) | metal frame on four castors, 2–3 open trays, sometimes folding | 40–80 × 30–45 × 62–90, mostly kitchen models | 70 × 40 × 80 | frame, trays, 4 castors |
+
+- **Chaise longue:** a `sofa` without arms and with a deep seat. The option to leave out an arm (fifth pass) covers it, so no template.
+- **Wingback:** an armchair style. Its height of about 102 is well above the armchair's default of 80, so the style needs its own starting size, as the corner sofa does.
+- **Trolley:** the same piece serves the kitchen; low priority.
+
 ## Style cues (to make a style recognisable)
 
 - **Scandi / mid-century:** thin tapered wooden legs splayed slightly, rounded edges, light wood.
@@ -155,6 +209,9 @@ And for the rest:
 | Sofa without an arm at one end | open-ended corner sofas, modular sofas, click-clacks | not filed (cap reached); after #119 |
 | Picture frame | on most walls; a plain wall panel stands in for now | not filed (cap reached); with the wall mirror |
 | Wall unit, soundbar | built from other pieces or a plain box | no issue needed |
+| Starting elevation per template | radiators, air conditioners, shelves and mirrors each hang at their own height | not filed (cap reached, 2026-12-25); part of the radiator issue |
+| Wingback armchair | common; an armchair style with its own starting size | not filed (cap reached); after #120 |
+| Chaise longue, serving trolley | the first is an armless sofa; the second is less common | not filed; low priority |
 
 Order to file when slots open: TV, radiator (with the air conditioner), curtains with blinds, display cabinet, then the sofa options above.
 
@@ -188,3 +245,7 @@ Order to file when slots open: TV, radiator (with the air conditioner), curtains
 - Fifth pass, click-clack sofa beds: [Carrefour cream](https://www.carrefour.es/sofa-cama-de-tela-color-crema/2177784665584/p), [Carrefour 2 seats, grey](https://www.carrefour.es/sofa-cama-de-2-plazas-tela-gris-claro/2404732869016/p)
 - Fifth pass, wall units: [IKEA BESTÅ and LACK 240](https://www.ikea.com/cl/es/p/besta-lack-rack-de-tv-blanco-s99398685), [MediaMarkt Vinter 260](https://www.mediamarkt.es/es/product/_mueble-de-tv-vinter-duehome-blanco-roble-170635167.html), [El Corte Inglés Qubic 303](https://www.elcorteingles.es/hogar/A40163183-mueble-de-salon-qubic-20-4-el-corte-ingles), [El Corte Inglés Time 341](https://www.elcorteingles.es/hogar/A34840130-mueble-de-salon-con-vitrina-341-cm-time-el-corte-ingles), [Livanhome Luka 220](https://www.livanhome.com/products/mueble-salon-luka-blanco-y-nordic-ancho-220-cm)
 - Fifth pass, pictures, soundbars and air conditioning: [IKEA RIBBA](https://www.ikea.com/my/en/p/ribba-frame-white-50301623), [Leroy Merlin canvas 120 × 80](https://www.leroymerlin.es/productos/impresion-en-lienzo-abstracto-estilo-loft-beige-moderno-120-x-80-cm-xxl-decoracion-de-pared-93997138.html), [Sklum canvas 100 × 120](https://www.sklum.com/es/comprar-cuadros-decorativos/182674-cuadro-decorativo-100x120-cm-pintado-a-mano-sobre-lienzo-mivex.html?id_c=456334), [LG soundbar SP7](https://www.lg.com/cl/audio/soundbars/sp7), [Marshall Heston 60](https://www.marshall.com/us/es/product/heston-60), [PcComponentes Nilait soundbar](https://www.pccomponentes.com/nilait-harmony-sound-bar-barra-de-sonido-con-subwoofer-200w-dolby-atmos-521), [Daitsu split](https://www.pccomponentes.com/aire-acondicionado-split-1x1-daitsu-ds-12kz-3027-frigorias-a-bomba-de-calor-mando-a-distancia), [Daikin split](https://autosolar.es/aire-acondicionado-split/aire-acondicionado-split-35kw-daikin), [Obramat Mitsubishi split](https://www.obramat.es/aire-acondicionado-wifi-split-4300-frigorias-mitsubishi-global-25055302.html)
+- Sixth pass, TVs: [Samsung 32"](https://www.samsung.com/es/tvs/full-hd-tv/m5525-32-inch-full-hd-smart-tv-ue32m5525akxxc), [LG 32"](https://www.lg.com/cl/televisores/lg-32LK500BPSA), [LG 43"](https://www.lg.com/cl/business/commercial-tv/43ut640s0sa), [LG 43", feet](https://www.lg.com/mx/televisores/lg-43un7100pua), [Samsung 65"](https://www.milar.es/televisor-samsung-tu65m72hauxxc.html), [LG 65"](https://www.lg.com/co/tv-y-barras-de-sonido/smart-tv/65uq8050psb/), [Xiaomi 65"](https://www.mi.com/cl/product/xiaomi-tv-a-65-2026/specs/), [LG 75"](https://www.lg.com/cl/tvs-y-soundbars/smart-tvs/75um7100psa/), [Panasonic 75"](https://www.panasonic.com/es/consumer/televisores/tv-led/tv-75w95beg.html)
+- Sixth pass, radiators and air conditioning: [Obramat 500 W](https://www.obramat.es/productos/emisor-termico-fluido-500w-hjm-ecd2-10801063.html), [MediaMarkt Haverland 1000 W](https://www.mediamarkt.es/es/product/_emisor-termico-medusa-10-haverland-blanco-120532727.html), [Obramat Inerzia 1500 W](https://www.obramat.es/productos/emisor-termico-fluido-1500w-inerzia-ion-25137903.html), [Obramat HJM 1500 W](https://www.obramat.es/productos/emisor-termico-fluido-1500w-hjm-ecd2-10801105.html), [Leroy Merlin PT vertical 180 × 50](https://www.leroymerlin.pt/produtos/radiador-cicsa-diva-vertical-1800-500-cinzento-antracite-82278846.html), [Leroy Merlin vertical 180 × 30](https://www.leroymerlin.es/productos/emke-radiador-de-agua-caliente-de-acero-180-x-30-cm-627-w-radiador-de-panel-simple-conexion-central-blanco-89508689.html), [Leroy Merlin vertical, 5 sections](https://www.leroymerlin.es/productos/radiador-de-agua-vertical-prodige-1800-superior-5-elementos-para-7-9-m2-35964180.html), [LG installation](https://www.lg.com/mx/soporte/instala-tu-producto/aire-acondicionado/), [Midea installation](https://www.midea.com/pe/blog/ver-todas/tips/instalacion-de-aire-acondicionado)
+- Sixth pass, curtain poles: [IKEA pole guide](https://www.ikea.com/es/en/files/pdf/e6/d8/e6d8d526/betydlig_racka_hugad_buying_guide_a4_editado-es.pdf), [Leroy Merlin how to fit a pole](https://www.leroymerlin.es/ideas-y-consejos/paso-a-paso/como-instalar-una-barra-de-cortina.html)
+- Sixth pass, seats and trolleys: [IKEA KIVIK chaise](https://www.islas.ikea.es/lapalma/es/pd/kivik-chaiselongue-spr-09482886), [IKEA SÖDERHAMN chaise](https://www.islas.ikea.es/menorca/es/pd/soderhamn-chaiselongue-azul-grisaceo-oscuro-spr-79621695), [IKEA VIMLE chaise](https://www.islas.ikea.es/menorca/es/pd/vimle-chaiselongue-gris-spr-99399897), [IKEA STRANDMON](https://www.ikea.com/mx/es/p/strandmon-sillon-orejero-grann-bomstad-cafe-oscuro-20494637), [Carrefour wingback](https://www.carrefour.es/sillon-butaca-orejero-lisboa-turquesa/8435660002040/p), [Carrefour trolleys](https://www.carrefour.es/hogar--carritos-camarera/F-1027Z10bwZ1jof/c), [Leroy Merlin folding trolley](https://www.leroymerlin.es/productos/carrito-de-cocina-plegable-con-ruedas-wenko-nogal-16341122.html)
