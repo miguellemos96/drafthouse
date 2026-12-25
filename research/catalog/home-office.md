@@ -1,6 +1,6 @@
 # Home office
 
-Researched 2026-12-19; second pass 2026-12-20 (wall-mounted folding desks, desks with a shelf unit); third pass 2026-12-21 (wall shelves, desk lamps, ladder shelves, office cabinets with doors, secretary desks); fourth pass 2026-12-23 (monitors, double desks, printers and stands, PC towers, boards, chair mats). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, MediaMarkt and PcComponentes (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (wall-mounted folding desks, desks with a shelf unit); third pass 2026-12-21 (wall shelves, desk lamps, ladder shelves, office cabinets with doors, secretary desks); fourth pass 2026-12-23 (monitors, double desks, printers and stands, PC towers, boards, chair mats); fifth pass 2026-12-25 (office chair proportions, chairs without arms, desks with drawers, laptop stands, folding screens, rail shelving, monitor arms). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, MediaMarkt and PcComponentes (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -120,8 +120,58 @@ Notes for the plan:
 
 Still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed. Order when slots open: office chair, drawer unit on castors, monitor (with the TV), then wall shelf.
 
+## Fifth pass (2026-12-25)
+
+Still no office chair, drawer unit, monitor or wall shelf; #120 and #121 are still open.
+
+### Office chair, ready to file
+
+It is first in line for this room, so this pass collected the proportions its drawing needs.
+
+| Style | W × D × H | Seat W × D | Seat height | What sets it apart |
+|---|---|---|---|---|
+| Low back | 68 × 68 × 92 | 53 × 41 | 43–53 | back ends below the shoulders; with or without arms |
+| High back | 65–71 × 66–71 × 113–123 | 48–52 × about 49 | 44–56 | tall back, arms, sometimes a headrest |
+| Small, no arms | 52–58 × 53–58 × 71–83 | about 39 × 34 | 36–53 | children's and small desks; low back |
+
+- **Footprint:** width and depth are nearly equal, because the round five-star base sets both. The seat is about 15 narrower than the footprint.
+- **Suggested default:** 66 × 66 × 115 with the seat at 48. This replaces the 62 × 60 × 110 of the first pass.
+- **Resizing:** keep the seat at 45–50 and let the extra height go to the back, as `chair` does today. The column fills the gap between base and seat.
+- **Not found:** armrest height and back height on their own. Shops rarely list them.
+
+### Kinds
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Desk with drawers built in | a drawer pedestal on one side and a panel or legs on the other; or shallow drawers right under the top | 73–142 × 48–50 × 75–76; about 62 clear under the top | 105 × 50 × 75 | top, drawer fronts, side panel or legs |
+| Laptop stand on castors | small top on one side column, foot slides under a sofa or bed | 60–68 × 36–40 × 60–103 (adjustable) | 60 × 40 × 75 | top, column, foot, castors |
+| Folding screen (biombo) | 3 or 4 hinged panels standing in a zigzag; fabric, slatted wood or woven | 3 panels 120, 4 panels 160 when flat × 170–180 high; 17 deep in one listing | 160 × 17 × 170 | panels |
+| Rail shelving | uprights fixed to the wall with shelves, drawers and rails hung from them | one full wall set 250 × 62 × 201; narrower sets not found | 120 × 40 × 200 (our estimate) | uprights, shelves, optional drawers |
+| Monitor arm | clamp at the back edge of the desk, jointed arm, no foot | reaches 40–60, post 31–44 high | none | clamp, post, arm |
+
+What needs a template and what doesn't:
+
+- **Desk with drawers:** a desk style in #120. It can share drawer fronts with the drawer unit.
+- **Laptop stand:** the C-shaped side table in another size, so it can be a side table style (#147) later.
+- **Folding screen:** its own small template: repeated panels at alternating angles. It also suits bedrooms and living rooms. Low priority.
+- **Rail shelving:** a wall-mounted style of `shelf` with thin uprights instead of sides (#121).
+- **Monitor arm:** an option of the monitor (stand or arm), not a template.
+
+Notes for the plan:
+
+- A desk 48–50 deep with a drawer pedestal leaves only one place for the chair: the pedestal is about 36 wide, so a 105 desk has about 65 for the knees.
+- An office chair 66–71 wide with arms needs a clear width of about 70 under the desk to push in; it doesn't fit beside a pedestal in a 105 desk.
+
+Still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed. Order when slots open: office chair, drawer unit on castors, monitor (with the TV), then wall shelf.
+
 ## Sources
 
+- Fifth pass, office chairs: [IKEA LÅNGFJÄLL](https://www.islas.ikea.es/elhierro/es/pd/langfjall-silla-de-trabajo-blanco-gris-oscuro-spr-49252384), [IKEA GRÖNFJÄLL](https://www.islas.ikea.es/lagomera/es/pd/gronfjall-silla-de-trabajo-con-reposabrazos-gris-negro-art-00503440), [IKEA SMÖRKULL](https://www.islas.ikea.es/lagomera/es/pd/smorkull-silla-de-trabajo-con-reposabrazos-gris-oscuro-art-80503436), [IKEA ÖRFJÄLL](https://www.islas.ikea.es/elhierro/es/pd/orfjall-silla-escritorio-nino-gris-claro-blanco-art-10501884), [Carrefour swivel chair](https://www.carrefour.es/silla-despacho-giratoria-elevable-comoda-y-funcional/8445113799366/p), [Leroy Merlin Nala](https://www.leroymerlin.es/productos/silla-escritorio-juvenil-nala-giratoria-y-altura-regulable-patas-metalicas-en-gris-89450422.html)
+- Desks with drawers: [IKEA MICKE](https://www.ikea.com/co/es/p/micke-escritorio-blanco-s09903014), [IKEA ALEX desk](https://www.islas.ikea.es/elhierro/es/pd/alex-escritorio-negro-marron-art-50473563)
+- Laptop stands: [IKEA BOLLSIDAN](https://www.ikea.com/es/gl/p/bollsidan-soporte-portatil-branco-30574370), [Chollometro C-shaped table](https://www.chollometro.com/ofertas/mesa-auxiliar-forma-de-c-altura-regulable-48-84cm-con-ruedas-1997600), [Ofertitas side table](https://www.ofertitas.es/mesa-auxiliar-con-ruedas-acomoda/1032371/)
+- Folding screens: [Carrefour screens](https://www.carrefour.es/hogar-biombos-dormitorio/F-1027Z1wpsZ1083/c), [ManoMano 160 × 17 × 170](https://www.manomano.es/p/homcom-biombo-de-4-paneles-separador-de-ambientes-plegable-160x17x170-cm-divisor-de-habitacion-con-patrones-geometricos-para-oficina-dormitorio-81197119)
+- Rail shelving: [IKEA BOAXEL 250 × 62 × 201](https://www.ikea.com/cl/es/p/boaxel-lagkapten-estanteria-blanco-s69440643)
+- Monitor arms: [StarTech ARMDUAL2](https://media.startech.com/cms/pdfs/armdual2_datasheet-co.pdf), [StarTech ARMDUALPIVOT](https://media.startech.com/cms/pdfs/armdualpivot_datasheet-es.pdf), [Digitus single arm](https://www.pccomponentes.com/digitus-soporte-de-monitor-universal-sencillo-con-fijacion-a-presion)
 - Fourth pass, desks: [ManoMano double desk 200 × 53 × 100](https://www.manomano.es/p/escritorio-doble-de-estilo-industrial-con-estantes-y-soporte-para-monitor-escritorio-estanteria-de-oficina-que-ahorra-espacio-estacion-de-trabajo-fabricado-en-metal-y-mdf-200-x-53-x-100-cm-negro-224172676), [IKEA Portugal desks](https://www.ikea.com/pt/pt/cat/secretarias-e-mesas-para-portatil-20649/), [PcComponentes Portugal corner desk 140 × 125 × 149](https://www.pccomponentes.pt/homcom-secretaria-com-estantes-para-escritorio-140x125x149-cm-madeira-branca)
 - Monitors: [LG 24MS500](https://www.lg.com/es/monitores/full-hd-qhd/24ms500-b), [LG 24MP450](https://www.lg.com/co/monitores/fhd-qhd/24mp450-b/), [Lenovo L27e-30](https://www.pccomponentes.com/lenovo-l27e-30-27-led-fullhd-freesync), [AOC 27B2H](https://www.pccomponentes.com/aoc-27b2h-27-led-ips-fullhd-75hz), [LG 34UM69G](https://www.pccomponentes.com/lg-34um69g-b-34-led-ips-wfullhd-freesync)
 - Printers and stands: [PcComponentes stand 70 × 36 × 60](https://www.pccomponentes.com/homcom-mueble-para-impresora-con-ruedas-compartimentos-70x36x60-cm-blanco), [ManoMano stand 40 × 35 × 55.5](https://www.manomano.es/p/soporte-para-impresora-con-ruedas-y-2-estantes-abiertos-de-madera-40-x-35-x-55-5-cm-blanco-224175028), [ManoMano stand 49 × 40 × 38](https://www.manomano.es/p/costway-soporte-para-impresora-con-ruedas-2-nivles-mueble-impresora-de-metal-con-almacenamiento-carrito-de-almacenamiento-cocina-oficina-49-x-40-x-38-cm-negro-79039387), [Vetonek stand 60 × 50 × 67](https://vetonek.com/en/products/soporte-para-impresora-con-ruedas-roble-sonoma-60x50x67-cm), [OCU Epson ET-2865](https://www.ocu.org/tecnologia/impresora/comparador/epson-ecotank-et-2865/16/105072), [OCU HP DeskJet 2823e](https://www.ocu.org/tecnologia/impresora/comparador/hp-deskjet-2823e/28432_106428), [Buscapé small printers](https://www.buscape.com.br/impressora-e-multifuncional/conteudo/impressora-pequena)
