@@ -1,6 +1,6 @@
 # Dining
 
-Researched 2026-12-19; second pass 2026-12-20 (folding and wall tables, high bar tables, bench sizes from Spain); third pass 2026-12-21 (pendants, rugs and carts around the table); fourth pass 2026-12-23 (round and oval tables, chairs with arms, high chairs, taller display cabinets, bar cabinets); fifth pass 2026-12-23 (square and narrow kitchen tables, extendable consoles, pedestal foot, arm height, folding chairs). Sizes are width × depth × height in cm, from product pages of IKEA, El Corte Inglés, Carrefour and Sklum (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (folding and wall tables, high bar tables, bench sizes from Spain); third pass 2026-12-21 (pendants, rugs and carts around the table); fourth pass 2026-12-23 (round and oval tables, chairs with arms, high chairs, taller display cabinets, bar cabinets); fifth pass 2026-12-23 (square and narrow kitchen tables, extendable consoles, pedestal foot, arm height, folding chairs); sixth pass 2026-12-25 (corner benches, padded high chairs, metal-legged tables, tabletop thickness). Sizes are width × depth × height in cm, from product pages of IKEA, El Corte Inglés, Carrefour and Sklum (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -71,7 +71,7 @@ What this means for the app:
 - **Arms change the plan.** A chair with arms is 10–15 wider than the current 45, so four round a table need more room. Arm height wasn't on the product pages; it has to pass under a tabletop at 75 (underside about 71).
 - **Room around a round table:** a Ø 120 table wants a clear circle of about 260–280, so 70–80 on every side.
 - **High chairs are missing**, and resizing `chair` puts the seat at the wrong height. They fit the kids' room list too, but stand in the dining area.
-- **Corner benches:** a second search again found no ready-made L-shaped size. Straight storage benches are about 130 × 46 × 51. Stop looking; two benches cover it.
+- **Corner benches:** a second search again found no ready-made L-shaped size. Straight storage benches are about 130 × 46 × 51. Two benches cover it for now (sizes found in the sixth pass).
 
 ### Fifth pass: small tables, folding chairs and missing measurements (2026-12-23)
 
@@ -98,6 +98,26 @@ What this means for the app:
 - **Benches with a back** turned up no labelled sizes from Spain or Portugal again. Keep the first-pass range (total height with a back about 77, from one listing outside Spain).
 - **Cantilever chairs** (one bent tube, no back legs) turned up no sizes either. Treat one as a normal chair footprint until better data appears.
 
+### Sixth pass: corner benches, standing high chairs and tabletops (2026-12-25)
+
+Sizes come from shop listings as search results show them. **(few)** marks a range resting on one or two products.
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Corner bench (rinconera) | L-shaped bench with a straight back along both walls; storage under the seats; pine (classic) or plain board in white or dark (modern); often sold with a table | 150–210 × 120–155, H 80–94; also 180 × 180 and 210 × 210; each side 42–50 deep | 180 × 130 × 85 | two seat boxes, corner seat, two backs, lid seams, optional cushions |
+| High chair, standing and padded | padded seat with a high back on a folding metal frame, tray in front, sometimes castors | open 53–55 × 59–77 × 100–111 | 55 × 75 × 105 | padded seat and back, two crossed or slanted leg frames, tray, foot rest |
+| Bench without a back (more sizes) | upholstered with storage; plain wood | upholstered 103 × 46 × 47 (few); wood 210 long, seat 38 deep and 46 high (few) | 120 × 38 × 46 | as in the first pass |
+| Extendable table, crossed or bent metal legs | **crossed**, **W** or **U** shaped black metal legs under a wood-look top (industrial) | closed 119–140 × 80 × 75, open 158–180; one up to 220 | 140 × 80 × 75 (closed) | top, leaf seam, two metal end frames |
+
+What this means for the app:
+
+- **Corner benches do have sizes**, so the fourth-pass "stop looking" note is out of date. They are common enough in shop listings to be worth a template or a bench layout.
+- **One bench template covers it:** a straight layout and a corner layout, each with or without a back and storage. The sofa already works this way (`src/model/sofas.ts`), so its corner layout is the model to follow, including the L-shaped footprint that lets the table stand inside the corner.
+- **Table and corner bench:** the table slides over the seat a little, so the bench needs the L footprint, not its bounding box, or every pairing shows as a clash.
+- **High chair:** the padded folding one is taller and deeper than the plastic one (56 × 60 × 90). Two styles, each with its own starting size.
+- **Tabletop thickness is a style cue:** 2.5 on slim modern tables, 5–5.5 on industrial and chunky ones. The app always draws 4 (`tableParts` in `src/model/templates.ts`), so the styles in #120 should set it.
+- **Still without data:** benches with a back from Spain or Portugal, cantilever chairs, and the foot of a Ø 120 pedestal table. One Ø 152 table has a base of about 58, so under half the top; about 40–50% of the top is a fair range.
+
 ## Gaps and what was filed
 
 | Gap | Why it matters | Filed |
@@ -118,8 +138,10 @@ What this means for the app:
 | Square, narrow and round-to-oval tables | resizing `table` covers the closed shapes | no issue needed; presets could come with #120 |
 | Folding chair | common spare seating | not filed: a chair style in #120, low priority |
 | Extendable console | common in small flats; needs an open and a closed state | not filed (cap reached); with the other folding tables |
+| Corner bench | common in kitchens with a dining corner; two benches side by side leave the corner wrong | not filed (cap reached, 2026-12-25); file as a layout of the dining bench |
+| Metal-legged tables, tabletop thickness | crossed, W and U legs, and tops from 2.5 to 5.5 | not filed: table styles in #120 |
 
-Order to file when slots open: dining bench, high chair, wall-mounted folding table (one open and closed state for all the folding tables), then the serving cart.
+Order to file when slots open: dining bench (straight and corner layouts in one issue), high chair, wall-mounted folding table (one open and closed state for all the folding tables), then the serving cart.
 
 ## Sources
 
@@ -143,3 +165,6 @@ Order to file when slots open: dining bench, high chair, wall-mounted folding ta
 - Fifth pass, small and extendable tables: [Paris 80 × 80 × 75](https://www.paris.cl/mesa-eames-cuadrada-80x80x75cm-MKO9R9LZDI.html), [Sodimac 90 × 90 × 75](https://www.sodimac.com.pe/sodimac-pe/articulo/113090109/Mesa-Comedor-Madera90X90X75Cm/113090128), [Leroy Merlin Phyna 100–145 × 60](https://www.leroymerlin.es/productos/mesa-de-cocina-extensible-phyna-100-145-x60-cm-color-blanco-gris-88918479.html), [Leroy Merlin PT Hera 110–170 × 70](https://www.leroymerlin.pt/produtos/mesa-de-cozinha-portus-hera-110-170-x70-cm-82332290.html), [Leroy Merlin 51–237 × 90](https://www.leroymerlin.es/productos/mesa-de-comedor-extensible-madera-51-237x90-cm-marron-89199950.html), [Continente Ø 120 to 180](https://www.continente.pt/produto/mesa-de-jantar-extensivel-mocha-rodes-kasa-8818251.html)
 - Fifth pass, chairs: [IKEA VIHALS folding](https://www.islas.ikea.es/lagomera/es/pd/vihals-silla-plegable-blanco-art-30569104), [Leroy Merlin metal folding](https://www.leroymerlin.es/productos/10-0006218-70424027.html), [Decathlon Homcom folding](https://www.decathlon.es/es/p/mp/sillas-plegables-homcom-48-5x47x75-cm-negro/bedd3825-1ffc-4646-bf99-c27e5e9d5e59/c1), [Action folding](https://www.action.com/es-es/p/3015769/silla-plegable/), [Chollometro, Sklum New Tulua with arms](https://www.chollometro.com/ofertas/silla-de-comedor-con-reposabrazos-en-ratan-sintetico-y-acero-new-tulua-1925816)
 - Fifth pass, high table set: [Vetonek 120 × 60 × 105](https://vetonek.com/en/products/mesa-alta-y-taburetes-de-bar-3-piezas-negro-1)
+- Sixth pass, corner benches: [Galaxus VCM 153 × 153 × 80](https://www.galaxus.ch/en/s14/product/vcm-corner-bench-group-153-x-153-x-80-cm-dining-table-21917672), [Galaxus VCM 153 × 123 × 80](https://www.galaxus.ch/en/s14/product/vcm-corner-bench-seating-group-esal-mini-153-x-123-x-80-cm-dining-table-21917669), [Carrefour sets, 180 × 120 to 210 × 210](https://carrefour.es/hogar/muebles/mesas-7-plazas/F-10yiZ1xox2/c), [Muebles Toro Monzón pine bench](https://mueblestoromonzon.es/articulos-catalogo/banco-rinconera-cocina/), [Mobi24 corner benches](https://www.mobi24.es/muebles/bancos/bancos-esquineros), [Lionshome corner benches](https://www.lionshome.es/accesorios-bancos-esquineros/)
+- Sixth pass, high chairs: [Carrefour Asalvo Quick Baby](https://www.carrefour.es/trona-quick-baby-asalvo/VC4A-3003036/p), [Carrefour Moni Bueno](https://www.carrefour.es/trona-de-bebe-bueno-moni/VC4A-24415058/p), [Carrefour Olmitos 5 in 1](https://www.carrefour.es/trona-5-en-1-olmitos/VC4A-28163584/p)
+- Sixth pass, benches and tables: [IKEA VALTORP](https://www.islas.ikea.es/lagomera/es/pd/valtorp-banco-beige-marron-art-00562340), [IKEA BERGSHYTTAN](https://www.islas.ikea.es/grancanaria/es/pd/bergshyttan-banco-art-30601651), [Leroy Merlin crossed legs](https://www.leroymerlin.es/productos/mesa-de-comedor-extensible-para-4-a-6-personas-119-158-5-x-80-x-75-cm-madera-mdf-para-cocina-y-salon-patas-cruzadas-natural-94683385.html), [Leroy Merlin W legs](https://www.leroymerlin.es/productos/mesa-de-comedor-extensible-con-almacenamiento-integrado-y-patas-en-w-estilo-moderno-en-mdf-natural-y-negro-70578348.html), [Leroy Merlin Jack, U legs](https://www.leroymerlin.es/productos/mesa-comedor-extensible-jack-estilo-industrial-de-140-hasta-220-cm-ancho-patas-metalicas-en-negro-roble-nordish-86331234.html), [Carrefour Kristin](https://www.carrefour.es/mesa-de-comedor-rectangular-extensible-kristin-madera-natural/8436631602177/p)
