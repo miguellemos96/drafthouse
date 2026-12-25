@@ -2,6 +2,78 @@
 
 Researched 2026-12-19. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md), [legs-and-frames.md](legs-and-frames.md) and [code-made-textures.md](code-made-textures.md).
 
+## Revisit 2026-12-25, evening: blur in cm, and spots under the new legs
+
+The shadow code still hasn't changed, but #273 landed inset, tapered and splayed legs. This round tried section 3 of the first 2026-12-23 revisit (blur in cm) and re-ran the contact rule on the new legs, both in the app (headless, software WebGL). The prototypes aren't in the repo.
+
+### The sun shadow's edge, measured
+
+Width of the soft edge (10 % to 90 % of the way from dark to lit), in cm, for a 60 × 60 × 120 cm box:
+
+| Home | Today, high | Today, low | 4 cm radius, high / low | 6 cm radius, high / low |
+|---|---|---|---|---|
+| 3 × 3 m | 2.75 | 5.5 | 6 / 6 | 9 / 9 |
+| 5 × 4 m | 3.5 | 6.5 | 6 / 6 | 9 / 9 |
+| 10 × 8 m | 6 | 12.5 | 6 / 6.25 | 9 / 9.5 |
+| 15 × 10 m | 8.5 | 17 | 6 / 6.25 | 9 / 9.5 |
+
+- Today the same box gets an edge from 2.75 to 17 cm wide. With a 4 cm radius it is 6 cm in every home, at both qualities.
+- **Use 4 cm.** The shadow stays soft but keeps its shape; in the big home on low, today's is a smudge.
+- **Drop the 10-texel ceiling** suggested earlier. 4 cm in the 3 × 3 m home on high is about 14 texels, and it was fine: the grain at the edge rose from 0.11 to 0.15 of the shadow's depth (spread between pixels), and was no higher than today in the 10 and 15 m homes.
+
+### New: a wide blur speckles tabletops
+
+Correction to "Acne: safe today". A part is safe only while it is thicker than the blur can reach past. The map holds each part's underside, and the sun is about 36° off vertical, so a sample `r` cm away sees the underside up to `0.73 × r` cm nearer. Once that passes the part's thickness along the sun's ray (about 0.8 × thickness), the top shades itself.
+
+| Shadow radius on a 4 cm tabletop | Tabletop pixels wrongly shaded |
+|---|---|
+| Today, homes of 5 × 4 and 10 × 8 m, and 15 × 10 m on high | 0 % |
+| **Today, 15 × 10 m on low (about 11 cm)** | **8 %**, faint |
+| 4 cm or 6 cm, every home from 5 × 4 m, both qualities | 0 % |
+| 10 cm, same homes | 5–9 % |
+
+(The 3 × 3 m home isn't counted: a wall's shadow falls on its table.) By the same sum, a 4 cm radius should be safe on boards down to about 3 cm. Thinner shelves weren't tried.
+
+```ts
+// model/lighting.ts, given the frame radius and the map size; bias is negative in three.js
+const shadowBlur = (cm: number, frameRadius: number, mapSize: number) => (cm * mapSize) / (2 * frameRadius) // texels
+const shadowBias = (cm: number, frameRadius: number) => -cm / (2 * frameRadius) // share of the light camera's depth
+```
+
+Set both in `place`, which already runs on each plan change and in `setQuality`. Tried with 0.4 cm of bias; `normalBias` stays at 1 cm.
+
+### Contact spots under tapered and splayed legs
+
+The rule from 2026-12-23 still works with the feet taken from the part. For a part standing on the floor:
+
+- centre: `center + splay / 2`; size: `size × taper`.
+
+| Default item | Foot from the plain box | Real foot |
+|---|---|---|
+| Chair, back left | at (−19.5, −22), 4 cm across | at (−20.5, −23), 2.8 cm across |
+| Table, back left | at (−71.45, −36.45), 6 cm across | at (−71.9, −36.9), 4.2 cm across |
+
+Rendered, the dark mats under tables and chairs are gone, every foot has its spot, and a table on a rug looks like one on bare floor.
+
+**Correction: don't lift every patch to 1.3 cm.** Close up, a patch at 1.3 cm covers the bottom of the foot and draws a dark ring around it. Instead:
+
+- on bare floor: 0.3 cm, as today;
+- for an item on a rug, or one whose patch overlaps a rug: 1.3 cm, which is 0.3 cm above the rug.
+
+The mixed heights are reasoned, not rendered.
+
+### Issues to file when slots free up, in this order
+
+1. **Contact shadows follow what touches the floor, on rugs too.** Every table and chair. Done when: the rule is in `src/model/lighting.ts` with unit tests (table and chair: 5 patches, with spots centred on the tapered and splayed feet; sofa: unchanged; table on a rug: the same patches, 1 cm higher; wall items: none), and a screenshot shows a table on the floor and one on a rug.
+2. **Sun shadow blur in cm.** Small. Done when: a 4 cm radius and 0.4 cm bias are turned into texels and depth by pure functions, with unit tests that two homes and both qualities give the same cm, and `place` sets them.
+
+Not filed: the cap of 3 is full (#155, #247, #295). #155 carries `needs-info`, so its slot won't free up until that's answered.
+
+### Sources (this round)
+
+- three.js 0.187 source, as installed: `shadowmap_pars_fragment.glsl.js` (5 samples on a disc of `shadow.radius` texels, turned per pixel by a noise pattern)
+- [Shadows, three.js manual](https://threejs.org/manual/en/shadows.html)
+
 ## Revisit 2026-12-23, evening: the contact patch rule, prototyped
 
 The shadow code hasn't changed since the last round, and no issue covers its gaps yet. This round built sections 1 and 2 below as a throwaway prototype and rendered it before and after (headless, one 700 × 500 cm room, high quality). The prototype isn't in the repo.
