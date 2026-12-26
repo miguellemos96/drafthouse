@@ -219,3 +219,58 @@ Not checked: a real tablet or a real GPU.
 Sources for this check:
 - [How to dispose of objects (three.js manual)](https://threejs.org/manual/en/how-to-dispose-of-objects.html): a shared program is kept while another material uses it.
 - [Merging geometries (three.js forum)](https://discourse.threejs.org/t/merging-three-geometry/29103), found through search summaries: merging cuts draw calls but gives up culling and moving the pieces separately. Merging within one item keeps both per item.
+
+## Revisit 2026-12-26: the view after a context loss, and frames drawn for nothing
+
+Run on the built site in headless Chromium (software GPU) at 1280 × 720 with the sample home, on today's `main` and on a scratch copy with the three fixes below. A lost context was simulated with `WEBGL_lose_context`; pictures were compared pixel by pixel with the one before the loss.
+
+**#284 landed and works:** 0 programs linked over 11 edits with 40 items. An edit until drawn takes 229 ms, of which 43 ms is `store.set` and about 86 ms is the extra still frame used to wait for the GPU. Draw calls are unchanged: 131 still, 364 with the shadow.
+
+| Checked | Today | With the fix |
+|---|---|---|
+| Context lost, then restored, nobody touches the page | **Blank view**, 0 frames drawn | Redraws by itself, identical picture |
+| The next input after that | The home is back but **the sun's shadow is missing** (1.25 % of the screenshot differs) until an edit or a wall fade redraws it | Identical picture |
+| 30 pointer moves over a panel | 30 frames | **0** |
+| 30 pointer moves over the view, nothing pressed | 30 frames | 30 (not changed) |
+| Page opened at ratio 1, then moved to a ratio 2 screen | Canvas stays 1280 px wide: blurry | 2560 px |
+| 5 `resize` events that change nothing | Canvas reallocated 5 times | 0 |
+
+**What this settles**
+
+- **A restore needs two calls, not a rebuild** (corrects our advice to run `draw(currentPlan)`). three.js uploads geometry, materials and textures again by itself. Only the sun's shadow map is lost for good, because `sun.shadow.autoUpdate` is off, so ask for it again.
+- **Register the listener after creating the renderer.** three.js listens on the same canvas and must reset its own state first.
+- **The first edit after a restore logs WebGL "object does not belong to this context" warnings**, as the old home's buffers are deleted. The picture is right; leave them.
+- **Filter only `pointermove` and `wheel`, and keep drawing while a button is down,** so a drag that crosses a panel still shows. Clicks, keys and form input keep asking for a frame.
+- The whole e2e suite passes on the patched copy (88 of 88).
+
+```ts
+// Sketch, all in src/main.ts.
+renderer.domElement.addEventListener('webglcontextrestored', () => {
+  lights.redrawShadow()
+  requestRender()
+})
+
+// resize(): the ratio again, and nothing when nothing changed.
+const ratio = Math.min(devicePixelRatio, QUALITY[quality].pixelRatio)
+if (sameSize && renderer.getPixelRatio() === ratio) return
+
+// pointermove and wheel: only over the view, or with a button down.
+if (event.buttons !== 0 || container.contains(event.target as Node)) requestRender()
+```
+
+**Tests for the builder:** lose and restore the context through `WEBGL_lose_context` (call `restoreContext()` in a later task than `loseContext()`), then compare a screenshot with the one before. Count `window.drafthouse.frames` while the pointer moves over a panel. Count frames and pixels, never time.
+
+**Does it happen on real iPads?** Losing the context when Safari goes to the background was reported on iPadOS 17 betas; a forum post quotes the Safari 17.1 notes as fixing needless losses, but one reporter still saw it in the 17.1 beta. Some reports say WebGL stayed broken until the browser restarted, which no listener can fix. Newer iOS 18 bugs describe other causes. These come from search summaries, not from reading the full threads.
+
+**Order of work now:** (1) the three fixes above as one issue, "Bring the 3D view back after the tablet drops it", next when a slot frees up; (2) measure draw calls on a real tablet, then merge parts; (3) keep item groups during corner and opening drags; (4) a lower ratio while moving.
+
+Not filed: the `drawing` label is at its cap of 3 open issues (#155, #295, #302).
+
+Not checked: a real tablet, a real GPU, or whether iPad Safari fires `webglcontextrestored` after a real loss.
+
+Sources for this revisit:
+- [WebKit bug 261331: context lost when backgrounding on iPadOS 17](https://bugs.webkit.org/show_bug.cgi?id=261331)
+- [The same report on the Apple forums](https://developer.apple.com/forums/thread/737042)
+- [WebKit bug 289601: context lost on buffer upload, iOS 18](https://bugs.webkit.org/show_bug.cgi?id=289601)
+- [Handling context restoration (three.js forum)](https://discourse.threejs.org/t/handling-context-restoration-in-2021/29371)
+- The restore and shadow code in our installed three.js: `WebGLRenderer.js` (`onContextRestore`) and `WebGLShadowMap.js`.
