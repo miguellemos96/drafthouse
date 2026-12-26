@@ -1,6 +1,6 @@
 # Living room
 
-Researched 2026-12-19; second pass 2026-12-20 (TVs, recliners, display cabinets, wall shelves); third pass 2026-12-21 (decor, heating, storage); fourth pass 2026-12-23 (radiators, air conditioning, blinds, dividers, piano); fifth pass 2026-12-23 (chaise, corner and modular sofas, wall units, pictures); sixth pass 2026-12-25 (TV sizes by inch, electric and vertical radiators, curtain poles, wingbacks). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour and Sklum in Spain (see Sources). They are typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (TVs, recliners, display cabinets, wall shelves); third pass 2026-12-21 (decor, heating, storage); fourth pass 2026-12-23 (radiators, air conditioning, blinds, dividers, piano); fifth pass 2026-12-23 (chaise, corner and modular sofas, wall units, pictures); sixth pass 2026-12-25 (TV sizes by inch, electric and vertical radiators, curtain poles, wingbacks); seventh pass 2026-12-26 (lamp styles, open sofa beds, display cabinets, stove clearances). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour and Sklum in Spain (see Sources). They are typical market ranges, not a standard.
 
 ## What the app has
 
@@ -173,6 +173,55 @@ With the panel sizes from the third pass, a 140-wide window gets a pole of 170�
 - **Wingback:** an armchair style. Its height of about 102 is well above the armchair's default of 80, so the style needs its own starting size, as the corner sofa does.
 - **Trolley:** the same piece serves the kitchen; low priority.
 
+### Seventh pass (2026-12-26): lamps, open sofa beds, display cabinets
+
+Lamps come first because #121 asks for lamp styles and is already open. Sizes come from shop listings as search results show them. **(few)** marks a range resting on one or two products.
+
+**Lamps.**
+
+| Style | What sets it apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Floor, straight | the one the app draws: disc base, thin pole, shade on top | 30–40 × 30–40 × 150–180 | 40 × 40 × 160 | base, pole, shade |
+| Floor, tripod | three splayed wooden legs meeting under a fabric drum shade | 45–57 × 45–57 × 150–155; shade Ø 45–50 | 48 × 48 × 153 | 3 legs, hub, shade |
+| Floor, arc | heavy disc base at one end, a long curved arm, shade hanging from the far end over a sofa or table | reach 190–220, H 180–240; shade Ø 45–50 × 22–28; marble base Ø 38 × 3 (few) | 200 × 50 × 200 | base, arm, shade |
+| Table | round ceramic body, fabric shade nearly half the height | 33–40 × 33–40 × 48–67; small 16 × 16 × 30 (few) | 33 × 33 × 51 | body, short neck, shade |
+| Pendant | see [dining.md](dining.md) for hang heights | shade Ø 27–54 | Ø 40 | canopy, cord, shade |
+| Ceiling light (plafón) | flat disc right against the ceiling, no cord | Ø 30–50 × 5–7 | 40 × 40 × 7 | one disc, thin rim |
+
+Compared with `lampParts` in `src/model/templates.ts`:
+
+- **Ceiling light:** can't be drawn today. At 40 × 40 × 7 on the ceiling, the lamp still gets a canopy and a cord, and a shade only 2 high. It needs its own style, and it is the cheapest one to add.
+- **Table lamp:** the shade is always 30% of the height (15 of 51). Real ones are nearer half (23 of 48), with a wide body in place of the thin pole.
+- **Pendant:** an item keeps its size when its mount changes, so a 160-high floor lamp moved to the ceiling of a 250 room ends 90 off the floor. A pendant style should start shorter, about 80–100.
+- **Tripod:** `legs` always makes four. Three legs need a leg count, or three parts placed by the template with `splay`.
+- **Arc:** nothing in the toolkit bends. Three or four short straight pieces would do, but only if parts can tilt. The box around it is mostly empty, so a sofa under the arm would count as a clash. Leave it for last.
+
+**Sofa beds, open.** The first pass gave only closed sizes.
+
+| Mechanism | Closed W × D | Bed | Depth needed when open |
+|---|---|---|---|
+| Pull-out with a folding mattress (apertura italiana) | 207 × 93 for a 140 bed; 227 × 93 for a 160 bed | 140 or 160 × 190 | about 210–215 from the wall (few) |
+| Sofa bed with wide arms | 225–244 × 96–105 × 83–91 | 140–144 wide | not given reliably |
+| Modular, no arms | 214 × 99 × 69 (few) | 156 wide | 178 (few) |
+
+- Arms and frame add about 67 to the bed's width on the pull-out type.
+- The plan needs roughly 120 clear in front of a pull-out sofa bed. A sofa that knows its open depth could show it like a door's swing.
+
+**Display cabinets, ready to file.**
+
+| Style | W × D × H | Default | Drawing |
+|---|---|---|---|
+| Narrow, one door | 40 × 30–36 × 158–180 | 40 × 35 × 180 | one full-height glass door, 4–5 shelves |
+| Two doors | 80–90 × 36–40 × 160–200 | 80 × 37 × 180 | two glass doors, 4 shelves |
+| Wide, with drawers | 134 × 32 × 200 (few) | 134 × 32 × 200 | glass doors above, 2 drawers below |
+
+- Door count can come from `modules` with a target of about 40.
+- **Glass:** a `Part` has no see-through option, and `src/scene/` only has glass for window panes. The shower screen in [bathroom.md](bathroom.md) needs the same thing. One small toolkit issue (a `glass` surface) should come before both.
+
+**Pellet stoves.** Another body size, 43.5 × 49 × 91, just widens the fourth pass's range. One maker's manual gives two sets of clearances: 50 at the sides and 30 behind, or 20 and 20. Treat them as model-specific, never as a rule in the app.
+
+**Not found:** roller-blind tube sizes, and how far blinds stand off the wall. Widths follow the window plus 10 a side, or minus 1 when fitted inside the recess.
+
 ## Style cues (to make a style recognisable)
 
 - **Scandi / mid-century:** thin tapered wooden legs splayed slightly, rounded edges, light wood.
@@ -211,9 +260,13 @@ With the panel sizes from the third pass, a 140-wide window gets a pole of 170�
 | Wall unit, soundbar | built from other pieces or a plain box | no issue needed |
 | Starting elevation per template | radiators, air conditioners, shelves and mirrors each hang at their own height | not filed (cap reached, 2026-12-25); part of the radiator issue |
 | Wingback armchair | common; an armchair style with its own starting size | not filed (cap reached); after #120 |
+| Lamp styles: ceiling light, table, tripod | #121 asks for at least two lamp styles; these are the most common after the straight floor lamp | no issue needed: use the sizes above in #121 |
+| Glass for furniture parts | display cabinet, shower screen, wine cooler | not filed (cap reached, 2026-12-26); before the display cabinet |
+| Arc lamp | needs tilted parts and a footprint that lets a sofa under it | not filed; low priority |
+| Sofa bed, open depth | the floor it needs when open | not filed (cap reached); after #119 |
 | Chaise longue, serving trolley | the first is an armless sofa; the second is less common | not filed; low priority |
 
-Order to file when slots open: TV, radiator (with the air conditioner), curtains with blinds, display cabinet, then the sofa options above.
+Order to file when slots open: TV, radiator (with the air conditioner), curtains with blinds, glass for furniture parts, display cabinet, then the sofa options above.
 
 ## Sources
 
@@ -249,3 +302,7 @@ Order to file when slots open: TV, radiator (with the air conditioner), curtains
 - Sixth pass, radiators and air conditioning: [Obramat 500 W](https://www.obramat.es/productos/emisor-termico-fluido-500w-hjm-ecd2-10801063.html), [MediaMarkt Haverland 1000 W](https://www.mediamarkt.es/es/product/_emisor-termico-medusa-10-haverland-blanco-120532727.html), [Obramat Inerzia 1500 W](https://www.obramat.es/productos/emisor-termico-fluido-1500w-inerzia-ion-25137903.html), [Obramat HJM 1500 W](https://www.obramat.es/productos/emisor-termico-fluido-1500w-hjm-ecd2-10801105.html), [Leroy Merlin PT vertical 180 × 50](https://www.leroymerlin.pt/produtos/radiador-cicsa-diva-vertical-1800-500-cinzento-antracite-82278846.html), [Leroy Merlin vertical 180 × 30](https://www.leroymerlin.es/productos/emke-radiador-de-agua-caliente-de-acero-180-x-30-cm-627-w-radiador-de-panel-simple-conexion-central-blanco-89508689.html), [Leroy Merlin vertical, 5 sections](https://www.leroymerlin.es/productos/radiador-de-agua-vertical-prodige-1800-superior-5-elementos-para-7-9-m2-35964180.html), [LG installation](https://www.lg.com/mx/soporte/instala-tu-producto/aire-acondicionado/), [Midea installation](https://www.midea.com/pe/blog/ver-todas/tips/instalacion-de-aire-acondicionado)
 - Sixth pass, curtain poles: [IKEA pole guide](https://www.ikea.com/es/en/files/pdf/e6/d8/e6d8d526/betydlig_racka_hugad_buying_guide_a4_editado-es.pdf), [Leroy Merlin how to fit a pole](https://www.leroymerlin.es/ideas-y-consejos/paso-a-paso/como-instalar-una-barra-de-cortina.html)
 - Sixth pass, seats and trolleys: [IKEA KIVIK chaise](https://www.islas.ikea.es/lapalma/es/pd/kivik-chaiselongue-spr-09482886), [IKEA SÖDERHAMN chaise](https://www.islas.ikea.es/menorca/es/pd/soderhamn-chaiselongue-azul-grisaceo-oscuro-spr-79621695), [IKEA VIMLE chaise](https://www.islas.ikea.es/menorca/es/pd/vimle-chaiselongue-gris-spr-99399897), [IKEA STRANDMON](https://www.ikea.com/mx/es/p/strandmon-sillon-orejero-grann-bomstad-cafe-oscuro-20494637), [Carrefour wingback](https://www.carrefour.es/sillon-butaca-orejero-lisboa-turquesa/8435660002040/p), [Carrefour trolleys](https://www.carrefour.es/hogar--carritos-camarera/F-1027Z10bwZ1jof/c), [Leroy Merlin folding trolley](https://www.leroymerlin.es/productos/carrito-de-cocina-plegable-con-ruedas-wenko-nogal-16341122.html)
+- Seventh pass, floor lamps: [Sklum Lomira arc](https://www.sklum.com/es/comprar-lamparas-de-pie/192106-lampara-de-pie-en-hierro-lomira.html), [ManoMano HOMCOM arc](https://www.manomano.es/p/homcom-lampara-de-pie-arco-moderna-40-w-para-bombilla-e27-con-altura-y-longitud-ajustable-interruptor-de-pie-para-salon-dormitorio-dorado-89028273), [La Redoute arc](https://www.laredoute.es/ppdp/prod-350271087.aspx), [El Corte Inglés tripod](https://www.elcorteingles.es/hogar/A33343190-lampara-de-pie-de-madera-jacob-el-corte-ingles/), [Kave Home tripod](https://kavehome.com/at/en/p/iguazu-floor-lamp-in-solid-pine-wood), [MediaMarkt tripod](https://www.mediamarkt.es/es/product/_lampara-de-pie-inteligente-homcom-b31-095v90gy-no-156983128.html)
+- Seventh pass, table and ceiling lamps: [El Corte Inglés Cynara](https://www.elcorteingles.es/hogar/A44509466-lampara-de-mesa-cynara-el-corte-ingles), [El Corte Inglés Yuca](https://www.elcorteingles.es/hogar/A46344732-lampara-de-mesa-de-ceramica-yuca-el-corte-ingles), [El Corte Inglés Sandalo](https://www.elcorteingles.es/hogar/A46171109-lampara-de-mesa-sandalo-el-corte-ingles), [Liverpool, shade proportions](https://www.liverpool.com.mx/tienda/pdp/l%C3%A1mpara-de-mesa-incandescente-y-led-cersei/1174476144), [IKEA pendant](https://www.islas.ikea.es/grancanaria/es/pd/stockholm-2025-lampara-de-techo-art-90585950), [Carrefour pendant Ø 27.5](https://www.carrefour.es/lampara-colgante-savio-beige-d275cm/3560233559692/p), [Leroy Merlin ceiling light Ø 50](https://www.leroymerlin.es/productos/plafon-led-de-techo-redondo-49-5-cm-blanco-zero-mantra-color-luz-5000k-3800-lm-81866733.html), [Leroy Merlin ceiling light Ø 31.5](https://www.leroymerlin.es/productos/plafon-led-redondo-blanco-forlight-2530-lm-color-de-luz-de-calida-a-fria-cct-3000k-6500k-31-5-cm-ip20-88539961.html), [Leroy Merlin ceiling light Ø 38](https://www.leroymerlin.es/productos/plafon-led-redondo-blanco-eros-pantalla-bronce-2450-lm-blanco-neutro-4000k-38-cm-ip20-82393252.html)
+- Seventh pass, sofa beds: [Si-divani Vedra](https://www.si-divani.com/products/sofa-cama-apertura-italiana-modelo-vedra), [Colchón Exprés Kata](https://www.colchonexpres.com/sofa-cama-moderno-kata-apertura-italiana.html), [Wallapop listing, open depth](https://es.wallapop.com/item/sofa-cama-italiano-simon-1278290167), [IKEA FRIHETEN](https://www.islas.ikea.es/fuerteventura/es/pd/friheten-sofa-cama-3-plazas-gris-claro-art-60551225), [IKEA VRETSTORP](https://www.islas.ikea.es/lapalma/es/pd/vretstorp-sofa-cama-3-plazas-gris-oscuro-spr-29491248), [IKEA SÖDERHAMN sofa bed module](https://www.islas.ikea.es/menorca/es/pd/soderhamn-modulo-de-sofa-cama-de-3-plazas-beige-claro-spr-49634152)
+- Seventh pass, display cabinets, stoves and blinds: [ManoMano Dmora 40 × 30 × 180](https://www.manomano.es/p/dmora-vitrina-vladimiro-aparador-1-puerta-con-baldas-de-cristal-mueble-de-salon-polivalente-100-made-in-italy-cm-40x30h180-antracita-73325563), [Sodimac one door](https://www.sodimac.cl/sodimac-cl/articulo/110590481/vitrina-1-puerta-amber-cafe-negro/110590482), [El Corte Inglés Limoux](https://www.elcorteingles.es/hogar/A44432892-vitrina-con-2-cajones-limoux-el-corte-ingles), [Leroy Merlin pellet stove manual](https://assets.leroymerlin.es/is/content/lmes/82836031-0200m-es/estufa-pellet-orphee-6-blanc.pdf), [Merca2, measuring blinds](https://www.merca2.es/2022/12/27/como-medir-estores-1184235/)
