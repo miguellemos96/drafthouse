@@ -1,13 +1,13 @@
 # Hallway and storage
 
-Researched 2026-12-20 (two passes); third pass 2026-12-23 (benches, hall sets, laundry baskets); fourth pass 2026-12-23 (radiator covers, corner and floating shelves, ironing boards). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin (Spain and Portugal), El Corte Inglés, Carrefour, MediaMarkt and Sklum (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-20 (two passes); third pass 2026-12-23 (benches, hall sets, laundry baskets); fourth pass 2026-12-23 (radiator covers, corner and floating shelves, ironing boards); fifth pass 2026-12-26 (drawing rules for the shoe cabinet and cube shelving). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin (Spain and Portugal), El Corte Inglés, Carrefour, MediaMarkt and Sklum (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
 From `src/model/templates.ts`:
 
 - `shelf` (80 × 30 × 140): two side panels and evenly spaced boards. No back, no top/bottom plinth, no vertical dividers.
-- `wardrobe` (100 × 60 × 200): carcass and two hinged doors.
+- `wardrobe` (100 × 60 × 200): carcass and hinged doors, one per 50 of width (two at the default size).
 - `wall-panel` (60 × 3 × 80, wall-mounted): a flat box, used for a mirror.
 
 Nothing for shoe cabinets, hall consoles, coat racks, cube shelving or tall utility cabinets. No open or closed issues cover them.
@@ -100,6 +100,64 @@ What this changes for the plan:
 - **Under-stairs unit:** the app has no stairs, so skip it.
 - **Order when slots open:** unchanged: shoe cabinet, hall console, cube shelving; the radiator cover goes after the coat rack with bench.
 
+## Fifth pass (2026-12-26): drawing rules for the shoe cabinet and cube shelving
+
+The kinds are covered; this pass works out how the first pieces in the queue split into parts. The BISSA and STÄLL 3 pages were opened; other sizes come from search summaries. No page gives a flap's height, so the rules marked "worked out" are ours, from the overall sizes.
+
+**Tilt-out shoe cabinet: flaps by height**
+
+| Seen W × D × H | Flaps or compartments, stacked | Height ÷ count |
+|---|---|---|
+| 75 × 22 × 76 | 2 | 38 |
+| 73.5 × 23.5 × 81 | 2 | 41 |
+| 49 × 28 × 93 | 2 | 47 |
+| 60 × 24 × 113 | 3 | 38 |
+| 49 × 28 × 135 | 3 | 45 |
+| 79 × 29 × 148, on front legs | 3 | 49 with the legs |
+| 80 × 24 × 110 and 60 × 24 × 110 | 2 | 55; not checked whether something else fills the height |
+
+- Worked out: one flap per about 40 of front height, after taking off the plinth or legs; 1 to 5 flaps.
+- Worked out: one column up to about 85 wide, two from 90 (`modules` with a target of 60).
+- Handles: a cut-out in the top edge of the flap, or a small metal pull. A dark strip at the top of each flap can stand for the cut-out.
+- Legs: some cabinets have legs at the front only, because the back is fixed to the wall. Both IKEA pages say it must be fixed.
+
+**Cube shelving: cells by size**
+
+| Cells across | IKEA width or height | Spaceo Kub width or height |
+|---|---|---|
+| 1 | 42 | 36 |
+| 2 | 76.5 | 70.4 |
+| 3 | 111.5 | – |
+| 4 | 146.5 | 139.3 |
+| 5 | 182 | – |
+
+- Worked out: both ranges grow by about 35 per cell. With 33 cells (the insert size), IKEA's dividers come to about 2 and its outer frame to about 4; Kub has thin boards all round.
+- Two styles: thick frame (39 deep) and thin frame (about 32 deep).
+- Cell count: `(size − 2 × frame) ÷ 35`, rounded, at least 1, in each direction. At other sizes the cells grow or shrink a little and the boards keep their thickness.
+
+**Hall console**
+
+- More sizes: 82 × 29 × 74 (console), 100 × 29 × 80 (two drawers and two doors, on black legs). Both fit the first table; the 90 × 30 × 80 default holds.
+- No page gave a console's drawer height. Check one before filing.
+
+**What the app has now**
+
+| Piece | Today | For hallway pieces |
+|---|---|---|
+| `modules` in `src/model/toolkit.ts` | splits a width into equal fronts with a gap | does flaps, columns and cube cells; no new toolkit piece needed |
+| `legs` | tapered, inset, splayed | does console legs; front-only legs need two of the four |
+| `wardrobe` | one door per 50 of width | a 60 or 73 wide utility cabinet gets one door and a 109 wide one gets two; shops sell them with two and three |
+
+So a tall utility cabinet or shoe cupboard needs its own style with a door target of about 35, for #121 or its own issue. This corrects the third pass, which treated the tall shoe cupboard as a small `wardrobe`.
+
+**Ready to file: shoe cabinet**
+
+- Title: "Draw a shoe cabinet: tilt-out and door styles".
+- Styles: tilt-out (flaps by height, plinth or front legs, cut-out handles) and doors (one or two hinged doors, plinth).
+- Sizes: tilt-out 50–110 × 17–30 × 75–150, default 60 × 24 × 113 (three flaps); doors 60–90 × 30–37 × 55–180, default 60 × 35 × 90.
+- Tests: three flaps at 113 high, two at 76, four at 160; two columns at 105 wide; plinth, gaps and handles keep their size.
+- Option: mirror fronts, once a mirror surface exists.
+
 ## Gaps and what was filed
 
 Nothing filed this round: catalog issues are at the cap of 5 (#147, #148, #149, #150, #153).
@@ -124,8 +182,13 @@ Third pass (2026-12-23): nothing filed, same five issues still open. Order uncha
 
 Fourth pass (2026-12-23): nothing filed, same five issues still open.
 
+Fifth pass (2026-12-26): nothing filed, same five issues still open. The shoe cabinet is ready to file as written above; cube shelving is close behind.
+
 ## Sources
 
+- Fifth pass, shoe cabinets: [IKEA BISSA 3](https://www.ikea.com/mx/es/p/bissa-zapatero-con-3-compartimentos-blanco-10530259) and [STÄLL 3](https://www.ikea.com/mx/es/p/staell-zapatero-con-3-compartimentos-blanco-50530262) (both opened), [IKEA BISSA 2](https://www.islas.ikea.es/elhierro/es/pd/bissa-zapatero-2-blanco-art-70530256), [Leroy Merlin 75 × 22 × 76](https://www.leroymerlin.es/productos/zapatero-con-2-compartimentos-para-16-pares-en-melamina-color-blanco-75x76x22-cm-84032335.html), [Leroy Merlin PT 73.5 × 23.5 × 81](https://www.leroymerlin.pt/produtos/sapateira-branca-e-carvalho-serrado-com-2-portas-basculantes-capacidade-16-20-pares-movel-para-calcado-moderno-73-5x23-5x81-cm-98269587.html), [Leroy Merlin PT 80 × 24 × 110](https://www.leroymerlin.pt/produtos/sapateira-estreita-com-2-portas-basculantes-80-x-24-x-110-cm-fsr87-sch-sobuy-pt-89810850.html), [Leroy Merlin PT 60 × 24 × 110](https://www.leroymerlin.pt/produtos/sapateira-com-2-portas-basculantes-sapateira-estreita-organizador-de-sapatos-branco-60-x-24-x-110-cm-fsr87-k-w-sobuy-pt-87693121.html)
+- Fifth pass, cube shelving: [IKEA KALLAX insert 33 × 33](https://www.islas.ikea.es/tenerife/es/pd/kallax-accesorio-con-puerta-blanco-art-20278167), [KALLAX with doors 76.5](https://www.islas.ikea.es/ibiza/en/pd/kallax-shelf-unit-with-doors-spr-59197453), [Spaceo Kub 70.4 × 31.7 × 70.5](https://www.leroymerlin.pt/produtos/estante-de-parede-4-cubos-branco-70-4-x-31-7-x-70-5-cm-spaceo-kub-82010840.html), [Spaceo Kub 36 × 31.7 × 139.3](https://www.leroymerlin.pt/produtos/estante-de-parede-4-cubos-bege-36-x-31-7-x-139-3-cm-spaceo-kub-82010822.html)
+- Fifth pass, consoles: [Leroy Merlin 82 × 29 × 74](https://www.leroymerlin.es/productos/consola-para-entrada-82-29-74-cm-75558218.html), [Leroy Merlin 100 × 29 × 80](https://www.leroymerlin.es/productos/aparador-aboot-roble-metal-negro-80x100x29-cm-alto-x-ancho-x-fondo-83559601.html)
 - Fourth pass, radiator covers: [Leroy Merlin Greca 94 × 19 × 87](https://www.leroymerlin.es/productos/calefaccion-y-climatizacion/radiadores-electricos-y-emisores-termicos/accesorios-para-radiadores/cubre-radiador-lacado-blanco-medidas-ancho-fondo-alto-94-19-87-cms-91068359.html), [Leroy Merlin Topkit 120 wide](https://www.leroymerlin.es/productos/cubreradiador-grande-moderno-serie-cristian-3121-topkit-en-color-blanco-y-medidas-84x120x18-cm-86393562.html), [Leroy Merlin 172 × 19 × 81.5](https://www.leroymerlin.es/productos/cubre-radiador-2-uds-blanco-172x19x81-5-cm-mdf-93996458.html), [ManoMano Topkit 90 wide](https://www.manomano.es/p/cubre-radiador-cristian-3091-5237901?model_id=5237901)
 - Fourth pass, corner shelves: [Leroy Merlin Relaxdays 35 × 25 × 62](https://www.leroymerlin.es/productos/estanteria-esquinera-3-estantes-para-bano-colgar-de-pie-ahorra-espacio-62-x-35-x-25-cm-mdf-gris-relaxdays-98078833.html), [ManoMano 37 × 24 × 141](https://www.manomano.es/p/estanteria-rinconera-con-4-estantes-color-blanco-alto-141-cmancho-37-cmfondo-24-cm-84153724), [Leroy Merlin five levels](https://www.leroymerlin.es/productos/estanteria-de-esquina-tipo-escalera-de-5-niveles-rinconera-de-almacenamiento-vintage-ideal-para-sala-de-estar-y-oficina-color-vintage-y-negro-87964568.html), [Leroy Merlin metal 90 × 45 × 180](https://www.leroymerlin.es/productos/estanteria-esquinera-rinconera-gris-de-acero-90-ancho-x180-alto-x45cm-profundidad-capacidad-de-peso-175kg-x-85324219.html)
 - Fourth pass, floating shelves: [Leroy Merlin 80 × 23.5 × 3.8](https://www.leroymerlin.es/productos/moblekit-set-2-baldas-flotantes-blanco-80x23-5x3-8-cm-estanteria-blanca-flotante-baldas-decorativas-de-pared-repisas-de-pared-modernas-77413406.html), [Leroy Merlin oak 80 × 23 × 3](https://www.leroymerlin.es/productos/blenom-estanteria-flotante-de-madera-maciza-sostenible-de-pared-c-irregular-paima-80x23x3cm-roble-88454026.html)
