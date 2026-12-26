@@ -1,6 +1,6 @@
 # Legs and frames
 
-Researched 2026-12-19, revisited 2026-12-20, 2026-12-21, 2026-12-23 and 2026-12-25. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [soft-cushions-and-upholstery.md](soft-cushions-and-upholstery.md).
+Researched 2026-12-19, revisited 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25 and 2026-12-26. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [soft-cushions-and-upholstery.md](soft-cushions-and-upholstery.md).
 
 ## How the app draws today
 
@@ -224,6 +224,78 @@ Corrects the 2026-12-21 section.
 3. Merge by shade. A splayed leg's shear is in its mesh's matrix, not its geometry, so apply `mesh.matrix` when merging, not just the position.
 4. Contact patches that follow the feet; then `turned`, and the tube and edge frames.
 
+### Revisit, 2026-12-26: tube and edge frames, tried in the app
+
+The legs code hasn't changed since the last visit. This round covers the frames nobody had measured: a sled chair, a cantilever chair, a hairpin coffee table and a box-section console, drawn in a scratch copy of the app and looked at in screenshots.
+
+#### Bent tubes: an own sweep, not `TubeGeometry`
+
+`TubeGeometry` spaces its rings evenly along the path. It spends them on straight runs and cuts the bends. An own sweep puts rings only where the tube bends. Sled side 42 × 40, tube Ø 2.5, bend radius 5, 8 sides:
+
+| Built with | Triangles | Vertices | Furthest off the true tube |
+|---|---|---|---|
+| **Own sweep, 4 steps per 90° bend** | **320** | **189** | **0.20 cm** |
+| Own sweep, 2 steps | 192 | 117 | 0.50 |
+| `TubeGeometry`, 24 rings | 384 | 225 | 1.24 (bends look cut off) |
+| `TubeGeometry`, 64 rings | 1 024 | 585 | 0.26 |
+| `TubeGeometry`, 128 rings | 2 048 | 1 161 | 0.14 |
+
+- Building takes 0.03 ms with the sweep, against 0.26 ms for `TubeGeometry` with 128 rings (desktop, Node).
+- The sweep is indexed, so it can merge with the table-built boxes of #295.
+- **Sides:** use 8. In the screenshots 6 and 8 look the same, but a 6-sided tube can sit up to 13 % of its radius off the floor (0.17 cm here), depending on how it is turned.
+- **Bend radius:** must be larger than the tube's radius. When it is smaller, the inside of the bend turns inside out. Twice the tube's radius is a safe minimum, and 4–6 cm looks right on chairs.
+- **Open ends** need a flat cap, unless they end inside a seat or a top.
+
+#### A hairpin's foot is a small U, not a point
+
+Rounding a corner pulls the tube away from it, and the sharper the corner, the further. With a point at the floor, a 40 cm hairpin with a 1.3 bend ends **7.3 cm above the floor**. Give the foot two points 2.4 cm apart at rod height: it then touches the floor exactly.
+
+General test: every frame's lowest point is on the floor. Check the rounded path, not the points it was given.
+
+#### In the toolkit
+
+One new piece, `tube(points, bend, thickness, { closed })`, gives one `Part` of a new shape, `tube`:
+
+- **Model:** points in cm in item space, worked out from the item's size. Thickness and bend radius stay the same at any size, so nothing stretches. The bend is capped at half of each neighbouring straight run.
+- **Bounds:** the box around the points, plus half the thickness on each side. Contact, clash and footprint checks need the part's real `size` and `center`, so the builder must fill them in.
+- **Scene:** at each corner, an arc of `ceil(4 × turn / 90°)` steps. Carry the ring's direction along by the smallest turn from one ring to the next, so it doesn't twist.
+- **Closed loops:** the flat loops tried here (a sled side) meet with no twist. A loop that bends in 3D may not, so test for it.
+
+| Piece | Tubes | Parts in all | Points (one side) |
+|---|---|---|---|
+| Sled chair | 2 closed loops + 2 back posts | 6 | the loop's 4 corners |
+| Cantilever chair | 1 | 3 | 10, from one back post down, around the floor and up the other |
+| Hairpin table | 4, one per leg (2 rods each) | 5 | 4: top, two at the foot, top |
+
+The cantilever frame is the best value: a whole chair in 3 draw calls, against 6 for today's four-legged one.
+
+#### Box-section frames: plain `box` parts
+
+- Uprights run the full height, and rails fit between them, as in the toolkit's `frame`. No faces overlap, so nothing should flicker (only still screenshots were checked). Keep the edges sharp: a chamfer would show a seam at each joint.
+- A console with a top, a shelf and two rings of rails is 14 parts, 12 of them bars, so it is 14 draw calls. This is the piece that gains most from merging by shade: it would drop to 2.
+- 2.5 cm bars look right on an 80 cm console.
+
+#### The dark mat spoils open frames
+
+In every screenshot the worst fault is not the frame but the contact patch: a solid dark rectangle under a piece that only touches the floor along thin lines. The feet rule in [soft-shadows-and-ambient-occlusion.md](soft-shadows-and-ambient-occlusion.md) fixes it, but it looks for small parts that touch the floor. A sled or cantilever tube is one large part, so the rule needs the tube's **runs along the floor** (pairs of path points at floor height), not its box.
+
+The rods' own sun shadows are too thin to notice, on both quality levels. No fix is needed.
+
+#### Sizes
+
+| Part | Size | Source |
+|---|---|---|
+| Sled or cantilever tube | Ø 2.5 (default); 2.2 also looks right | one 1-inch listing, from a search summary; the rest judged in the app |
+| Box-section bar | 2.5 on consoles and shelves, 4–5 on tables and desks | 4 and 5 cm are stock steel sizes; 2.5 judged in the app |
+| Bend radius | 5–6 on chairs, 1.3 at a hairpin's foot | no source found; judged in the app |
+
+#### Order now
+
+1. Contact patches that follow the feet, including tube runs.
+2. Merge each item's parts by shade.
+3. Sofas on legs, after #155.
+4. `tube`, filed with the first piece that needs it (a sled or cantilever chair for #120, or a hairpin coffee table). Box-section frames need nothing new, so any catalog issue can use them today.
+
 ## What makes legs and frames read right
 
 | Cue | What it is | Why it matters |
@@ -265,6 +337,8 @@ In the scene:
 - Cache geometry by `(shape, top, taper, length)`, rounded to the millimetre, as for rounded boxes.
 
 ### Frame part: sketch
+
+(Superseded: see the 2026-12-26 revisit. Use an own sweep instead of `TubeGeometry`, and plain boxes for edge frames.)
 
 - `tubeFrame(path, radius)`: a path is a list of points with a corner radius in cm; the scene turns it into straight lines plus quarter arcs (a `CurvePath`) and runs a `TubeGeometry` along it. The corner radius stays the same at any size, so a longer frame never stretches its bends.
 - `edgeFrame(size, bar, edges)`: thin boxes along chosen edges of a box (all 12 for an open cube, the 4 uprights and the top ring for a shelf).
@@ -308,6 +382,8 @@ A sofa's seat height stays its `seatHeight`: raising it on legs shortens the bas
 
 ## Sources
 
+- [TubeGeometry](https://github.com/mrdoob/three.js/blob/dev/src/geometries/TubeGeometry.js) and [CurvePath](https://github.com/mrdoob/three.js/blob/dev/src/extras/core/CurvePath.js) source, three.js: rings evenly spaced along the path (read in our installed copy)
+- Tube and bar sizes, from search summaries, not read in full: a 1-inch sled base (the summary did not say which page), [square tube sizes, MacSteel](https://shop.macsteel.co.za/specsheets/ts_chpp_0002.pdf)
 - [CylinderGeometry, threejs.org](https://threejs.org/docs/pages/CylinderGeometry.html): separate top and bottom radii
 - [LatheGeometry, threejs.org](https://threejs.org/docs/pages/LatheGeometry.html) and [its source](https://github.com/mrdoob/three.js/blob/dev/src/geometries/LatheGeometry.js): profile spun around Y, indexed, no caps, averaged normals, vertex and triangle counts
 - [TubeGeometry, threejs.org](https://threejs.org/docs/pages/TubeGeometry.html) and [CatmullRomCurve3, threejs.org](https://threejs.org/docs/pages/CatmullRomCurve3.html): tubes along curves
