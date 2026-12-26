@@ -2,20 +2,21 @@ import { test, expect, type Page } from '@playwright/test'
 
 const count = (page: Page) => page.evaluate(() => window.drafthouse.frames)
 
-/** Waits until no frame has been drawn for a while: the camera has settled. */
+/** Waits until four checks in a row see no new frame: the camera has settled, not just drawn one slow frame. */
 const settled = async (page: Page) => {
   let last = -1
+  let quiet = 0
   await expect
     .poll(
       async () => {
         const now = await count(page)
-        const same = now === last
+        quiet = now === last ? quiet + 1 : 0
         last = now
-        return same
+        return quiet
       },
       { intervals: [300], timeout: 15_000 },
     )
-    .toBe(true)
+    .toBeGreaterThanOrEqual(4)
 }
 
 test('the idle view draws no frames, and orbiting draws them again', async ({ page }) => {
