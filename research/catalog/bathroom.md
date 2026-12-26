@@ -110,8 +110,47 @@ What this changes for the plan:
 - **Toilet default:** close enough to keep; the 60-deep compact size works by resizing.
 - **Order to file when slots open:** vanity unit (single, double and shallow), glass screen (shower and bath), shower column, tall cabinet, wall-hung toilet, freestanding bathtub, shower tray default; then towel radiator, mirror cabinet and laundry sink unit.
 
+## Fifth pass (2026-12-26)
+
+Collected what the vanity unit needs to be drawn right, so it is ready to file, and looked at support bars and shower seats. Bathroom templates are unchanged since the fourth pass. Sizes come from search summaries of the shops' pages, not from opening each page. Nothing filed (catalog issues at the cap of 5: #147, #148, #149, #150, #153).
+
+| Kind | Range W × D × H | Suggested default | What sets it apart, and the parts |
+|---|---|---|---|
+| Wall-hung vanity unit, 2 drawers | 60–100 × 45–49 × 47–56 (Roca 80.5 × 46 × 53.7, Leroy Merlin 80 × 45–46 × 50–56); tall IKEA ones 62–102 × 49 × 69 | 80 × 46 × 54 | carcass, two equal fronts about 1.6 thick, basin top |
+| Wall-hung vanity unit, drawer over an open shelf | 60 × 46 × 47: drawer 28, open part 17 | 60 × 46 × 47 | carcass, one front, open niche below |
+| Basin tap, low | 14–15 high, reach about 12 | 15 high | body, spout, lever |
+| Basin tap, tall (for a countertop basin) | 29–40 high, reach 14–20 | 30 high | same parts, longer body |
+| Folding support bar by the toilet | 73 × 15, bar at 70–80 from the floor, 35 from the toilet's centre line | 73 deep × 10 × 15, hung at 75 | wall plate, U-shaped tube |
+
+Checked heights:
+
+- Basin top at 85–90 from the floor, never above 92. With a countertop basin the unit hangs lower, so the bowl's rim is at about 85.
+- A 54 high unit with its top at 85 leaves about 31 clear underneath.
+- An accessible toilet has its seat at 45–47 (a floor toilet's is around 40–42), and a shower seat needs about 80 × 120 free.
+
+### What this changes for the plan
+
+- **Default height:** 54, not the 50 in the first table; most two-drawer units are 53–56.
+- **Mount height:** a wall-hung unit must start with its top at 85, so about 31 from the floor. Other wall pieces need their own starting height too (see [living-room.md](living-room.md)).
+- **Tap:** part of the vanity unit, low for a set-in basin and tall for a countertop one.
+- **Support bar and shower seat:** missing, and useful when remodelling for an older person. Small; after the towel radiator.
+- **Order to file when slots open** is otherwise unchanged: vanity unit, glass screen, shower column, tall cabinet, wall-hung toilet, freestanding bathtub, shower tray default.
+
+### Vanity unit, ready to file
+
+- **Title:** Draw a bathroom vanity unit: wall-hung and floor styles
+- **Sizes:** 40–120 × 22–49 × 47–69 wall-hung, 80–86 high on the floor; default 80 × 46 × 54, hung with its top at 85.
+- **Parts:** carcass; fronts; a top with a hollow basin; a tap; four short legs in the floor style.
+- **Fronts:** 1, 2 or 3 equal drawers, 1 or 2 doors, or a drawer over an open shelf (about 60 : 40).
+- **Basin:** set into the top, or an oval bowl on it (48 × 35 × 13). Two basins are an option from 120 wide, never automatic.
+- **Tests:** parts stay inside the size at 40 × 22 and at 120 × 49; front heights add up to the carcass; two basins don't overlap; the default hangs with its top at 85.
+
 ## Sources
 
+- Fifth pass, vanity units: [Leroy Merlin Bora 80 × 45](https://www.leroymerlin.es/productos/mueble-de-bano-con-lavabo-bora-blanco-mate-80x45-cm-con-2-cajones-83513840.html), [Leroy Merlin Espacio 80 × 46](https://www.leroymerlin.es/productos/mueble-de-bano-espacio-marron-80x46-cm-lavabo-no-incluido-93184519.html), [Leroy Merlin Lignes 80 × 45](https://www.leroymerlin.es/productos/mueble-de-bano-lignes-beige-80x45-4-cm-lavabo-no-incluido-92101157.html), [Roca The Gap 80.5 × 46 × 53.7](https://www.manomano.es/p/pack-unik-mueble-base-de-2-cajones-lavabo-the-gap-roca-color-roble-city-texturizado-medidas-805-x-460-x-537-mm-posicion-del-lavabo-izquierda-75807999), [IKEA 82 × 49 × 69](https://www.ikea.com/es/es/p/havback-orrsjon-mueble-cajones-lavabo-grifo-blanco-s99521096/), [Leroy Merlin PT 80 × 46 × 50](https://www.leroymerlin.pt/produtos/movel-de-casa-de-banho-suspenso-80-cm-com-gavetas-e-lavatorio-em-ceramica-branco-efeito-madeira-berlin-89846732.html), [Leroy Merlin PT 80 × 45 × 53](https://www.leroymerlin.pt/produtos/movel-de-casa-de-banho-suspenso-2-gavetas-80x45x53-cm-branco-sensea-essential-93963388.html), [Leroy Merlin PT 60, drawer over a shelf](https://www.leroymerlin.pt/produtos/movel-de-casa-de-banho-suspenso-60-cm-em-contraplacado-carvalho-castanho-ripado-armario-mural-com-gaveta-e-nicho-aberto-para-lavatorio-76606938.html)
+- Fifth pass, heights: [ManoMano on bathroom furniture](https://www.manomano.es/consejos/como-elegir-los-muebles-de-bano-3620), [Planner 5D on bathroom furniture](https://planner5d.com/blog/es/muebles-de-bano/)
+- Fifth pass, taps: [Leroy Merlin Icone, low](https://www.leroymerlin.es/productos/grifo-de-lavabo-sensea-icone-monomando-cromo-satinado-apertura-en-frio-laton-97158392.html), [Mexen Zero, low](https://www.manomano.es/p/mexen-zero-grifo-de-lavabo-blanco-71100-20-86809384), [Rea Dart, tall](https://www.manomano.es/p/grifo-de-lavabo-rea-dart-chrome-high-77910403), [Obramat Alaior, tall](https://www.obramat.es/productos/grifo-de-lavabo-monomando-cano-alto-alaior-10670226.html), [Obramat Atlantis, tall](https://www.obramat.es/productos/grifo-lavabo-monomando-cano-alto-atlantis-inox-25053041.html)
+- Fifth pass, accessible bathrooms: [Discapnet on adapting a bathroom](https://discapnet.es/vida-independiente/vivienda-accesible/como-adaptar-un-ba%C3%B1o), [Obramat folding bar 73 × 15](https://www.obramat.es/productos/barra-de-apoyo-para-inodoro-abatible-doble-inox-73x15-cm-10370031.html), [Invacare grab handles](https://www.invacare.eu.com/sites/eu/files/csv_migration/product_docs/sales_docs/DSAL007342_3P%20Grabhandles_ES.pdf)
 - Fourth pass, countertop basins: [Leroy Merlin rectangular 45.5 × 33](https://www.leroymerlin.es/productos/lavabo-sobre-encimera-ceramico-lavamanos-bano-para-encimera-rectangular-45-5cm-x-33cm-blanco-mate-86789880.html), [Leroy Merlin oval basins](https://www.leroymerlin.es/productos/banos/lavabos/lavabo-sobreponer/lavabos-redondos/lavabo-ovalado-p.html)
 - Fourth pass, double vanity units: [Leroy Merlin Bilbao 120, two basins](https://www.leroymerlin.es/productos/mueble-de-bano-suspendido-120cm-blanco-con-puertas-y-doble-lavabo-bilbao-96984343.html), [Leroy Merlin Estepa 120 × 45](https://www.leroymerlin.es/productos/mueble-de-bano-suspendido-ibiza-de-2-cajones-incluye-lavabo-y-espejo-estepa-120-x-45-cm-2-senos-87280086.html), [Leroy Merlin Mata 120, on the floor](https://www.leroymerlin.es/productos/mueble-de-bano-con-lavabo-doble-seno-de-120-cm-sin-espejo-6-cajones-blanco-mata-89886615.html), [Leroy Merlin 120 with one basin](https://www.leroymerlin.es/productos/mueble-de-bano-suspendido-con-lavabo-ceramico-120cm-1-seno-2-cajones-con-unero-cierre-amortiguado-y-organizador-blanco-brillo-87249890.html)
 - Fourth pass, shallow vanity units: [Leroy Merlin Sao 40 × 22](https://www.leroymerlin.es/productos/mueble-de-bano-con-lavabo-sao-blanco-de-fondo-reducido-40x22cm-97030009.html), [Leroy Merlin Compact 40 × 22](https://www.leroymerlin.es/fp/82146650/mueble-bano-lavabo-y-espejo-compact-blanco-40x22-cm), [Leroy Merlin Espacio XS 40 × 22](https://www.leroymerlin.es/productos/mueble-de-bano-con-lavabo-espacio-xs-olmo-mate-40x22-cm-83630021.html)
