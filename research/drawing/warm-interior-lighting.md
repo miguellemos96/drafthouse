@@ -332,3 +332,56 @@ const lightBlend = {
 Only #302 was filed: with it the cap of 3 is full again (#155, #295, #302).
 
 Source: three.js 0.187 as installed (blending constants, `lights_fragment_begin.glsl.js`).
+
+## Revisit 2026-12-26: lamps that glow, tried in the app
+
+#302 landed the true colours; the window spot lights are unchanged. This round built lamps for the first time, as a throwaway prototype (not in the repo): two rooms side by side, with a floor lamp 70 cm from the inside wall, a pendant over a rug and a table lamp, at high quality, headless with software WebGL.
+
+| | Glowing shade + light pool | Real `PointLight` per lamp (800 lm, 2700 K) |
+|---|---|---|
+| Look | soft warm pool; items keep their colours | walls and floor turn peach; the slate sofa turns beige |
+| Floor 45 cm past the inside wall (unlit `#ccb49a`) | `#ccb49a`, no leak | `#f5cbb6`, leaks |
+| Cost | 1 draw call and about 1 100 triangles for 3 lamps | a light in every material, and a recompile when the number of lamps changes |
+
+**Use the pool, not point lights.** Fewer lumens would tone the point lights down, but they would still leak. Frame times aren't given: the machine was busy, and the same view took 39 ms once and 78 ms later.
+
+### The pool
+
+1. **Where:** on the surface under the lamp. On a floor or rug, cut to the room; for a lamp on a table, cut to the tabletop. No wall or table edge is crossed.
+2. **Size:** `h` is the shade's middle above that surface, at least 30 cm. Radius is `2 × h`, at most 220 cm.
+3. **Fade:** `(1 + (r / h)²) ^ -1.5`, the light a small lamp gives a flat floor, shifted to reach 0 at the edge. 8 rings of 32 segments show no bands.
+4. **Drawing:** the same multiplying blend as the window patch, tinted 1 : 0.9 : 0.65, 1.25 cm above a floor or 0.25 cm above a tabletop.
+5. **Strength 0.2.** Floor under a pendant:
+
+| Floor | No pool | 0.15 | 0.3 |
+|---|---|---|---|
+| White | `#e8ddda` | `#f6f3ed` | `#f6f3f2`, warmth lost |
+| Off-white `#f2efe9` | `#e4d7cf` | `#f6efe0` | `#f6f3f1`, warmth lost |
+| Light oak | `#d2b89b` | `#eccca8` | `#f6e2b4` |
+| Grey | `#88817e` | `#978e88` | `#a89c92` |
+| Dark wood `#4a3527` | `#5d483b` | `#664e3f` | `#6f5442` |
+
+This also settles a doubt about the **window patch**: at 0.3 it will wash out on white and off-white floors. Use about 0.15–0.2 there too.
+
+### The shade
+
+- `emissive` = the shade's own drawn colour × 2700 K, **times 0.4**. At 0.8 and above a pale shade turns flat peach and a black one brown, which hides the product's colour.
+- **Correction: the glow is wiped at once, not only after a selection.** `tintItem` in `src/scene/selection.ts` runs for every item on every redraw and sets `emissive` to black, so the first try showed no glow at all. Keep the resting glow on the mesh (`userData.glow`) and restore that. The other three resets touch only floors, walls and panes.
+- A lamp with a black shade glowing brown is still a small lie about its colour. A cooler tint (3500 K) may help; not tried.
+
+### Watch out for
+
+- **Drags:** the pool must follow the lamp, like `previewShadows` does for contact patches. In the prototype it only moved on a redraw.
+- **Hidden rooms:** hide a pool with its room.
+- **L-shaped rooms and corner desks:** only rectangles were rendered, and the tabletop cut used the first footprint rectangle.
+- **The owner's call:** `docs/spec.md` doesn't mention lamps giving light, or whether they can be off. Always on is the simplest; ask before filing.
+
+### Issues, in this order
+
+1. **Window light as a patch on the floor** (as on 2026-12-25, strength 0.15–0.2). Its cut-to-an-outline function is the one lamps need.
+2. **Lamps that glow.** Done when: a pure function in `src/model/lighting.ts` returns each lamp's pool in cm, with unit tests (stays inside its room; a table lamp's stays on the tabletop; a pendant's is wider than a table lamp's); the shade is marked by a `glow` flag on `Part`; a test selects and deselects a lamp and it still glows; a screenshot shows a floor, table and ceiling lamp.
+3. **Reflections.**
+
+Not filed: the cap of 3 is full (#155, #295, #311).
+
+Source: three.js 0.187 as installed, and our own `src/scene/selection.ts`, `home.ts` and `opening-controls.ts`.
