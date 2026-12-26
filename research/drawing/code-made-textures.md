@@ -2,6 +2,84 @@
 
 Researched 2026-12-19. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [legs-and-frames.md](legs-and-frames.md).
 
+## Revisit 2026-12-26: floors, tried in the app
+
+Earlier rounds were about furniture. Floors fill more of the screen than anything else and still use the first, plainest patterns. This round drew new ones in a scratch copy of `main`: a 600 × 500 room with a table and a sofa, seen from above and from low down, 1100 × 700.
+
+### What the floors draw today
+
+| | Today | Real | Source |
+|---|---|---|---|
+| Wood plank | 100 × 20 cm, all the same tone, no grain | laminate 120–138 × 16–19 | shop and maker sheets, below |
+| Gap between planks | 0.8 cm | a hairline; 0.4 with a bevel | our estimate |
+| Tile joint | 0.9 cm on a 60 cm tile | 0.15–0.3 | installation guides, below |
+| Anisotropy | 1 (off) | | |
+
+Lines this wide make up for the missing anisotropy: thin ones would blur away.
+
+### Results
+
+Brightness is against the same floor with no pattern (1 = exactly the colour picked). Contrast far is the spread of brightness over the third of the floor furthest from the camera, low view.
+
+| Floor | Version | Brightness, two views | Contrast far | How it looks |
+|---|---|---|---|---|
+| Wood | Today | 0.98 | 0.041 | reads as a line drawing; lines blur towards the back |
+| Wood | Today + anisotropy 4 | 0.98 | 0.059 | the same, sharp to the back wall |
+| Wood | **New planks, soft** | 0.92–0.93 | 0.051 | reads as real boards; close to the colour picked |
+| Wood | New planks, strong | 0.88–0.90 | 0.061 | the most wood-like, but clearly darker |
+| Tile | Today | 0.98 | 0.040 | far joints blur into wide grey bands |
+| Tile | **Today + anisotropy 4** | 0.98 | 0.067 | crisp joints everywhere: the biggest gain for one line |
+| Tile | Thin joints, a tone per tile, soft clouding | 0.94–0.95 | 0.034 | worse: joints fade out and the clouding looks like dirt |
+
+- **Turn anisotropy on for floors now.** These notes had it waiting for the tablet work, because it barely showed on furniture. On floors it shows at once (corrects our advice). Take the smaller of 4 and `renderer.capabilities.getMaxAnisotropy()`. Its cost on a real tablet is still unmeasured.
+- **Tiles need nothing else.** Keep the 0.9 cm joint: a true 0.3 cm one is too thin to see across a room.
+- **For wood, the tone per plank does most of the work.** The grain only shows close up.
+
+### The new planks
+
+One canvas covers 240 × 160 cm: 8 rows of 20 cm, two 120 cm boards in each. New planks were drawn with anisotropy 4.
+
+- **Tone per board:** a repeatable random number from the row and board, taking off 0–10 greys (soft) or 0–16 (strong).
+- **Grain:** thin lines along the board, warped by coarse noise, up to 8 greys (soft) or 12 (strong). Each board uses its own noise, so no two match.
+- **Joints:** 0.4 cm wide and 90 greys darker. Work out how much of each pixel the joint covers, so a joint thinner than a pixel fades instead of breaking up.
+- **Stagger:** shift each row by `(3 × row mod 8) / 8` of a board, so the ends in neighbouring rows are always 45 cm apart.
+- **Tiling:** no visible seam in either direction. The pattern repeats every 240 cm, and no repeat stood out in a 6 m room.
+
+| Canvas | Time to draw (Node, this PC) | Memory with mipmaps |
+|---|---|---|
+| 512 × 512 | 50 ms | 1.4 MB |
+| 1024 × 512 (used here) | 99 ms | 2.8 MB |
+| 1024 × 1024 | 198 ms | 5.6 MB |
+
+It is drawn once, on first use. 100 ms on a PC could be a visible pause on a tablet, so try 512 × 512 there. It hasn't been compared on screen yet.
+
+**Direction:** planks always run along the plan's x axis. Boards are often laid along a room's longer side, so a pure `plankAxis(corners)` in the model could turn them. That is a separate, optional step. Rooms that open into each other would then need to agree.
+
+### Issue text, ready for the next free slot
+
+**Real-looking wood floors, and sharp floor patterns at a distance**
+
+- Floor textures use anisotropy 4, or the device's maximum if that is lower.
+- Wood floors show boards of 120 × 20 cm, each with its own tone and faint grain, with staggered ends.
+- The grey formula is a pure function with unit tests: average at least 0.9 in linear light, the pattern tiles in both directions, and the same input always gives the same grey.
+- Tile, carpet and concrete keep their patterns.
+- The PR shows a wood floor and a tiled floor before and after, for a human to judge.
+
+Not filed: the drawing cap of 3 is full (#155, #295, #311).
+
+### Order of work now
+
+1. **Floors** (above): the largest surface, and a small change.
+2. **Truer wood** on furniture (2026-12-25, below). Same file style and the same kind of test, so it could follow straight after.
+3. Tiled walls: reuse today's tile pattern with anisotropy, not the clouded one.
+
+### Sources (this round)
+
+All from search summaries, not read in full:
+
+- Laminate board sizes: [Finfloor data sheet](https://www.interempresas.net/FeriaVirtual/Catalogos_y_documentos/206767/FICHA-TECNICA-FINFLOOR-1-.pdf) (120 × 18.9), [Durafloor](https://www.aecweb.com.br/produto/durafloor-studio/19139) (134 × 18.7), [Homecenter](https://www.homecenter.com.co/homecenter-co/product/292100/) (138 × 15.7). The last two are from Brazil and Colombia, not Spain or Portugal
+- Tile joints: [ANFAPA on UNE 138002](https://www.aparejadoresmadrid.es/documents/d/aparejadores/anfapa_une-138002_seleccion-del-material-de-rejuntado-pdf) (1.5–3 mm counts as a minimum joint), [installation guide](https://cdn.shopify.com/s/files/1/0530/8629/0092/files/Guia_Basica_de_Instalacion_-_Ceramicas_Gres_y_Porcelanatos_WEB.pdf) (2 mm at least for rectified tiles)
+
 ## Revisit 2026-12-25: truer wood, tried in the app
 
 The advice from 2026-12-23 had only been worked out on paper. This round patched it into a scratch copy of `main` and rendered a wardrobe, shelf, table and chair in one colour (`#c89b6a`), 1280 × 720, in Chromium on a PC. Brightness is compared with the same scene with a plain white wood map, so 1 is exactly the colour picked.
