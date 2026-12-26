@@ -30,7 +30,7 @@ test.describe('on a Pixel 7', () => {
   test('the home opens view only: the note shows and no editing control exists', async ({ page }) => {
     await ready(page)
     expect(await page.evaluate(() => window.drafthouse.viewOnly)).toBe(true)
-    await expect(page.locator('#view-only-note')).toHaveText('Use a computer to edit this home')
+    await expect(page.locator('#view-only-note')).toHaveText('Edit on a computer or tablet')
     for (const selector of EDITING) await expect(page.locator(selector)).toHaveCount(0)
     // What stays: the top view, the language switcher and Export.
     await expect(page.getByRole('button', { name: 'Top view' })).toBeVisible()
@@ -39,7 +39,7 @@ test.describe('on a Pixel 7', () => {
     await expect(page.locator('#version-select')).toBeVisible()
 
     await page.locator('#language').selectOption('es')
-    await expect(page.locator('#view-only-note')).toHaveText('Usa un ordenador para editar esta casa')
+    await expect(page.locator('#view-only-note')).toHaveText('Edita en un ordenador o tableta')
     await page.locator('#language').selectOption('en')
     await page.screenshot({ path: 'test-results/view-only-phone.png' })
   })

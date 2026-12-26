@@ -52,14 +52,14 @@ test('a width of 20 shows the range message and adds nothing, in every language'
   await panel.getByLabel('Width (cm)').fill('20')
   await panel.getByRole('button', { name: 'Add room' }).click()
   const message = page.locator('#add-room-message')
-  await expect(message).toHaveText('The width must be from 50 to 2000 cm.')
+  await expect(message).toHaveText('Width: 50–2000 cm')
   expect((await getHome(page)).plan.rooms).toHaveLength(before)
 
   await page.locator('#language').selectOption('es')
-  await expect(message).toHaveText('El ancho debe estar entre 50 y 2000 cm.')
+  await expect(message).toHaveText('Ancho: 50–2000 cm')
   await expect(panel.getByRole('button', { name: 'Añadir habitación' })).toBeVisible()
   await page.locator('#language').selectOption('pt')
-  await expect(message).toHaveText('A largura tem de estar entre 50 e 2000 cm.')
+  await expect(message).toHaveText('Largura: 50–2000 cm')
 
   // Fixing the value adds the room and clears the message.
   await panel.getByLabel('Largura (cm)').fill('500')
