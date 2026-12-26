@@ -18,7 +18,7 @@ import { blockedDoorIds, clashesOf, clashingItemIds, findClashes, type Clash } f
 import { dragDistances } from './model/distances.ts'
 import { frameRoom } from './model/focus.ts'
 import { currentVersion } from './model/home.ts'
-import { LIGHTING, QUALITY, nextQuality, startQuality, type Quality } from './model/lighting.ts'
+import { QUALITY, nextQuality, startQuality, type Quality } from './model/lighting.ts'
 import type { Item } from './model/item.ts'
 import { openingDistances, wallOf } from './model/openings.ts'
 import { wallsOf, type Plan, type Point, type Room, type Wall } from './model/plan.ts'
@@ -33,6 +33,7 @@ import { createLights } from './scene/lights.ts'
 import { createMeasureView, floorLine } from './scene/measures.ts'
 import { createSelectionView } from './scene/selection.ts'
 import { createSnapGuides } from './scene/snap-guides.ts'
+import { useToneCurve } from './scene/tone-mapping.ts'
 import { mountAddItem } from './ui/add-item.ts'
 import { mountAppMenus } from './ui/app-menus.ts'
 import { mountAddRoom } from './ui/add-room.ts'
@@ -114,8 +115,7 @@ const container = document.getElementById('view')!
 // The view is see-through: the page behind it shows the --color-view token, so the theme sets the background.
 const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true })
 // The soft architectural look (src/model/lighting.ts): tone mapping that keeps materials' colours true, and soft shadows.
-renderer.toneMapping = THREE.NeutralToneMapping
-renderer.toneMappingExposure = LIGHTING.exposure
+useToneCurve(renderer)
 renderer.shadowMap.enabled = true
 renderer.shadowMap.type = THREE.PCFShadowMap
 /** How much the view draws: less on a tablet or a slow device, and less again once moving it turns out slow. */

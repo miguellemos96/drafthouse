@@ -29,14 +29,16 @@ export const kelvinToRgb = (kelvin: number): Rgb => {
 export const candela = (lumens: number): number => (lumens / (4 * Math.PI)) * 1e4
 
 /**
- * The lights of every home, the same in both themes. A slightly cool sky over a warm floor bounce, a warm key
+ * The lights of every home, the same in both themes. A slightly cool sky over a warm floor bounce, a barely warm key
  * light from above that casts the soft shadows, and warm light through each window.
  */
 export const LIGHTING = {
-  /** Tone mapping exposure. Neutral tone mapping keeps materials' colours true and only rolls off highlights. */
-  exposure: 1,
+  /** Tone mapping exposure, set with the sun so that items show close to the colour the user picked (e2e/true-colours.spec.ts). */
+  exposure: 1.15,
+  /** Colours are drawn as they are up to `start`; brighter ones roll off toward white, losing colour by `desaturation`. */
+  highlights: { start: 0.76, desaturation: 0.15 },
   sky: { kelvin: 6800, groundKelvin: 3800, groundShade: 0.55, intensity: 1.6 },
-  sun: { kelvin: 4300, intensity: 1.4, direction: { x: -300, y: 800, z: 500 }, shadowIntensity: 0.5, shadowRadius: 6 },
+  sun: { kelvin: 5200, intensity: 1.4, direction: { x: -300, y: 800, z: 500 }, shadowIntensity: 0.5, shadowRadius: 6 },
   window: { kelvin: 3400, lumens: 250, reach: 500, spread: 55, inset: 5, throw: 150 },
 } as const
 
