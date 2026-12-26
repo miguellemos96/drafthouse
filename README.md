@@ -35,7 +35,8 @@ Builders work bugs first, then your issues, then `catalog` and `drawing` ones, o
 It **holds for you**, with a comment, and **assigns the PR to you**, when a PR:
 - changes `.claude/`, `.github/`, `scripts/factory/`, the package files, `CLAUDE.md`, `render.yaml` or `.node-version`;
 - deletes or renames an existing test, or removes a line from one other than an import line, without `tests-change-approved` on the PR or on the issue it was made for (adding tests to an existing file is fine);
-- is a research PR that changes anything outside `research/`.
+- is a research PR that changes anything outside `research/`;
+- changes so many files (over 3,000) that GitHub doesn't list them all.
 
 The rules live in [holds.mjs](scripts/factory/holds.mjs). Everything waiting for you: [PRs assigned to you](https://github.com/miguellemos96/drafthouse/pulls/assigned/miguellemos96). After changing the rules, re-check a held PR with Actions → merge → Run workflow and its head commit.
 
@@ -58,7 +59,9 @@ To hold any other factory PR back, mark it as a draft before the verifier runs.
 | Merge, or hold for you | `.github/workflows/merge.yml` |
 | Labels | [docs/labels.md](docs/labels.md) |
 
-**Who can post the `verifier` status:** one settings file serves every role, so guard-bash refuses `gh api …statuses…` unless `next-step.mjs --any-hour` says this is a verify step. That stops a worker from approving its own PR by mistake or because an issue comment told it to. It isn't a wall: the worker can still edit files in its own checkout, the hook included, before posting. Full separation would need the verifier to post under a different GitHub account.
+**Who can post the `verifier` status:** one settings file serves every role, so guard-bash refuses `gh api …statuses…` unless `next-step.mjs --any-hour` says this is a verify step. That stops a worker from approving its own PR by mistake or because an issue comment told it to. The hook and `next-step.mjs` are read from `origin/main`, not from the session's checkout, and sessions may not edit `.claude/`, `scripts/factory/` or `.git/`. It still isn't a wall: a script or test the worker writes runs with your GitHub login, and the guard can't see inside it (#171, #178, #180, #181). Full separation needs the verifier to post under a different GitHub account.
+
+**Changing the factory itself:** work from a session in the parent folder, where these permissions and the guard don't load. A changed guard takes effect once it's merged and fetched. Before tightening a rule, check it against commands the factory really runs: a wrongly refused command parks an issue.
 
 **Stop it:** create `%USERPROFILE%\.factory\STOP`, or pause the lane tasks.
 

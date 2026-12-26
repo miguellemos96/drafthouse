@@ -17,6 +17,7 @@ name: merge
 #     unless the PR, or the issue it was made for, has the `tests-change-approved` label. Adding tests to an
 #     existing file doesn't hold.
 #   - a research PR that changes anything outside research/
+#   - a PR whose file list GitHub cuts short (more than 3,000 files)
 # Run it by hand on a commit (Actions → merge → Run workflow) to re-check a PR after these rules change.
 on:
   workflow_dispatch:
@@ -86,7 +87,8 @@ jobs:
             approval=$(gh issue view "$issue" --repo "$REPO" --json labels --jq '.labels[].name | select(. == "tests-change-approved")')
             labels="$labels"$'\n'"$approval"
           fi
-          hold=$(gh api "repos/$REPO/pulls/$pr/files" --paginate --jq '.[]' | REF="$ref" LABELS="$labels" node scripts/factory/holds.mjs)
+          changed=$(gh pr view "$pr" --repo "$REPO" --json changedFiles --jq .changedFiles)
+          hold=$(gh api "repos/$REPO/pulls/$pr/files" --paginate --jq '.[]' | REF="$ref" LABELS="$labels" CHANGED="$changed" node scripts/factory/holds.mjs)
           case "$ref" in
             research/*) action=merge ;;
             *) if [ "$verifier" != success ]; then exit 0; fi; action=test ;;
@@ -95,7 +97,7 @@ jobs:
           if [ -n "$hold" ]; then
             echo "held: $hold"
             gh pr edit "$pr" --repo "$REPO" --add-assignee "$OWNER"
-            if ! gh pr view "$pr" --repo "$REPO" --json comments --jq '.comments[].body' | grep -q '^## Held for the owner'; then
+            if ! gh pr view "$pr" --repo "$REPO" --json comments --jq '.comments[] | select(.author.login == "github-actions") | .body' | grep -q '^## Held for the owner'; then
               gh pr comment "$pr" --repo "$REPO" --body "## Held for the owner
 
           This PR passed its checks but waits for you to merge it: $hold."

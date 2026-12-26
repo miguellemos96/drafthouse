@@ -7,8 +7,10 @@
 //     unless it has the `tests-change-approved` label. merge.yml also passes that label on from the PR's issue.
 //     Adding tests to an existing file is fine.
 //   - it's a research PR and touches anything outside research/
+//   - the file list is incomplete: GitHub lists at most 3,000 files
 //
-// Usage (from merge.yml): gh api repos/R/pulls/N/files --paginate --jq '.[]' | REF=<head ref> LABELS="<one per line>" node scripts/factory/holds.mjs
+// Usage (from merge.yml): gh api repos/R/pulls/N/files --paginate --jq '.[]' |
+//   REF=<head ref> LABELS="<one per line>" CHANGED=<the PR's changed file count> node scripts/factory/holds.mjs
 // Prints the reasons joined by "; ", or nothing when the PR may merge.
 //
 // Tests: node --test scripts/factory/holds.test.mjs
@@ -47,8 +49,9 @@ export const removedLines = (patch) => {
 }
 
 /** The hold reasons for a PR, or [] when it may merge. */
-export const holdsFor = ({ files, ref, labels }) => {
+export const holdsFor = ({ files, ref, labels, changed = files.length }) => {
   const reasons = []
+  if (files.length !== changed) reasons.push(`GitHub lists ${files.length} of its ${changed} changed files, so the rest can't be checked`)
   const machinery = files.flatMap(namesOf).filter((n) => MACHINERY.test(n))
   if (machinery.length) reasons.push(`it changes files only the owner merges: ${machinery.join(' ')}`)
 
@@ -70,5 +73,5 @@ export const holdsFor = ({ files, ref, labels }) => {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const files = readFileSync(0, 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l))
   const labels = (process.env.LABELS ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
-  process.stdout.write(holdsFor({ files, ref: process.env.REF ?? '', labels }).join('; '))
+  process.stdout.write(holdsFor({ files, ref: process.env.REF ?? '', labels, changed: parseInt(process.env.CHANGED, 10) }).join('; '))
 }
