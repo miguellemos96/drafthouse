@@ -332,3 +332,5 @@ Sources for this revisit, read as search summaries:
 - [Shelf design guidelines (WoodBin)](https://woodbin.com/?p=1129)
 - [Span limits for plywood shelving (WoodWeb)](https://woodweb.com/knowledge_base/Span_Limits_for_Plywood_Shelving.html)
 - [18 mm plywood shelf guide (Lazada)](https://home.lazada.com.ph/is-18mm-plywood-thick-enough-for-bookshelf-shelves-a-structural-guide-ph/)
+
+Update 2026-12-26, 18:04: the round slabs are filed as #311. The trap "bevel equal to the corner radius" comes from the extruded shape, not from the normals: see the last check in [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md).
