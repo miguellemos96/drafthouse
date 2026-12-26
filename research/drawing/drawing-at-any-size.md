@@ -274,3 +274,61 @@ Not filed: the `drawing` label is at its cap of 3 open issues (#155, #247, #284)
 
 Sources for this revisit:
 - [Can an ExtrudeGeometry's normals "remember" the shape it was made from? (three.js forum)](https://discourse.threejs.org/t/can-an-extrudegeometrys-normals-remember-the-shape-it-was-made-from/74029), read as a search summary: the usual answer is `toCreasedNormals` or your own normals.
+
+## Revisit 5 (2026-12-26): steady wood grain and shelf bays, tried in the app
+
+New since the last round: `modules` landed with the wardrobe doors (#247), so wide wardrobes now get more doors. Both remaining rules were tried in a scratch copy of `src/`: all 1 319 unit tests and 88 e2e tests pass with them, unchanged. The before and after pictures match except for the grain and the new uprights.
+
+### `grain` on `Part`
+
+An optional `grain?: Axis`, read as `part.grain ?? grainAxis(part.size)` in `writeSurfaceUvs`, plus a one-line helper that sets it on a list of parts, like `made` does for the surface.
+
+| Piece | Grain set | Fixes |
+|---|---|---|
+| `sidePanels` (desk, shelf) | y | Sides of a desk 80 cm deep |
+| Wardrobe body and doors | y | Bodies from 200 cm wide, beside upright doors |
+| Bed headboard | x | A 90 cm single bed |
+| Chair seat / chair back | z / x | 50 × 50 seats; chairs 100 cm tall |
+| Shelf boards | x | Shelves deeper than they are wide |
+
+Legs, tabletops and the bed base keep the longest side. With this, every wood part of these five templates keeps its grain at all sizes tried. No cost: same parts, triangles and draw calls.
+
+### Shelf bays
+
+| Width (cm) | Today | Bays with the rule below |
+|---|---|---|
+| 80, 90 | 1 board | 1 (76, 86) |
+| 100, 120 | 1 board of 96, 116 | 2 (47, 57) |
+| 160 | 1 board of 156 | 2 (77) |
+| 200, 240 | 1 board of 196, 236 | 3 (64, 77) |
+| 1000 (the most an item can be) | 1 board | 12 (81) |
+
+- **Set the widest bay (90 cm), not a target width** (corrects our `modules(width, 80, 1, 6)`). A target of 80 rounds a 120 cm shelf to one 116 cm bay, and 6 bays leave 166 cm each at 1000 cm. Counting up from the limit also splits a 160 cm shelf into two 77 cm bays, like two 80 cm bookcases side by side.
+- **Keep the boards full width and add uprights behind their front edge.** One more part per extra bay (160 × 140: 7 parts instead of 6), where boards cut per bay would add one part per board. Set the uprights 0.5 cm back so the two front faces don't flicker, and stop them under the top board.
+- **Give them the `carcass` edge.** `edges.test.ts` expects every block of a shelf to have one.
+
+```ts
+const inner = width - 2 * side
+const bays = modules(inner, 90, Math.min(16, Math.ceil(inner / 90)), 16, side)
+const uprights = bays.slice(1).map((bay) => edged('carcass',
+  panel(bay.center - (bay.length + side) / 2, 0, -recess / 2, side, height - board, depth - recess, LEG_SHADE)))
+```
+
+Guides disagree on how far an 18 mm shelf can span: about 60 cm for chipboard and 75 cm for plywood under books, up to 90 cm for light loads. 90 is our choice, so the common 80 cm bookcase stays one bay.
+
+### What to file, in this order
+
+| Work | Status |
+|---|---|
+| Round slabs: steps by radius and exact normals (Revisit 4) | To file next |
+| `grain` on `Part` and shelf bays | To file as one issue: both are small, in the model, and need tests at several sizes |
+| Sofa cushions by module | Part of #155 |
+
+Not filed: the `drawing` label is at its cap of 3 open issues (#155, #295, #302). #121 (styles for shelves and storage) should use the bay rule too.
+
+Not checked: a real GPU, or shelves with their own styles.
+
+Sources for this revisit, read as search summaries:
+- [Shelf design guidelines (WoodBin)](https://woodbin.com/?p=1129)
+- [Span limits for plywood shelving (WoodWeb)](https://woodweb.com/knowledge_base/Span_Limits_for_Plywood_Shelving.html)
+- [18 mm plywood shelf guide (Lazada)](https://home.lazada.com.ph/is-18mm-plywood-thick-enough-for-bookshelf-shelves-a-structural-guide-ph/)
