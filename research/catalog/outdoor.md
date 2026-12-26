@@ -1,6 +1,6 @@
 # Outdoor
 
-Researched 2026-12-20; second pass 2026-12-21; third pass 2026-12-23 (laundry, heating, water, cooking, growing); fourth pass 2026-12-23 (play, bikes, pets, upright shade). Sizes are width × depth × height in cm, from product pages of Leroy Merlin, IKEA, Keter, Decathlon and MediaMarkt (see Sources). Typical market ranges, not a standard. Leroy Merlin pages mix the order of dimensions (some give height first); the ranges below are normalised to W × D × H.
+Researched 2026-12-20; second pass 2026-12-21; third pass 2026-12-23 (laundry, heating, water, cooking, growing); fourth pass 2026-12-23 (play, bikes, pets, upright shade); fifth pass 2026-12-26 (inside measurements of the lounge sofa, bistro set and lounger). Sizes are width × depth × height in cm, from product pages of Leroy Merlin, IKEA, Keter, Decathlon and MediaMarkt (see Sources). Typical market ranges, not a standard. Leroy Merlin pages mix the order of dimensions (some give height first); the ranges below are normalised to W × D × H.
 
 In Spain and Portugal "outdoor" mostly means a balcony or terrace of a flat (terraza, varanda), less often a garden. Small folding pieces dominate; terraces get a lounge set; gardens add a dining set, a parasol and storage.
 
@@ -110,7 +110,77 @@ What this means for the templates:
 - **Room to move:** a swing set covers more floor in use than its frame. The listings give no common clearance, so none is recorded here.
 - **Checked again:** swing benches are 175–216 wide × 107–118 deep, and folding-arm awnings 250–495 wide × 150–350 out, a little wider than the second pass's 400.
 
+## Fifth pass (2026-12-26): how a lounge sofa and a bistro set split into parts
+
+The kinds are covered; this pass collects the inside measurements a drawing needs for the first pieces in the queue. All figures come from search summaries, no product page was opened. Rules marked "worked out" or "our choice" are not from a shop.
+
+**Lounge sofa, inside measurements**
+
+| Measurement | Seen | Use |
+|---|---|---|
+| Seat height | 30, 38 and 44 (IKEA, by version); 31–37 (woven); 37 (acacia) | 40 with cushion |
+| Total height | 57–73 (single modules); 70 without and 86 with thick cushions (IKEA) | 75 |
+| Back above the seat | 36 (acacia, seat 37, total 73) | 35 |
+| Seat depth | 55–61; 68–79 on deep versions | 60 |
+| Module, square corner | 62–73 a side | 70 |
+| Seat cushion | 3 (cheap woven), 5, 8, 10 thick | 10 |
+| Back cushion | 60 × 40 × 10; 62 × 44 × 14 | 40 high, 12 thick |
+| Arm height | 56.5 (one aluminium set) | 56 |
+| Whole corner | 200 × 137, 243 × 173, 254 × 254 | 230 × 175 |
+
+- **The shape already exists:** the measured `sofa` has `corner-left` and `corner-right`. A 230 × 175 lounge corner is width 230, cornerLength 175, depth 75, height 75, seatHeight 40, seatDepth 60, armHeight 56. Only the look is missing.
+- **What changes in the look:** today the seat is one padded block down to the floor. An outdoor style needs a base with a separate cushion on top (worked out: base top at 30, cushion 30 to 40), loose back cushions, and thin slatted or woven arms.
+- **No arms:** many modular corners have none. `armWidth` must be above 0 today, so an armless layout needs a rule change in the model.
+
+**Slats**
+
+| Measurement | Seen | Use |
+|---|---|---|
+| Slat | 5.5 × 2 and 6 × 2 (bench listings) | 5.5 wide, 2 thick |
+| Gap | 1 (one bench plan) | 1 |
+
+- Worked out: `modules(length, 6.5, …, 1)` gives slats near 5.5, since its target must include the gap: 75 deep gives 12 slats of 5.3. More depth adds slats, it never widens them. The maximum count has to cover the longest item.
+- One slat helper in the toolkit would serve the lounge sofa, bistro set, dining table, bench, lounger and screens.
+
+**Bistro set, inside measurements**
+
+| Piece | Seen | Use |
+|---|---|---|
+| Slim folding chair | 39 × 40 × 79, seat 39 × 28 at 45 | default size 39 × 40 × 79 |
+| Wider folding chair | 47 × 50 × 75, 49 × 50 × 81, seat 36 deep at 43–45 | 49 × 50 × 81 |
+| Folding chair with arms | 54 × 57 × 91, seat 40 × 38 at 44, arms at 65 | an arms option |
+| Folded chair | 54 × 15 × 109 (one listing, with arms) | 15 thick |
+| Table | 55 × 54 × 70, 62 × 60 × 73, 65 × 65 × 71 | 62 × 60 × 71 |
+
+- **X legs need no new shape:** `Part.splay` moves a bar's foot away from its top, and only the `legs` helper limits the lean. Two bars per side with opposite splays make an X.
+- Worked out, for the 40 deep chair with 3 thick bars: the long bar runs from the front foot to the top of the back (79 high, foot 37 forward of its top), the short one from the rear foot to the front of the seat (45 high, foot 37 behind its top).
+- The lean is a shear, so a steep bar looks thinner than its set thickness. Fine for these legs, visible on a very flat bar.
+- The table uses the same X on two sides, under a slatted top.
+
+**Sun lounger**
+
+- Seen: bed at 30 high, seat part 115 long and 57 wide, 5 back positions; 200 × 68, 30 high when flat and 83 with the back up.
+- Worked out: the back part is about 85 long, so a top at 83 is a tilt of about 40°. Draw it raised, and keep the 83 in the item's height.
+
+**Ready to file: outdoor lounge sofa**
+
+- Title: "Draw an outdoor lounge sofa: slatted and woven styles".
+- Styles of the measured `sofa`, straight and corner layouts: slatted (wood) and woven (plain sides until the toolkit has a weave). Base, separate seat and back cushions, thin arms, short feet.
+- Sizes: straight 110–210 × 60–80 × 70–86, default 120 × 70 × 75; corner 200–255 × 137–255 × 70–86, default 230 × 175 × 75.
+- Tests: cushions keep their thickness at every size; slat count grows with the size; the L footprint is unchanged.
+- Blocked by #119 (sofa styles).
+
+**Ready to file: bistro set**
+
+- Title: "Draw a folding balcony table and chair".
+- Two templates, a table and a chair, each with X legs and slats.
+- Sizes: chair 39–54 × 40–57 × 75–91, default 39 × 40 × 79; table 55–80 × 54–80 × 70–74, default 62 × 60 × 71.
+- Tests: every part stays inside the item's box; bars and slats keep their thickness; the seat stays at 43–45.
+- Later: arms, a folded state, a round top.
+
 ## Gaps and what was filed
+
+Fifth pass (2026-12-26): nothing filed, still at the cap of 5 (#147, #148, #149, #150, #153). The lounge sofa and the bistro set are ready to file as written above; the order is unchanged.
 
 Nothing filed in the fourth pass: catalog issues are still at the cap of 5 (#147, #148, #149, #150, #153). The lounge corner sofa stays first, then the bistro set. All fourth-pass pieces go after the earlier ones: trellis planter with the planter, swing set with the swing bench, and the rest are low priority because most homes here have a balcony or terrace, not a garden.
 
@@ -152,6 +222,10 @@ Nothing filed in the first pass: catalog issues are at the cap of 5 (#147, #148,
 
 ## Sources
 
+- Fifth pass, lounge sofas: [IKEA NÄMMARÖ corner, 4 seats](https://www.islas.ikea.es/elhierro/es/pd/nammaro-sofa-de-esquina-modular-de-4-plazas-tinte-marron-claro-spr-09607594), [IKEA NÄMMARÖ corner with cushions](https://www.islas.ikea.es/mallorca/es/pd/nammaro-sofa-modular-esquinero-de-3-plazas-tinte-marron-claro-spr-59607520), [IKEA NÄMMARÖ corner without cushions](https://www.islas.ikea.es/menorca/es/pd/nammaro-sofa-de-esquina-modular-de-3-plazas-tinte-marron-claro-spr-49610293), [Leroy Merlin Tectake set](https://www.leroymerlin.es/productos/tectake-conjunto-de-asientos-de-aluminio-resistente-a-intemperie-92235551.html), [Carrefour acacia corner](https://www.carrefour.es/sofa-de-esquina-para-exteriores-natural-vidaxl/8721359488913/p), [Worten woven set](https://www.worten.pt/produtos/conjunto-de-11-sofas-de-jardim-com-almofadoes-vime-pe-preto-maison-exclusive-mrkean-8721535567913), [Vetonek woven set](https://vetonek.com/en/products/set-muebles-de-jardin-4-piezas-y-cojines-ratan-sintetico-marron-46), [vidaXL corner 73 × 73 × 65](https://www.vidaxl.com.au/e/vidaxl-garden-sofa-corner-with-cushions-73x73x65-cm-solid-wood-acacia/8721012467347.html), [IKEA DUVHOLMEN back cushion](https://www.ikea.com/es/gl/p/duvholmen-coxin-interior-respaldo-exterior-gris-10391833). The search summary did not always say which page a figure came from; check before filing.
+- Fifth pass, slats: [Buildeazy garden seat plan](https://www.buildeazy.com/garden-seat/); the slat sizes come from bench listings the search did not name
+- Fifth pass, folding chairs and tables: [IKEA TÄRNÖ chair](https://www.islas.ikea.es/menorca/es/pd/tarno-silla-jardin-negro-tinte-marron-claro-art-90095428), [IKEA TÄRNÖ set](https://www.islas.ikea.es/lagomera/es/pd/tarno-mesa-con-2-sillas-de-exterior-tinte-negro-marron-claro-spr-29575342), [IKEA NÄMMARÖ chair](https://www.islas.ikea.es/menorca/es/pd/nammaro-silla-jardin-tinte-marron-claro-art-50503353), [IKEA ASKHOLMEN set](https://www.islas.ikea.es/menorca/es/pd/askholmen-mesa-con-2-sillas-plegables-ext-marron-oscuro-beige-grisaceo-spr-99575310), [IKEA SUNDSÖ set](https://www.islas.ikea.es/grancanaria/es/pd/sundso-mesa-con-2-sillas-plegables-hueso-hueso-spr-09573259), [vidaXL chairs, black acacia](https://www.vidaxl.com.au/e/vidaxl-folding-chairs-4-pcs-black-solid-wood-acacia/8721012911949.html), [vidaXL chairs, acacia](https://www.vidaxl.com.au/e/vidaxl-folding-garden-chairs-6-pcs-solid-wood-acacia/8720286980644.html)
+- Fifth pass, loungers: [Carrefour acacia lounger](https://www.carrefour.es/tumbona-con-cojin-madera-maciza-de-acacia-vidaxl/8718475502005/p), [IKEA NÄMMARÖ lounger](https://www.islas.ikea.es/lagomera/es/pd/nammaro-tumbona-tinte-marron-claro-art-30503354)
 - Lounge sets: [Leroy Merlin rattan corner set](https://www.leroymerlin.es/productos/sofa-rinconera-mesa-2-puffs-de-ratan-pe-muebles-de-jardin-y-terraza-gris-87402637.html), [Leroy Merlin Calypso](https://www.leroymerlin.es/productos/set-de-jardin-naterial-calypso-de-aluminio-gris-para-5-personas-83719894.html), [Leroy Merlin 8-seat L set](https://www.leroymerlin.es/productos/conjunto-muebles-jardin-exterior-en-l-de-hierro-8-plazas-con-cojines-3-sofas-2-sillones-de-ratan-pe-mesa-de-cristal-efecto-madera-beige-78340589.html), [Leroy Merlin L set with bench](https://www.leroymerlin.es/productos/conjunto-de-muebles-de-jardin-exterior-en-l-de-hierro-para-8-plazas-con-cojines-3-sofas-sillones-en-ratan-pe-1-banco-tapizado-mesa-gris-oscuro-77984747.html), [Leroy Merlin Medena](https://www.leroymerlin.es/productos/set-de-muebles-de-jardin-de-aluminio-y-ratan-naterial-medena-7-personas-82510027.html), [Leroy Merlin PT corner sofa](https://www.leroymerlin.pt/produtos/sofa-de-canto-mesa-2-puffs-rattan-pe-moveis-de-jardim-e-exterior-cinza-87402637.html)
 - Balcony tables and chairs: [IKEA SUNDSÖ table](https://www.islas.ikea.es/menorca/es/pd/sundso-mesa-antracita-art-90575507), [IKEA SUNDSÖ table and chairs](https://www.ikea.com/co/es/p/sundsoe-mesa-y-2-sillas-plegables-s29573258), [Leroy Merlin Solis Ø90](https://www.leroymerlin.es/productos/mesa-para-balcon-plegable-de-madera-solis-de-90x72-cm-82232537.html), [Leroy Merlin Elia](https://www.leroymerlin.es/productos/mesa-para-balcon-de-acero-de-elia-de-80x70-cm-82232543.html), [Leroy Merlin Flora](https://www.leroymerlin.es/productos/mesa-de-jardin-plegable-de-acero-flora-gris-de-70x71x70-cm-81956320.html), [Leroy Merlin Vera](https://www.leroymerlin.es/productos/mesa-de-balcon-de-metal-naterial-vera-de-40x35-cm-82509549.html)
 - Dining sets: [Leroy Merlin Outsunny 150 × 90](https://www.leroymerlin.es/productos/conjunto-de-jardin-outsunny-metal-textilene-blanco-y-gris-150x90x72-cm-75621641.html), [Leroy Merlin Bolonia 200 × 100](https://www.leroymerlin.es/productos/conjunto-comedor-mesa-jardin-200x100-cm-y-6-sillas-ratan-sintetico-y-aluminio-bolonia-86414116.html), [Leroy Merlin Harmony 160](https://www.leroymerlin.es/productos/mesa-de-jardin-de-comedor-de-resina-harmony-multicolor-de-160x74x90-cm-17369163.html), [Leroy Merlin Osaka extendable](https://www.leroymerlin.es/productos/conjunto-mesa-jardin-osaka-160-80x80-cm-y-4-sillas-aluminio-blanco-osaka-86336991.html), [Leroy Merlin Jambi Portals](https://www.leroymerlin.es/productos/conjunto-de-jardin-de-madera-de-teca-y-aluminio-jambi-portals-de-6-plazas-plazas-72128253.html)
