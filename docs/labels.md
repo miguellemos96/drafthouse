@@ -16,7 +16,7 @@
 | `drawing` | A drawing-toolkit improvement, from the drawing research. Worked after your own issues; at most 3 open. | Drawing researcher |
 | `security` | A finding from the weekly security audit. Public only until the app is live; then findings go to private advisories. | Security audit |
 | `reviewed` | You've been through this decision (`review-decisions` skill). | You only (the factory is denied) |
-| `tests-change-approved` | You allow a PR to change an existing acceptance test. | You only (the factory is denied) |
+| `tests-change-approved` | You allow a change to existing tests. On an issue, it covers the changes the issue or its park comment describes, and the issue's PR then merges without waiting for you. | You only (the factory is denied) |
 
 Create them in one go (Git Bash):
 

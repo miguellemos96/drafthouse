@@ -4,7 +4,8 @@
 // A PR is held when:
 //   - it touches the factory's machinery or deploy files (under either name, for a rename)
 //   - it deletes or renames an existing test file, or removes a line from one that isn't part of an import,
-//     unless it has the `tests-change-approved` label. Adding tests to an existing file is fine.
+//     unless it has the `tests-change-approved` label. merge.yml also passes that label on from the PR's issue.
+//     Adding tests to an existing file is fine.
 //   - it's a research PR and touches anything outside research/
 //
 // Usage (from merge.yml): gh api repos/R/pulls/N/files --paginate --jq '.[]' | REF=<head ref> LABELS="<one per line>" node scripts/factory/holds.mjs
