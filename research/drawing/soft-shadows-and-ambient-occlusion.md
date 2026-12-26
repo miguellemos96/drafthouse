@@ -2,6 +2,75 @@
 
 Researched 2026-12-19. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md), [legs-and-frames.md](legs-and-frames.md) and [code-made-textures.md](code-made-textures.md).
 
+## Revisit 2026-12-26: patches under the new light, rug halos, thin boards
+
+The shadow code still hasn't changed, but #302 changed the light around it. This round rendered what earlier rounds left as reasoning (mixed patch heights, dark floors, thin boards), in the app (headless, software WebGL, high quality). The prototypes aren't in the repo.
+
+### New: a rug's patch makes it look like a floating slab
+
+A rug is 1 cm thick, but `contactMargin` goes by its width and depth, so a 200 × 140 cm rug gets an 11 cm dark ring.
+
+| Rug margin | Look |
+|---|---|
+| 11 cm (today) | a thick board hovering over the floor |
+| **2 cm** | lies flat, with a thin line at its edge |
+| 4 cm | flat, edge a little heavier |
+
+**Use 2 cm for rugs** (about twice the thickness). The rule for every other item stays.
+
+### Opacity isn't the share of light removed
+
+The patches are blended after the colours are converted for the screen (three.js blends in sRGB when it draws straight to the canvas), so the light removed is more than the opacity says. Light left, measured on the floor under a table:
+
+| Floor | Opacity 0.12 | 0.18 | 0.4 |
+|---|---|---|---|
+| Off-white `#f2efe9` | 76 % | 66 % | 35 % |
+| Light oak `#d9c6a5` | 77 % | 66 % | 35 % |
+| Grey `#808080` | 77 % | 67 % | 37 % |
+| Dark wood `#5a3d2b` | 79 % | 69 % | 40 % |
+| Near black `#222222` | 81 % | 73 % | 46 % |
+
+- As a rule of thumb, light left ≈ `(1 - opacity) ^ 2.2`. The floor bands (0.22) leave 81 % measured 10 cm from the wall's centre line, and 64 % in a corner.
+- `0.4 × hiddenSky` is therefore a look, not physics. A version worked out from real light (the sky gives about 59 % of a flat floor's light) puts 0.13 under a 160 × 90 table instead of 0.18. Rendered, the shade under the table almost disappears. **Keep `0.4 × hiddenSky`.**
+- Dark floors need no setting of their own: about the same share of light goes, and the feet still read as grounded.
+- If the view ever moves to a post-processing chain, blending becomes linear and every patch turns lighter. Re-tune the opacities then.
+
+### Mixed patch heights: confirmed
+
+| Patch height | Bare floor | On a rug |
+|---|---|---|
+| 0.3 cm everywhere | clean | spots hidden inside the rug |
+| 1.3 cm everywhere | dark ring around each foot | clean |
+| **0.3 cm, and 1.3 cm for items on or near a rug** | clean | clean |
+
+A chair with two legs on a rug and two off it uses 1.3 cm for all four; the ring on the two bare-floor feet is small. "Near" is the item's footprint grown by 15 cm touching a rug's.
+
+### Thin boards: 4 cm of blur is safe down to 1.5 cm
+
+Corrects "safe on boards down to about 3 cm". Share of the board's top wrongly shaded, with 0.4 cm bias and 1 cm `normalBias`, on an 80 × 30 cm board 60 cm up:
+
+| Board | 2 cm | 3 cm | **4 cm** | 6 cm | 10 cm |
+|---|---|---|---|---|---|
+| 1 cm | 0 % | 0 % | 0.3 % | 52 % | 87 % |
+| 1.5, 2 and 3 cm | 0 % | 0 % | 0 % | – | – |
+| 4 cm | 0 % | 0 % | 0 % | 0 % | 7 % |
+
+In a 10 × 8 m home; the 5 × 4 m home, tried up to 4 cm, had none. The estimate left out `normalBias`, which adds about 1 cm of safety. 4 cm is also close to the limit: **don't go to 6 cm**.
+
+### Issues to file when slots free up, in this order
+
+Not filed: the cap of 3 is full (#155, #295, #311).
+
+1. **Contact shadows follow what touches the floor, on rugs too.** As in the evening round of 2026-12-25, plus: a rug's margin is 2 cm; patches are at 0.3 cm, or 1.3 cm for an item on or near a rug, with a unit test for each case.
+2. **Sun shadow blur in cm.** 4 cm radius, 0.4 cm bias, `normalBias` kept at 1 cm.
+
+Still not tried: a real tablet.
+
+### Sources (this round)
+
+- [Transparency blending with and without EffectComposer, three.js forum](https://discourse.threejs.org/t/transparency-blending-difference-with-without-effectcomposer/84823): blending is in sRGB when drawing to the canvas, linear with post-processing
+- [Practical Realtime Strategies for Accurate Indirect Occlusion](https://www.iryoku.com/downloads/Practical-Realtime-Strategies-for-Accurate-Indirect-Occlusion.pdf) (seen in search results only): bounced light makes occlusion weaker on pale surfaces, another reason not to go darker on pale floors
+
 ## Revisit 2026-12-25, evening: blur in cm, and spots under the new legs
 
 The shadow code still hasn't changed, but #273 landed inset, tapered and splayed legs. This round tried section 3 of the first 2026-12-23 revisit (blur in cm) and re-ran the contact rule on the new legs, both in the app (headless, software WebGL). The prototypes aren't in the repo.
