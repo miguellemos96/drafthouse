@@ -29,9 +29,9 @@ test('Add item adds a table through the form, at the centre of the room in view'
 
   // Choosing sofa fills in the sofa's default size, then table fills in the table's.
   await form.getByLabel('Type').selectOption('sofa')
-  await expect(form.getByLabel('Width (cm)')).toHaveValue('210')
-  await expect(form.getByLabel('Depth (cm)')).toHaveValue('95')
-  await expect(form.getByLabel('Height (cm)')).toHaveValue('83')
+  await expect(form.getByRole('spinbutton', { name: 'Width (cm)', exact: true })).toHaveValue('210')
+  await expect(form.getByRole('spinbutton', { name: 'Depth (cm)', exact: true })).toHaveValue('95')
+  await expect(form.getByRole('spinbutton', { name: 'Height (cm)', exact: true })).toHaveValue('83')
   await form.getByLabel('Type').selectOption('table')
   await expect(form.getByLabel('Width (cm)')).toHaveValue('160')
   await expect(form.getByLabel('Depth (cm)')).toHaveValue('90')
@@ -85,15 +85,15 @@ test('a depth of 0 blocks Add and shows the size message, in every language', as
   await form.getByRole('button', { name: 'Add', exact: true }).click()
 
   const message = page.locator('#item-form-message')
-  await expect(message).toHaveText('Each size must be from 1 to 1000 cm.')
+  await expect(message).toHaveText('Sizes: 1–1000 cm')
   await expect(form).toBeVisible()
   expect(await items(page)).toHaveLength(before)
 
   await page.locator('#language').selectOption('es')
-  await expect(message).toHaveText('Cada medida debe estar entre 1 y 1000 cm.')
+  await expect(message).toHaveText('Medidas: 1–1000 cm')
   await expect(form.getByLabel('Tipo')).toBeVisible()
   await page.locator('#language').selectOption('pt')
-  await expect(message).toHaveText('Cada medida tem de estar entre 1 e 1000 cm.')
+  await expect(message).toHaveText('Medidas: 1–1000 cm')
 
   // Fixing the depth adds the item.
   await form.getByLabel('Profundidade (cm)').fill('40')

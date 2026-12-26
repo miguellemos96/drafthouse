@@ -65,6 +65,31 @@ describe('translations', () => {
   })
 })
 
+// "UI rules" in docs/spec.md.
+describe('UI rules', () => {
+  const keys = Object.keys(en) as StringKey[]
+
+  // Confirmation messages say what goes, so they may be longer than a label.
+  const LONG: StringKey[] = ['room.panel.confirm.one', 'room.panel.confirm.many']
+
+  it('no English label is longer than 40 characters', () => {
+    expect(keys.filter((k) => en[k].length > 40 && !LONG.includes(k))).toEqual([])
+  })
+
+  // What the app says after an import, a product link or a door that didn't work out.
+  const isMessage = (k: StringKey) => k.startsWith('file.error.') || k.startsWith('link.error.') || k === 'opening.error.noRoom'
+
+  for (const lang of LANGUAGES) {
+    it(`${lang} messages have three words or fewer`, () => {
+      expect(keys.filter((k) => isMessage(k) && STRINGS[lang][k].split(' ').length > 3)).toEqual([])
+    })
+
+    it(`${lang} has no full sentences`, () => {
+      expect(keys.filter((k) => STRINGS[lang][k].endsWith('.'))).toEqual([])
+    })
+  }
+})
+
 describe('placeholders', () => {
   it('finds each {name} once, sorted', () => {
     expect(placeholders('{width} by {depth}, {width}')).toEqual(['depth', 'width'])

@@ -80,7 +80,7 @@ test('the sample table is renamed, resized, duplicated and the copy deleted, eac
   const width = panel.getByLabel('Width (cm)')
   await width.fill('5000')
   await width.press('Enter')
-  await expect(page.locator('#item-panel-message')).toHaveText('Each size must be from 1 to 1000 cm.')
+  await expect(page.locator('#item-panel-message')).toHaveText('Sizes: 1–1000 cm')
   await expect(width).toHaveAttribute('aria-invalid', 'true')
   expect(await changes(page)).toBe(afterRename)
 

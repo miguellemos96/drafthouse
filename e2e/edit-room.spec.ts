@@ -69,7 +69,7 @@ test('select the second sample room, rename it, change its height and delete it'
   const heightBox = panel.getByLabel('Wall height (cm)')
   await heightBox.fill('120')
   await heightBox.press('Enter')
-  await expect(page.locator('#room-panel-message')).toHaveText('The height must be from 180 to 500 cm.')
+  await expect(page.locator('#room-panel-message')).toHaveText('Height: 180–500 cm')
   expect((await saved(page)).plan.rooms[1].height).toBe(250)
   expect(await changes(page)).toBe(before + 1)
 
@@ -86,7 +86,7 @@ test('select the second sample room, rename it, change its height and delete it'
   await frames(page)
 
   await page.getByRole('button', { name: 'Delete room' }).click()
-  await expect(page.getByRole('alertdialog')).toContainText('Delete “Room 2”? 2 items inside it go with it, in every version.')
+  await expect(page.getByRole('alertdialog')).toContainText('Delete “Room 2” and 2 items, in every version?')
   await page.screenshot({ path: 'test-results/room-delete-confirm.png' })
   await page.getByRole('alertdialog').getByRole('button', { name: 'Cancel' }).click()
   await expect(page.getByRole('alertdialog')).toBeHidden()

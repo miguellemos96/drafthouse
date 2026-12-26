@@ -219,7 +219,7 @@ export function mountItemPanel(
       invalid.length > 0 ? t('item.form.error.size', { min: ITEM_SIZE_LIMITS.min, max: ITEM_SIZE_LIMITS.max }) : '',
     ]
       .filter(Boolean)
-      .join(' ')
+      .join(' · ')
   }
 
   /** The measured item's ui, made when one of its template is first shown. */

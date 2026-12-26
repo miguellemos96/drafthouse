@@ -29,20 +29,20 @@ test('the KIVIK sofa is added through the form with its layout and measurements,
   await expect(form.getByRole('radio', { name: 'Straight' })).toBeChecked()
   await expect(form.locator('.sizes label')).toHaveCount(0)
   const measures = form.locator('#item-measurements')
-  await expect(measures.getByLabel('Width (cm)')).toHaveValue('210')
-  await expect(measures.getByLabel('Depth (cm)')).toHaveValue('95')
-  await expect(measures.getByLabel('Height (cm)')).toHaveValue('83')
-  await expect(measures.getByLabel('Height of the seat (cm)')).toHaveValue('41.5')
-  await expect(measures.getByLabel('Depth of the seat (cm)')).toHaveValue('75')
-  await expect(measures.getByLabel('Width of each arm (cm)')).toHaveValue('20')
-  await expect(measures.getByLabel('Height of the arms (cm)')).toHaveValue('62')
+  await expect(measures.getByRole('spinbutton', { name: 'Width (cm)', exact: true })).toHaveValue('210')
+  await expect(measures.getByRole('spinbutton', { name: 'Depth (cm)', exact: true })).toHaveValue('95')
+  await expect(measures.getByRole('spinbutton', { name: 'Height (cm)', exact: true })).toHaveValue('83')
+  await expect(measures.getByLabel('Seat height (cm)')).toHaveValue('41.5')
+  await expect(measures.getByLabel('Seat depth (cm)')).toHaveValue('75')
+  await expect(measures.getByLabel('Arm width (cm)')).toHaveValue('20')
+  await expect(measures.getByLabel('Arm height (cm)')).toHaveValue('62')
   await expect(measures.locator('label')).toHaveCount(7)
-  await expect(measures.getByRole('img', { name: 'Which measurement is which' })).toBeVisible()
+  await expect(measures.getByRole('img', { name: 'Dimensions' })).toBeVisible()
 
   // The chaise longue on the left adds its width and depth.
   await form.getByRole('radio', { name: 'Chaise longue, left' }).check()
-  await expect(measures.getByLabel('Width of the chaise longue (cm)')).toHaveValue('90')
-  await expect(measures.getByLabel('Depth of the chaise longue (cm)')).toHaveValue('160')
+  await expect(measures.getByLabel('Chaise width (cm)')).toHaveValue('90')
+  await expect(measures.getByLabel('Chaise depth (cm)')).toHaveValue('160')
   await expect(measures.locator('label')).toHaveCount(9)
 
   // The KIVIK's numbers.
@@ -50,24 +50,24 @@ test('the KIVIK sofa is added through the form with its layout and measurements,
     ['Width (cm)', '280'],
     ['Depth (cm)', '95'],
     ['Height (cm)', '83'],
-    ['Height of the seat (cm)', '45'],
-    ['Depth of the seat (cm)', '60'],
-    ['Width of each arm (cm)', '24'],
-    ['Height of the arms (cm)', '62'],
-    ['Width of the chaise longue (cm)', '90'],
-    ['Depth of the chaise longue (cm)', '163'],
+    ['Seat height (cm)', '45'],
+    ['Seat depth (cm)', '60'],
+    ['Arm width (cm)', '24'],
+    ['Arm height (cm)', '62'],
+    ['Chaise width (cm)', '90'],
+    ['Chaise depth (cm)', '163'],
   ]
-  for (const [label, value] of kivik) await measures.getByLabel(label).fill(value)
+  for (const [label, value] of kivik) await measures.getByRole('spinbutton', { name: label, exact: true }).fill(value)
   await form.getByLabel('Name').fill('KIVIK')
 
   // A seat higher than the sofa: the message names it, and Add is blocked.
   const add = form.getByRole('button', { name: 'Add', exact: true })
   const message = page.locator('#item-form-message')
-  await measures.getByLabel('Height of the seat (cm)').fill('90')
+  await measures.getByLabel('Seat height (cm)').fill('90')
   await expect(message).toBeVisible()
-  await expect(message).toContainText('Height of the seat')
+  await expect(message).toContainText('Seat height')
   await expect(add).toBeDisabled()
-  await measures.getByLabel('Height of the seat (cm)').fill('45')
+  await measures.getByLabel('Seat height (cm)').fill('45')
   await expect(message).toBeHidden()
   await expect(add).toBeEnabled()
 
@@ -102,9 +102,9 @@ test('the KIVIK sofa is added through the form with its layout and measurements,
   const panel = page.locator('#item-panel')
   await expect(panel.getByRole('radio', { name: 'Chaise longue, left' })).toBeChecked()
   await expect(panel.locator('.sizes label')).toHaveCount(0)
-  const seatDepth = panel.getByLabel('Depth of the seat (cm)')
+  const seatDepth = panel.getByLabel('Seat depth (cm)')
   await expect(seatDepth).toHaveValue('60')
-  await expect(panel.getByLabel('Depth of the chaise longue (cm)')).toHaveValue('163')
+  await expect(panel.getByLabel('Chaise depth (cm)')).toHaveValue('163')
 
   // One change, then Ctrl+Z brings back 60.
   await seatDepth.fill('65')
@@ -118,7 +118,7 @@ test('the KIVIK sofa is added through the form with its layout and measurements,
   // A seat depth deeper than the sofa is refused with a message.
   await seatDepth.fill('120')
   await seatDepth.press('Enter')
-  await expect(page.locator('#item-panel-message')).toContainText('Depth of the seat')
+  await expect(page.locator('#item-panel-message')).toContainText('Seat depth')
   expect((await items(page))[0].measurements?.seatDepth).toBe(60)
 
   const panelShot = await panel.screenshot({ path: 'test-results/measured-sofa-panel.png' })
@@ -141,7 +141,7 @@ test.describe('on a Pixel 7', () => {
     const panel = page.locator('#item-panel')
     const text = panel.locator('#item-panel-measurements li')
     await expect(text.first()).toHaveText('Layout: Straight')
-    await expect(text).toContainText(['Width (cm): 210', 'Depth (cm): 95', 'Height (cm): 83', 'Height of the seat (cm): 41.5'])
+    await expect(text).toContainText(['Width (cm): 210', 'Depth (cm): 95', 'Height (cm): 83', 'Seat height (cm): 41.5'])
     await expect(panel.locator('input, button')).toHaveCount(0)
   })
 })

@@ -108,7 +108,7 @@ test('rename, and delete with confirmation; undo brings the deleted version back
   await bar.getByRole('button', { name: 'Delete', exact: true }).click()
   const confirm = page.locator('#version-confirm')
   await expect(confirm).toBeVisible()
-  await expect(confirm).toContainText('Delete the version "New kitchen"')
+  await expect(confirm).toContainText('Delete “New kitchen” and its items?')
   // While it asks, the other actions are out of the way.
   await expect(bar.getByRole('button', { name: 'Duplicate' })).toBeHidden()
   await page.screenshot({ path: 'test-results/versions-confirm.png' })

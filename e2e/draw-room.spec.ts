@@ -115,7 +115,7 @@ test('a bow-tie outline is refused with a message; Backspace and Escape', async 
   await frames(page)
 
   for (const corner of [[800, -200], [1100, 100], [1100, -200], [800, 100], [800, -200]] as [number, number][]) await clickFloor(page, ...corner)
-  await expect(page.locator('#draw-room-message')).toHaveText('A room’s walls must not cross each other.')
+  await expect(page.locator('#draw-room-message')).toHaveText('Walls cross')
   expect(await roomCount(page)).toBe(2)
 
   // Backspace removes the last corner; the outline is now (800,-200), (1100,100), (1100,-200).

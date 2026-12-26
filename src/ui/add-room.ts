@@ -58,7 +58,7 @@ export function mountAddRoom(parent: HTMLElement, store: Store): AddRoomPanel {
     if (!nameEdited) name.input.value = defaultName()
     for (const f of FIELDS) sizes[f].text.textContent = t(`room.add.${f}` satisfies StringKey)
     submit.textContent = t('room.add.submit')
-    message.textContent = errors.map((f) => t(`room.add.error.${f}` satisfies StringKey, QUICK_ROOM_LIMITS[f])).join(' ')
+    message.textContent = errors.map((f) => t(`room.add.error.${f}` satisfies StringKey, QUICK_ROOM_LIMITS[f])).join(' · ')
     message.hidden = errors.length === 0
     for (const f of FIELDS) sizes[f].input.setAttribute('aria-invalid', String(errors.includes(f)))
   }
