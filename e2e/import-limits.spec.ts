@@ -55,7 +55,7 @@ test('a home that is too large shows a short error and keeps the current home', 
   const message = page.locator('#file-message')
 
   await importFile(page, Buffer.alloc(2 * 1024 * 1024 + 1, ' '))
-  await expect(message).toHaveText('Home too large.')
+  await expect(message).toHaveText('Home too large')
   // No panel covers it.
   const onTop = await message.evaluate((el) => {
     const { left, right, top, bottom } = el.getBoundingClientRect()
@@ -66,10 +66,10 @@ test('a home that is too large shows a short error and keeps the current home', 
   await page.screenshot({ path: 'test-results/import-too-large.png' })
 
   await importFile(page, Buffer.from('{'))
-  await expect(message).not.toHaveText('Home too large.')
+  await expect(message).not.toHaveText('Home too large')
   const items = Array.from({ length: 501 }, (_, i) => ({ ...before.versions[0]!.items[0]!, id: `item-${i}` }))
   await importFile(page, Buffer.from(JSON.stringify({ ...before, versions: [{ ...before.versions[0]!, items }] })))
-  await expect(message).toHaveText('Home too large.')
+  await expect(message).toHaveText('Home too large')
   expect(await getHome(page)).toEqual(before)
 })
 

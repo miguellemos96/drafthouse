@@ -283,7 +283,7 @@ export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormV
       errors.includes('price') ? t('item.form.error.price') : '',
     ]
       .filter(Boolean)
-      .join(' ')
+      .join(' · ')
     message.hidden = errors.length === 0 && measureErrors.length === 0
     for (const f of SIZE_FIELDS) sizes[f].input.setAttribute('aria-invalid', String(errors.includes(f) || measureErrors.includes(f)))
     for (const ui of measuredUis.values()) {

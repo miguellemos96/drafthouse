@@ -1,6 +1,6 @@
 # Kids' room
 
-Researched 2026-12-20 (two passes) and 2026-12-23 (third and fourth passes). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, Carrefour, El Corte Inglés and MediaMarkt (see Sources). Typical market ranges, not a standard. For beds, width is the short side and depth the long side, as in the app's `bed`.
+Researched 2026-12-20 (two passes) and 2026-12-23 (third and fourth passes); fifth pass 2026-12-26 (inside measurements of bunk and trundle beds). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, Carrefour, El Corte Inglés and MediaMarkt (see Sources). Typical market ranges, not a standard. For beds, width is the short side and depth the long side, as in the app's `bed`.
 
 ## What the app has
 
@@ -114,6 +114,62 @@ What this changes for the drawing:
 - **Easel and climbing triangle:** both are a pair of sloped frames; low priority.
 - Not covered: L-shaped bunks (no complete size sheet found), children's clothes rails and dolls' houses (no sizes found).
 
+## Fifth pass (2026-12-26): how a bunk bed and a trundle bed split into parts
+
+The kinds are covered; this pass collects the inside measurements a drawing needs. Only the KURA page was opened; the rest comes from search summaries. Rules marked "worked out" are ours. These are proportions for drawing, not safety advice.
+
+**Bunk bed, inside measurements**
+
+| Measurement | Seen | Use |
+|---|---|---|
+| Upper bed height | 111 (wood), 126.5 (metal) | total height − 28 (worked out) |
+| Between the two beds | 86 (low IKEA bunk, 130.5 high), 89.5 (metal) | 88 |
+| Guard rail | 28 high (wood); at least 16 above the mattress | 28 above the upper bed base |
+| Upper mattress | at most 11 (low bunk), 12 (mid-height bed) | 12 |
+| Gap between rail bars | under 7 (paediatricians' guide) | 1 or 2 level rails, not upright bars |
+| Ladder steps | 19, 23, 23, 19 apart (metal); 30–45 advised in a shop guide | 23 apart, step 3 thick |
+| Ladder place | fixed, on the long side (paediatricians' guide) | long side, near one end |
+| Free height under a mid-height bed | 83 (116 high in total) | 83 |
+
+- Worked out: lower bed base = upper bed base − 88. At 157 high the upper base is at 129 and the lower one at 41; at 130 they are at 102 and 14, which matches a low bunk almost on the floor.
+- Worked out: ladder steps = upper base ÷ 23, rounded, minus 1. A 157 high bunk has 5, a 116 high bed 3.
+- Post, rail and ladder thickness: no page states them. Pick real sizes when drawing, and keep them fixed at any size.
+
+**Trundle bed, inside measurements**
+
+| Measurement | Seen | Use |
+|---|---|---|
+| Lower mattress | at most 10, 14 or 15; one allows 22 with its base | 12 |
+| Upper mattress | at most 20 | 18 |
+| Space for the lower bed | 30 high (one listing) | front panel 30 high |
+| Total height | under 55 with the lower bed only; 65 with drawers as well | 55, or 65 with drawers |
+
+- Closed, the lower bed is just a front panel. Pulled out, it adds about 90 to the depth, so it needs the same closed/open choice as the folding beds.
+- With drawers, there are two rows of fronts: the lower bed's long panel, and 2–3 drawers.
+
+**Cot**
+
+- Sides stand at least 50 above the mattress base in its low position (summary of the European cot standard).
+- Bar spacing: no European figure found. The Australian rules allow 5 to 9.5 between bars. About 6 draws well (our choice), so the bar count follows the length and the bars never stretch.
+
+**What the app has now**
+
+| Piece | Today | For kids' pieces |
+|---|---|---|
+| `legs` | corner legs with a fixed thickness | does the posts of a bunk or a cot |
+| `modules` | equal pieces along a **width** | does drawer fronts; bars and ladder steps can use its positions with their own thickness |
+| `padded` with the `mattress` edge | used by `bed` | does every mattress |
+
+No new toolkit piece is needed for a bunk or a trundle bed.
+
+**Ready to file: bunk bed**
+
+- Title: "Draw a bunk bed: bunk and loft styles".
+- Styles: bunk (two beds) and loft (one bed, free space below). Four posts, level guard rails on all sides with an opening at the ladder, ladder on the long side inside the item's size.
+- Sizes: bunk 97–105 × 200–210 × 130–165, default 97 × 206 × 157; loft 97–105 × 200–210 × 116–195, default 99 × 207 × 182.
+- Tests: two mattresses in the bunk and one in the loft; step count at 116, 157 and 182 high; posts, rails and steps keep their thickness at 145 wide.
+- Later, as options: panel ends, drawers below, triple, offset.
+
 ## Gaps and what was filed
 
 Nothing filed this round: catalog issues are at the cap of 5 (#147, #148, #149, #150, #153).
@@ -136,8 +192,13 @@ Third pass: nothing filed, still at the cap of 5 (same issues). Bunk bed stays f
 
 Fourth pass: nothing filed, still at the cap of 5 (same issues). Bunk bed stays first, posts style with bed count and height; panel ends and drawers next. Then trundle bed, cot (with the bedside size) and folding bed (both directions).
 
+Fifth pass (2026-12-26): nothing filed, still at the cap of 5 (same issues). The bunk bed is ready to file as written above; the order is unchanged.
+
 ## Sources
 
+- Fifth pass, bunk beds: [IKEA KURA](https://www.ikea.com/es/en/p/kura-reversible-bed-white-pine-80253809/) (opened), [IKEA TUFFING](https://www.islas.ikea.es/menorca/es/pd/tuffing-litera-con-somier-90cm-gris-oscuro-art-00239233), [Carrefour wooden bunk](https://www.carrefour.es/litera-madera-blanca-90x190cm/8435437117557/p), [Carrefour metal bunk Adam](https://www.carrefour.es/litera-adam-90-x-190-cm-metal-blanco/3701577628945/p), [Spanish paediatricians: bunk beds](https://enfamilia.aeped.es/printpdf/prevencion/literas), [Colchonexpres: bunk bed guide](https://www.colchonexpres.com/blog/seguridad-litera-infantil/amp). The search summary did not always say which shop a figure came from; check before filing.
+- Fifth pass, trundle beds: [MediaMarkt Lopa](https://www.mediamarkt.es/es/product/_cama-nido-miroytengo-lopa-201-cm-melamina-multicolor-176204353.html), [IKEA SLÄKT](https://www.islas.ikea.es/lagomera/es/pd/slakt-cama-nido-con-almacenaje-somier-luroy-blanco-spr-89227731), [El Corte Inglés New Planet](https://www.elcorteingles.es/hogar/A35641581-litera-con-cama-nido-new-planet-el-corte-ingles), [El Corte Inglés Noel](https://www.elcorteingles.es/hogar/A48722515-cama-nido-con-cajones-noel-el-corte-ingles), [Leroy Merlin Nube](https://www.leroymerlin.es/productos/cama-nido-nube-blanco-rosa-65x199x96-cm-alto-x-largo-x-ancho-85051968.html), [Colchonexpres: trundle mattresses](https://www.colchonexpres.com/blog/que-colchones-poner-en-una-cama-nido-doble/amp)
+- Fifth pass, cots: [CATAS summary of EN 716-1](https://catas.com/uploads/media/lettinieng.pdf), [Australian household cot rules](https://productsafety.gov.au/standards/household-cots)
 - Bunk and loft beds: [IKEA MYDAL](https://www.islas.ikea.es/lagomera/es/pd/mydal-litera-con-somier-90cm-art-00102452), [IKEA VITVAL](https://www.islas.ikea.es/lapalma/es/pd/vitval-estructura-de-litera-blanco-gris-claro-art-80411272), [IKEA TUFFING](https://www.islas.ikea.es/menorca/es/pd/tuffing-litera-con-somier-90cm-gris-oscuro-art-00239233), [IKEA KURA](https://www.islas.ikea.es/lagomera/es/pd/kura-cama-reversible-blanco-art-80253809), [IKEA SMÅSTAD loft](https://www.islas.ikea.es/menorca/es/pd/smastad-cama-alta-blanco-blanco-spr-59428873), [Carrefour wooden bunk 90×190](https://www.carrefour.es/litera-madera-blanca-90x190cm/8435437117557/p), [Carrefour house bunk](https://www.carrefour.es/litera-casita-madera-blanco-90x190-90x190cm/8437025524174/p), [IKEA children's sleep guide](https://www.ikea.com/cl/es/files/pdf/62/dd/62dd1ece/childrens_sleep_buying_guide_cl.pdf)
 - Trundle and compact beds: [Leroy Merlin Lyra 218.5×99.6×95](https://www.leroymerlin.es/productos/cama-nido-con-cajones-lyra-blanco-218-5x99-6x95-cm-82711055.html), [Leroy Merlin Leka 67×195×95](https://www.leroymerlin.es/productos/cama-nido-leka-blanco-67-x-195-x-95-cm-87765506.html), [Leroy Merlin Ares 69×198×96](https://www.leroymerlin.es/productos/cama-nido-ares-plus-blanco-basalto-69x198x96-cm-alto-x-largo-x-ancho-85047129.html), [Leroy Merlin Elliot 199×96×65](https://www.leroymerlin.es/productos/mobelcenter-cama-nido-juvenil-elliot-2-camas-1-cajon-1-estante-color-blanco-artik-y-blanco-velho-ancho-199cm-x-fondo-96cm-x-alto-65cm-1383-93213201.html), [MediaMarkt Valky](https://www.mediamarkt.es/es/product/_cama-nido-miroytengo-valky-con-2-caj-blancogris-dormitorio-90x200190-cm-203-cm-melamina-blanco-gris-174078999.html)
 - Floor beds: [Hola: Montessori beds](https://www.hola.com/seleccion/20241002721542/mejores-camas-montessori/), [MediaMarkt tipi bed 80×190](https://www.mediamarkt.es/es/product/_cama-nido-miroytengo-infantil-tipi-color-materoble-80x190-cm-198-cm-melamina-blanco-madera-174658949.html)

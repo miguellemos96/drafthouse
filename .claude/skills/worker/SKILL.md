@@ -34,7 +34,7 @@ When you find work outside this issue (a bug you noticed, a missing piece, "this
 
 - the work needs something only the owner can provide: an account, a password, a key, a payment, a purchase;
 - it would contradict a decision in `docs/spec.md` or the issue;
-- it needs an existing test changed (`tests-change-approved` is the owner's);
+- it needs an existing test changed, and the issue doesn't have the `tests-change-approved` label (only the owner adds it);
 - it would change the factory's own machinery or deploy files (`.claude/`, `.github/`, `scripts/factory/`, `CLAUDE.md`, `render.yaml`, `.node-version`);
 - the issue can't be checked at all: no "done when" or acceptance scenarios, and the spec doesn't settle it.
 
@@ -67,9 +67,11 @@ If "done" isn't checkable (a bug needs steps, expected and actual; anything else
 
 - **bug:** no red, no fix. First write a test that fails on the bug, at the level where the bug shows (use the `diagnosing-bugs` and `tdd` skills). If you can't make it fail, park with what you tried.
 - **feature:** turn each acceptance scenario into a test, then implement (`tdd` skill).
-- **refactor / chore / docs:** keep behavior the same. Existing tests must pass unchanged.
+- **refactor / chore / docs:** keep behavior the same. Existing tests must pass unchanged, except ones the owner approved changing (below).
 
 Never weaken or delete an existing test to make it pass. If an existing test contradicts the issue, park and explain why: changing it is the owner's call.
+
+**If the issue has `tests-change-approved`,** the owner has approved the test changes that the issue, or the newest `Parked:` comment by `miguellemos96`, describes. Where that comment offers numbered choices, the label picks the one that asks for it. The label also wins over a "done when" line that says existing tests stay unchanged. Make only those changes, and keep every check as strict as it was. List each changed test in the PR's `## Decisions`, with what it checked before and what it checks now: the PR can merge without the owner seeing it. If you need a test change beyond that, park.
 
 Run the checks from `CLAUDE.md` → Commands before committing.
 

@@ -61,7 +61,7 @@ test('a product with labelled sizes fills the form, waits for the confirm, and s
 
   await readLink(page)
   // Loading: the button says so and can't be pressed again.
-  const loading = page.getByRole('button', { name: 'Reading the page…' })
+  const loading = page.getByRole('button', { name: 'Reading…' })
   await expect(loading).toBeDisabled()
   release()
 
@@ -70,9 +70,9 @@ test('a product with labelled sizes fills the form, waits for the confirm, and s
   await expect(page.getByRole('button', { name: 'Add from link' })).toBeEnabled()
   await expect(form.getByLabel('Name')).toHaveValue('Kivik sofa')
   await expect(form.getByLabel('Type')).toHaveValue('sofa')
-  await expect(form.getByLabel('Width (cm)')).toHaveValue('210')
-  await expect(form.getByLabel('Depth (cm)')).toHaveValue('95')
-  await expect(form.getByLabel('Height (cm)')).toHaveValue('83')
+  await expect(form.getByRole('spinbutton', { name: 'Width (cm)', exact: true })).toHaveValue('210')
+  await expect(form.getByRole('spinbutton', { name: 'Depth (cm)', exact: true })).toHaveValue('95')
+  await expect(form.getByRole('spinbutton', { name: 'Height (cm)', exact: true })).toHaveValue('83')
   await expect(form.getByLabel('Colour')).toHaveValue('#556677')
   await expect(form.getByLabel('Price (optional)')).toHaveValue('499')
   await expect(form.getByLabel('Currency')).toHaveValue('EUR')
@@ -81,7 +81,7 @@ test('a product with labelled sizes fills the form, waits for the confirm, and s
   // Everything is filled in, yet Add waits for the confirm.
   const add = form.getByRole('button', { name: 'Add', exact: true })
   await expect(add).toBeDisabled()
-  await form.getByLabel('I checked the kind of item and its three sizes').check()
+  await form.getByLabel('Kind, layout and sizes checked').check()
   await expect(add).toBeEnabled()
   await page.screenshot({ path: 'test-results/add-from-link-form.png' })
   await testInfo.attach('add-from-link-form', { path: 'test-results/add-from-link-form.png', contentType: 'image/png' })
@@ -106,7 +106,7 @@ test('a product with labelled sizes fills the form, waits for the confirm, and s
   const photo = panel.getByRole('img', { name: 'Product photo' })
   await expect(photo).toHaveAttribute('src', PHOTO_URL)
   await expect(photo).toHaveJSProperty('naturalWidth', 1)
-  const link = panel.getByRole('link', { name: 'Open the product page' })
+  const link = panel.getByRole('link', { name: 'Product page' })
   await expect(link).toHaveAttribute('href', PAGE_URL)
   await expect(link).toHaveAttribute('target', '_blank')
   await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
@@ -140,7 +140,7 @@ test('unlabeled numbers show as chips; once assigned and confirmed the item take
 
   const add = form.getByRole('button', { name: 'Add', exact: true })
   await expect(add).toBeDisabled()
-  await form.getByLabel('I checked the kind of item and its three sizes').check()
+  await form.getByLabel('Kind and sizes checked').check()
   await page.screenshot({ path: 'test-results/add-from-link-chips.png' })
   await testInfo.attach('add-from-link-chips', { path: 'test-results/add-from-link-chips.png', contentType: 'image/png' })
   await add.click()
@@ -153,7 +153,7 @@ test('unlabeled numbers show as chips; once assigned and confirmed the item take
   const panel = page.locator('#item-panel')
   await expect(panel).toBeVisible()
   await expect(panel.locator('#item-photo')).toBeHidden()
-  await expect(panel.getByRole('link', { name: 'Open the product page' })).toHaveAttribute('href', PAGE_URL)
+  await expect(panel.getByRole('link', { name: 'Product page' })).toHaveAttribute('href', PAGE_URL)
 })
 
 test('a blocked-address error opens an empty form with the link kept and a translated message', async ({ page }) => {
@@ -164,7 +164,7 @@ test('a blocked-address error opens an empty form with the link kept and a trans
   const form = page.locator('#item-form')
   await expect(form).toBeVisible()
   const message = page.locator('#item-form-link-message')
-  await expect(message).toHaveText('That link points to a private or local address, so it was not read.')
+  await expect(message).toHaveText('Private address')
   await expect(page.getByLabel('Product link')).toHaveValue(PAGE_URL)
   await expect(form.getByLabel('Name')).toHaveValue('')
   await expect(form.getByLabel('Type')).toHaveValue('box')
@@ -172,12 +172,12 @@ test('a blocked-address error opens an empty form with the link kept and a trans
   await expect(form.getByRole('button', { name: 'Add', exact: true })).toBeDisabled()
 
   await page.locator('#language').selectOption('es')
-  await expect(message).toHaveText('Ese enlace apunta a una dirección privada o local, así que no se ha leído.')
+  await expect(message).toHaveText('Dirección privada')
   await page.locator('#language').selectOption('pt')
-  await expect(message).toHaveText('Esse link aponta para um endereço privado ou local, por isso não foi lido.')
+  await expect(message).toHaveText('Endereço privado')
 
   // Filled in by hand and confirmed, the item keeps the link.
-  await form.getByLabel('Confirmei a categoria do objeto e as três medidas').check()
+  await form.getByLabel('Categoria e medidas confirmadas').check()
   await form.getByRole('button', { name: 'Adicionar', exact: true }).click()
   await expect(form).toBeHidden()
   const [box] = await items(page)
@@ -188,7 +188,7 @@ test('Add item without a link still needs no confirm', async ({ page }) => {
   await ready(page)
   await page.getByRole('button', { name: 'Add item' }).click()
   const form = page.locator('#item-form')
-  await expect(form.getByLabel('I checked the kind of item and its three sizes')).toBeHidden()
+  await expect(form.getByLabel('Kind and sizes checked')).toBeHidden()
   await form.getByRole('button', { name: 'Add', exact: true }).click()
   await expect(form).toBeHidden()
   expect(await items(page)).toHaveLength(1)

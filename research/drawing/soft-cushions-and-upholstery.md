@@ -1,6 +1,6 @@
 # Soft cushions and upholstery
 
-Researched 2026-12-19, revisited 2026-12-20, twice on 2026-12-21 and twice on 2026-12-23. **Building #155? Read "Revisit, 2026-12-23" and the "Evening check" after it first: they correct parts of the sketch.** Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md).
+Researched 2026-12-19, revisited 2026-12-20, twice on 2026-12-21 twice on 2026-12-23 and on 2026-12-26. **Building #155? Read "Revisit, 2026-12-23", the "Evening check" and the "Layout check" first: they correct parts of the sketch.** Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md).
 
 ## How the app draws today
 
@@ -180,6 +180,50 @@ Not tried: chaise and corner layouts, armchairs, piping.
 #### Issues
 
 None filed: the `drawing` label is at its cap (#155, #247, #284).
+
+### Layout check, 2026-12-26: chaise, corner and armchair
+
+The owner has now approved the test changes for #155, so it can be built. The last check only tried a straight sofa. This one drew an armchair, a 280 × 163 chaise sofa and a 260 × 220 corner sofa in the app, split and crowned, and compared them with today's blocks. All three read as upholstery, with no holes at the corner. Judged from screenshots on a desktop PC, high quality.
+
+#### Rules that worked
+
+| Piece | Rule |
+|---|---|
+| Seat cushion | 14 cm thick, at most half the seat height. Its top is at `seatHeight` |
+| **Seat cushions run under the back cushions, up to the frame** | **Corrects "not under the back" in the last check.** Stopping at the back cushion's front leaves a hollow you can see into on the armchair and the chaise |
+| Back cushion | thickness = `depth − seatDepth − 6`, kept between 12 and 22; the frame gets the rest. Its front stays at `seatDepth`, so the measurement is still right. A default sofa has a 20 cm back: 14 cushion, 6 frame |
+| Thin or low backs | Under 18 cm deep, or less than 18 cm above the seat: one padded back, as today |
+| Count | `modules(free width, 65, 1, 16, 0.75)`. Back cushions use the same pieces, so the seams line up |
+| Chaise | One long seat cushion and one back cushion of its own. The main seat is counted from the chaise's edge to the arm |
+| Corner | One corner cushion as deep as the seat both ways. Each side is counted from it to its arm |
+| Corner back | The main back's cushion runs to the side's frame, and the side's first cushion starts in front of it. Ending both at the seat would leave a square hole behind them |
+| Leftover of 35 cm or less beside the corner | Joins the corner cushion, instead of becoming a sliver |
+| Crown direction | Up on seats, towards the room on backs: +Z on the main back, ±X on a corner's side. `mirrorX` only moves centres, so it must flip this too |
+
+#### Sizes it gives
+
+| Sofa | Seat cushion widths (cm) | Parts now → split |
+|---|---|---|
+| Armchair 80 | 56 | 4 → 6 |
+| 140 / 160 / 180 | 2 × 50 / 60 / 70 | 4 → 8 |
+| 210 / 235 / 260 | 3 × 56 / 65 / 73 | 4 → 10 |
+| 300 | 4 × 64 | 4 → 12 |
+| Chaise 280 × 163 | 66 (chaise), 3 × 55 | 5 → 13 |
+| Corner 260 × 220 | corner, 2 × 72, 2 × 52 | 6 → 17 |
+| Corner 210 × 200 | corner, 94, 84 | 6 → 13 |
+
+- **#155's "55–75 cm wide each" can't hold at every width.** A 140 cm sofa gets two of 50, and a short corner side gets one of 94. Test the count, not the range.
+- **A corner sofa goes from 6 to 17 draw calls**, and again when shadows are redrawn. All parts share one shade and fabric, so merging brings it back to 1. That makes merging the next step after #155 and #295.
+
+#### Checked in Node
+
+85 694 valid combinations of layout, size and measurements: every part stays inside the sofa's box, seat tops are at `seatHeight`, and no two parts overlap. The exception is tiny corner sofas with no room for a seat, such as 40 × 41 cm with a 5 cm seat depth and 15 cm arms. Keep today's blocks when the corner cushion would be empty.
+
+Not tried: piping, low quality, or a real tablet.
+
+#### Issues
+
+None filed: the `drawing` label is at its cap (#155, #295, #311), and all of this belongs in #155.
 
 ## What makes upholstery read as soft
 

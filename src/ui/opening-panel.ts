@@ -71,7 +71,7 @@ export function mountOpeningPanel(parent: HTMLElement, store: Store, onDelete: (
 
   const showMessage = () => {
     message.hidden = problems.keys.length === 0
-    message.textContent = problems.keys.map((key) => t(key, { max: problems.max })).join(' ')
+    message.textContent = problems.keys.map((key) => t(key, { max: problems.max })).join(' · ')
   }
 
   for (const f of SIZE_FIELDS) {

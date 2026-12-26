@@ -28,6 +28,8 @@ First record the head SHA (`gh pr view P --json headRefOid`). The verdict holds 
 
 FAIL if the diff misses part of "done when". The factory may make judgment calls the issue doesn't settle, but each one must be logged in the PR's `## Decisions` section (Decided / Why / Other options). FAIL if the diff changes behavior or areas the issue doesn't ask for and the Decisions section doesn't log it, or if the section is missing. Tests, needed docs and small refactors the change requires are in scope. FAIL if an existing test was weakened or deleted without a scenario in the issue that contradicts it.
 
+**If the issue has `tests-change-approved`,** the PR can merge without the owner seeing its test changes, so you are the last check on them. Read every changed or removed line in an existing test. The label covers only what the issue, or the newest `Parked:` comment by `miguellemos96`, describes; within that, it wins over a "done when" line that says existing tests stay unchanged. FAIL if a test change goes beyond that, if a check became less strict than before, or if the PR's `## Decisions` doesn't list the changed test.
+
 ## 3. Red before the fix (bugs only)
 
 1. `git switch --detach $(git merge-base origin/main SHA)`. Run `git merge-base` in its own call first.

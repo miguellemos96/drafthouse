@@ -93,7 +93,7 @@ test('a wall panel is dragged onto a wall, along it, and onto the next wall; its
   // Its height on the wall: 300 is clamped to 250 - 80 = 170.
   const itemPanel = page.locator('#item-panel')
   await expect(itemPanel.getByLabel('Mount')).toHaveValue('wall')
-  const elevation = itemPanel.getByLabel('Height on the wall (cm)')
+  const elevation = itemPanel.getByLabel('Elevation (cm)')
   await elevation.fill('300')
   await elevation.press('Enter')
   await expect(elevation).toHaveValue('170')

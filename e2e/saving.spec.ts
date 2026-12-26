@@ -106,18 +106,18 @@ test('a file that is not a home shows a translated message and keeps the current
   await (await choosing).setFiles({ name: 'notes.drafthouse.json', mimeType: 'application/json', buffer: Buffer.from('{') })
 
   const message = page.getByRole('alert')
-  await expect(message).toHaveText('That file could not be read: it is not a DraftHouse file.')
+  await expect(message).toHaveText('Unsupported file')
   expect(await getHome(page)).toEqual(before)
   await page.screenshot({ path: 'test-results/import-error.png' })
 
   await page.locator('#language').selectOption('es')
-  await expect(message).toHaveText('No se pudo leer ese archivo: no es un archivo de DraftHouse.')
+  await expect(message).toHaveText('Archivo no compatible')
   await expect(page.getByRole('button', { name: 'Importar' })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Exportar' })).toBeVisible()
 
   const again = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: 'Importar' }).click()
   await (await again).setFiles({ name: 'future.drafthouse.json', mimeType: 'application/json', buffer: Buffer.from('{"formatVersion": 99}') })
-  await expect(message).toHaveText('Ese archivo se guardó con una versión más reciente de DraftHouse.')
+  await expect(message).toHaveText('Requiere versión posterior')
   expect(await getHome(page)).toEqual(before)
 })

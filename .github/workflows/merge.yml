@@ -14,7 +14,8 @@ name: merge
 # scripts/factory/holds.mjs (read from main, never from the PR):
 #   - a PR that changes .claude/, .github/, scripts/factory/, package files, CLAUDE.md, render.yaml or .node-version
 #   - a PR that deletes or renames an existing test, or removes a line from one other than an import line,
-#     unless it has the `tests-change-approved` label. Adding tests to an existing file doesn't hold.
+#     unless the PR, or the issue it was made for, has the `tests-change-approved` label. Adding tests to an
+#     existing file doesn't hold.
 #   - a research PR that changes anything outside research/
 # Run it by hand on a commit (Actions → merge → Run workflow) to re-check a PR after these rules change.
 on:
@@ -79,6 +80,12 @@ jobs:
           if [ -z "$pr" ]; then echo "no open factory or research PR at $SHA"; exit 0; fi
 
           labels=$(gh pr view "$pr" --repo "$REPO" --json labels --jq '.labels[].name')
+          # The owner's approval on an issue counts for its PR: the issue named in the branch, if the PR also closes it.
+          issue=$(sed -nE 's#^factory/([0-9]+)-.*$#\1#p' <<< "$ref")
+          if [ -n "$issue" ] && gh pr view "$pr" --repo "$REPO" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' | grep -qx "$issue"; then
+            approval=$(gh issue view "$issue" --repo "$REPO" --json labels --jq '.labels[].name | select(. == "tests-change-approved")')
+            labels="$labels"$'\n'"$approval"
+          fi
           hold=$(gh api "repos/$REPO/pulls/$pr/files" --paginate --jq '.[]' | REF="$ref" LABELS="$labels" node scripts/factory/holds.mjs)
           case "$ref" in
             research/*) action=merge ;;
