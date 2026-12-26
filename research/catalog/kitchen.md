@@ -1,6 +1,6 @@
 # Kitchen
 
-Researched 2026-12-19; second pass 2026-12-20; third pass 2026-12-21 (under-counter fridges, wine coolers, chest freezers, pantry cabinets); fourth pass 2026-12-23 (boilers, water heaters, hood types, taps, bins, worktop appliances). Sizes are width × depth × height in cm, from product pages and spec sheets of IKEA, Leroy Merlin, Obramat, El Corte Inglés, MediaMarkt and appliance makers (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20; third pass 2026-12-21 (under-counter fridges, wine coolers, chest freezers, pantry cabinets); fourth pass 2026-12-23 (boilers, water heaters, hood types, taps, bins, worktop appliances); fifth pass 2026-12-26 (front heights, drawer stacks, handles, hob sizes, breakfast bars, mini kitchens). Sizes are width × depth × height in cm, from product pages and spec sheets of IKEA, Leroy Merlin, Obramat, El Corte Inglés, MediaMarkt and appliance makers (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -118,8 +118,63 @@ What this changes for the plan:
 - **Tall units:** depth has two presets, 35 and 58–60.
 - **Order to file when slots open:** base unit, worktop, wall unit, corner base unit, then boiler and water heater, then the fridge styles.
 
+## Fifth pass (2026-12-26)
+
+Still no kitchen units in `src/model/templates.ts`; nothing filed (catalog issues at the cap of 5: #147, #148, #149, #150, #153). This pass collected what the base unit needs to be drawn right, so it is ready to file.
+
+### Fronts follow a grid
+
+| Shop | Step | Front heights | Base carcass | Plinth |
+|---|---|---|---|---|
+| Leroy Merlin | 12.8 | 12.8, 25.6, 38.4, 51.2, 76.8 | 76.8 (6 steps) | 10 or 15 |
+| IKEA | 10 | 10, 20, 40, 80 | 80 (8 steps) | 8 (88 in total) |
+
+- A front is about 0.3 smaller than its nominal size each way (59.7 × 76.5 for a 60 × 76.8 unit) and 1.8 thick. That is the gap between neighbours.
+- The front sits in front of the carcass: a 60 deep carcass is 61.6 deep with its front.
+- Drawer stacks, as shares of the carcass height (worked out from the front heights above, not quoted by a shop):
+
+| Fronts | Shares, top to bottom |
+|---|---|
+| 1 door | 1 |
+| 2 drawers | 1/2, 1/2 |
+| 3 drawers | 1/4, 1/4, 1/2 (IKEA grid) or 1/6, 1/3, 1/2 (Leroy Merlin grid) |
+| 4 drawers | 1/8, 1/8, 1/4, 1/2 |
+| drawer over a door | 1/4, 3/4 or 1/6, 5/6 (door height is the remainder, not checked in a shop) |
+
+### Other sizes
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Handle | short bar, long bar, or none (handleless) | holes 6.4, 9.6, 12.8, 16 or 32 apart; bar 10–33.5 long, 1–2.5 wide, 2–3.6 out | 14 × 1 × 3 | bar |
+| Hob, by width | domino 30 with 2 zones; 60 with 3 or 4; 70, 80 and 90 wide; slim 90 only 35 deep | 60: 59.2 × 52.2 × 5.1; 80: 79–82 × 51–53 | 60 × 52 | glass slab, 2–5 zones |
+| Hob with built-in extractor | dark slot in the middle; replaces the hood | 60, 70 or 80 wide; 79–82 × 51–53 × 22 | 80 × 52 | glass slab, zones, centre grille |
+| Breakfast bar or peninsula | worktop that sticks out on one side for stools; at worktop height or raised | overhang about 30; top at 90, or 100–115 raised; smallest useful top 90 × 40 | 120 × 40 × 90 | slab, end panel or legs |
+| Mini kitchen | one piece with sink and storage; metal frame with a rail above, or a cabinet with fridge and hob | 90–150 × 56–60 × 89 (139 with a rail) | 120 × 60 × 89 | carcass, worktop, sink, optional hob and fridge door |
+
+### What this changes for the plan
+
+- **Hob height:** a real hob is about 5 high, but its cut-out is as deep, so nearly all of it is below the worktop. The app's `hob` stands its full 5 above whatever it is on. Once a worktop exists, about 1 above it would look right.
+- **Hob zones:** the template always draws four. 30 wide needs two.
+- **Doors:** `modules(width, 50, 1, 2, gap)` in `src/model/toolkit.ts` gives one door up to 60 wide and two from 75, which matches the shops. Drawers never split: one front across the width.
+- **Breakfast bar:** no template of its own; a worktop on an end panel. Bar stools for it are #153.
+- **Mini kitchen:** low priority; a base unit, worktop and sink make one.
+- **Order to file when slots open** is unchanged: base unit, worktop, wall unit, corner base unit, boiler and water heater, fridge styles.
+
+### Base unit, ready to file
+
+- **Title:** Draw a kitchen base unit: doors and drawers, on a plinth or legs
+- **Sizes:** 30–120 × 58–62 × 85–95 without the worktop; default 60 × 60 × 88.
+- **Parts:** carcass; plinth 8–15 high set back 5–7, or four legs 12.5 high; fronts 1.8 thick with 0.3 gaps; a handle on each front.
+- **Fronts:** doors (count from the width), 2, 3 or 4 drawers with the shares above, or a drawer over a door.
+- **Handles:** across the top of a drawer; upright near the opening edge at the top of a door. Two doors open from the middle.
+- **Tests:** front count at 30, 60, 80 and 120 wide; drawer heights add up to the carcass; every part stays inside the size.
+
 ## Sources
 
+- Fifth pass, fronts and plinths: [Leroy Merlin door 60 × 76.8](https://www.leroymerlin.es/productos/puerta-para-mueble-de-cocina-toscane-blanco-mate-h-76-8-x-l-60-cm-79939986.html), [drawer front 12.8](https://www.leroymerlin.es/productos/frente-de-cajon-de-cocina-toscane-blanco-mate-h-12-8-x-l-60-cm-79939895.html), [drawer front 25.6](https://www.leroymerlin.es/productos/frente-de-cajon-de-cocina-tokyo-roble-h-25-6-x-l-60-cm-88491715.html), [drawer front 38.4](https://www.leroymerlin.es/productos/frente-de-cajon-de-cocina-sevilla-blanco-brillo-h-38-4-x-l-45-cm-79936374.html), [door 51.2](https://www.leroymerlin.es/productos/puerta-para-mueble-de-cocina-tokyo-negro-mate-h-51-2-x-l-60-cm-84429326.html), [plinth 10](https://www.leroymerlin.es/productos/zocalo-para-mueble-de-cocina-delinia-id-blanco-mate-240-x-10-cm-905830.html), [plinth 15](https://www.leroymerlin.es/productos/zocalo-para-mueble-de-cocina-delinia-id-pvc-blanco-blanco-satinado-240-x-15-cm-917083.html), [IKEA fronts](https://www.islas.ikea.es/elhierro/es/pd/enkoping-frente-de-cajon-blanco-art-50505781), [IKEA base unit with 4 drawers](https://www.ikea.com/es/es/p/metod-maximera-armario-bajo-cocina-4-cajones-blanco-veddinge-blanco-s59317969/)
+- Fifth pass, handles: [Leroy Merlin handles](https://www.leroymerlin.es/productos/cocinas/cocinas-modulares/tiradores-de-cocina/), [Rei 16](https://www.leroymerlin.es/productos/tirador-mueble-rei-amarillo-dorado-distancia-entre-eje-160-mm-18697294.html), [IKEA long bar 33.5](https://www.ikea.com/es/en/p/bagganas-handle-black-60338414), [IKEA short handle 10](https://www.ikea.com/cl/es/p/hackas-tirador-gris-oscuro-30342479)
+- Fifth pass, hobs: [Bosch 60 spec](https://media3.bosch-home.com/Documents/specsheet/es-ES/PID612BB1E.pdf), [Bosch 80 with extractor spec](https://media3.bosch-home.com/Documents/specsheet/es-ES/PXX875D67E.pdf), [Siemens 80 with extractor](https://www.siemens-home.bsh-group.com/es/es/product/cookingbaking/placas/extractor-integrado/EX80BNX68E), [Siemens 90 wide](https://www.siemens-home.bsh-group.com/es/inspiracion/blog/placas-90-cm-ancho), [Bosch hob widths](https://www.bosch-home.es/electrodomesticos/cocina/placas)
+- Fifth pass, bars and mini kitchens: [Planner 5D on kitchen bars](https://planner5d.com/blog/es/cocinas-con-barra/), [¡Hola! on kitchen bars](https://www.hola.com/decoracion/20260313889158/montar-barra-de-cocina/), [IKEA mini kitchen](https://www.islas.ikea.es/mallorca/es/pd/sunnersta-cocina-mini-spr-69139684), [Consumer on mini kitchens](https://www.consumer.es/bricolaje/minicocinas.html), [Designline catalogue](https://a.storyblok.com/f/329553/5a68d05343/ssc_designline_katalog_012025-esp-lq.pdf)
 - Fourth pass, heating: [Bosch Condens 4300i W](https://www.mediamarkt.es/es/product/_caldera-bosch-condens-4300i-w-2430-gas-natural-bosch-blanco-140159369.html), [Bosch Condens 1200 W](https://www.bosch-homecomfort.com/es/es/ocs/condens-1200-w-20064432-p/), [Baxi Neodens Plus](https://www.mediamarkt.es/es/product/_caldera-baxi-neodens-plus-2424-f-eco-sin-griferia-baxi-138-l-blanco-140159347.html), [Hermann Micraplus](https://nuevosvecinos.com/descargas/losaltosderivas/Caldera_Estanca_1404_Catalogo_Tarifa_Hermann.pdf), [Leroy Merlin 50 l heater, Elprom](https://www.leroymerlin.es/productos/termo-electrico-elprom-de-50-litros-vertical-en-color-blanco-96465064.html), [Leroy Merlin 50 l heater, Seico](https://www.leroymerlin.es/productos/termo-electrico-vertical-seico-de-50-litros-71281311.html), [Leroy Merlin 100 l heater, Cointra](https://www.leroymerlin.es/productos/termo-electrico-cointra-tnd-plus-100-l-vertical-clase-energetica-b-82201217.html), [Leroy Merlin 100 l heater, Tesy](https://www.leroymerlin.es/productos/termo-electrico-tesy-bilight-cloud-wifi-de-100-litros-de-capacidad-72325507.html)
 - Fourth pass, hoods and taps: [Bosch hood types](https://www.bosch-home.es/electrodomesticos/cocina/campanas/que-campana-comprar), [Balay hood guide](https://blog.balay.es/la-mejor-campana-extractora), [Leroy Merlin Chef tap](https://www.leroymerlin.es/productos/grifo-de-cocina-monomando-extraible-chef-cromo-89447286.html), [Cata CSE tap](https://www.lacoop.es/cata-cse-grifo-de-cocina-monomando-de-cano-alto-extraible-cromo.html), [Cata CPB tap](https://www.lacoop.es/cata-cpb-grifo-de-cocina-monomando-profesional-extraible-cromo.html)
 - Fourth pass, bins and appliances: [Brabantia Bo 30 l](https://www.elcorteingles.es/hogar/A58276209-cubo-de-basura-bo-30l-brabantia/), [Simplehuman 55 l](https://www.elcorteingles.es/hogar/A21124620-cubo-de-basura-con-pedal-55l-simplehuman), [Curver Decobin 25 l](https://elcorteingles.es/hogar/A10262035-cubo-de-basura-con-pedal-25l-decobin-curver), [Cecotec Cremmaet Compact](https://www.lacasadelelectrodomestico.com/Articulo~x~Cremmaet-compact~IDArticulo~201179.html), [Bosch MAF671B0 air fryer](https://media3.bosch-home.com/Documents/specsheet/es-PE/MAF671B0.pdf), [Cecotec air fryer](https://www.beep.es/03214-freidora-cecotec-dietetica-cecofry-advance-precision/p), [Cecotec multicooker](https://www.mediamarkt.es/es/product/_robot-de-cocina-cecotec-gm-h-fry-1000-w-6-l-27-modos-11-temperaturas-5-presiones-incluye-cabezal-de-aire-caliente-negro-1549521.html)
