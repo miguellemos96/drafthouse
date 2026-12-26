@@ -48,6 +48,8 @@ export interface Item {
    * snapping and the selection outline still use the item's rectangle.
    */
   outline?: Outline
+  /** One of its template's styles, such as `classic` for a sofa. Missing means the template's first style. */
+  style?: string
 }
 
 export interface FloorPoint {

@@ -193,4 +193,9 @@ export const pt: Strings = {
   'item.outline.square': 'Quadrado',
   'item.outline.rounded': 'Arredondado',
   'item.outline.oval': 'Oval',
+  'item.form.style': 'Estilo',
+  'item.style.modern': 'Moderno',
+  'item.style.classic': 'Clássico',
+  'item.style.scandi': 'Escandinavo',
+  'item.style.chaise': 'Chaise longue',
 }

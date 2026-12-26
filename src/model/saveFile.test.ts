@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { BACKUP_KEY, drawThenSave, HOME_KEY, loadHome, openHome, saveHome } from './autosave.ts'
 import { createStore } from './store.ts'
-import { addItem, newHome, type Home } from './home.ts'
+import { addItem, FORMAT_VERSION, newHome, type Home } from './home.ts'
 import { sampleHome } from './sample.ts'
 import { fileName, fromFile, migrate, MIGRATIONS, toFile, type Migration } from './saveFile.ts'
 
@@ -126,16 +126,19 @@ describe('measured items (format 2)', () => {
 })
 
 describe('migrations', () => {
-  it('MIGRATIONS[1] changes nothing: a version 1 file opens as version 2 with every item unchanged', () => {
-    const v2 = JSON.parse(toFile(furnished()))
-    const v1 = { ...v2, formatVersion: 1 }
+  it('MIGRATIONS[1] changes nothing: a version 1 file opens as version 3 with every item unchanged but the style of its sofa', () => {
+    const v3 = JSON.parse(toFile(furnished()))
+    const v1 = { ...v3, formatVersion: 1 }
     expect(MIGRATIONS[1](v1)).toEqual(v1)
-    expect(fromFile(JSON.stringify(v1))).toEqual({ ok: true, home: v2 })
+    const [version] = v3.versions
+    const home = { ...v3, versions: [{ ...version, items: [{ ...version.items[0], style: 'modern' }] }] }
+    expect(home.formatVersion).toBe(3)
+    expect(fromFile(JSON.stringify(v1))).toEqual({ ok: true, home })
   })
 
-  it('refuses a version 3 file as newer', () => {
-    const v3 = { ...JSON.parse(toFile(furnished())), formatVersion: 3 }
-    expect(fromFile(JSON.stringify(v3))).toEqual({ ok: false, error: 'newer-version' })
+  it('refuses a version 4 file as newer', () => {
+    const v4 = { ...JSON.parse(toFile(furnished())), formatVersion: 4 }
+    expect(fromFile(JSON.stringify(v4))).toEqual({ ok: false, error: 'newer-version' })
   })
 
   it('migrate runs MIGRATIONS[1] to turn a version 1 file into version 2', () => {
@@ -148,7 +151,7 @@ describe('migrations', () => {
 
   it('leaves a current file as it is', () => {
     const v1 = JSON.parse(toFile(furnished()))
-    expect(migrate(v1, MIGRATIONS, 2)).toEqual({ ok: true, file: v1 })
+    expect(migrate(v1, MIGRATIONS, FORMAT_VERSION)).toEqual({ ok: true, file: v1 })
   })
 })
 

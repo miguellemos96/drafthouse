@@ -25,6 +25,10 @@ export const setOutline = (item: Item, outline: Outline): Item => {
   return edited
 }
 
+/** The item in another of its template's styles. Its size stays the same. Any other style leaves it as it is. */
+export const setStyle = (item: Item, style: string): Item =>
+  templateFor(item.templateId).styles?.some((s) => s.id === style) ? { ...item, style } : item
+
 /** The name of a copy: the original's name with " (2)". */
 export const duplicateName = (name: string): string => `${name} (2)`
 
