@@ -34,7 +34,7 @@ Builders work bugs first, then your issues, then `catalog` and `drawing` ones, o
 
 It **holds for you**, with a comment, and **assigns the PR to you**, when a PR:
 - changes `.claude/`, `.github/`, `scripts/factory/`, the package files, `CLAUDE.md`, `render.yaml` or `.node-version`;
-- deletes or renames an existing test, or removes a line from one other than an import line, without `tests-change-approved` (adding tests to an existing file is fine);
+- deletes or renames an existing test, or removes a line from one other than an import line, without `tests-change-approved` on the PR or on the issue it was made for (adding tests to an existing file is fine);
 - is a research PR that changes anything outside `research/`.
 
 The rules live in [holds.mjs](scripts/factory/holds.mjs). Everything waiting for you: [PRs assigned to you](https://github.com/miguellemos96/drafthouse/pulls/assigned/miguellemos96). After changing the rules, re-check a held PR with Actions → merge → Run workflow and its head commit.

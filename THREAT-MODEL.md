@@ -179,7 +179,8 @@ Deployment facts:
   - I21 `merge.yml` holds for the owner, with one comment and an assignment, any PR that changes `.claude/`,
     `.github/`, `scripts/factory/`, the package files, `CLAUDE.md`, `render.yaml` or `.node-version` (under either
     name of a rename), or that renames or removes an existing test or removes a non-import line from one, without
-    the `tests-change-approved` label. Enforced: `scripts/factory/holds.mjs`, run by `.github/workflows/merge.yml`
+    the `tests-change-approved` label on the PR, or on the issue named in its branch that it also closes. With the
+    label on the issue only, the verifier is the last check on the test changes. Enforced: `scripts/factory/holds.mjs`, run by `.github/workflows/merge.yml`
     job `merge` from the default branch, never from the PR.
   - I22 CI runs on pull requests with a read-only token. Enforced: `.github/workflows/ci.yml` `permissions`.
   - I23 A factory PR merges only after its checks pass merged into the latest main, and only if main hasn't changed
