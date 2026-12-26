@@ -226,6 +226,62 @@ The edit time covers our own code up to the end of `store.set`. The frame drawn 
 1. File "Build rounded boxes from a table" as soon as a `drawing` slot frees up. Not filed today: #155, #247 and #284 fill the cap.
 2. Then merge parts by shade and surface (see performance-on-tablets.md).
 
+## Check 2026-12-26: #295's branch timed, and the same idea tried on round slabs
+
+`src/scene/items.ts` hasn't changed since the last check. #295 (rounded boxes from a table) has a pushed branch, `factory/295-rounded-box-table`, with no PR yet. It was parked for approval to change tests, and the issue now has that label. Measured in Node 26 on a desktop PC; nothing was rendered this round.
+
+### #295's branch is fast enough
+
+One part, median, in µs. "With texture" adds the cm texture coordinates.
+
+| Segments | `main` | Branch | `main`, with texture | Branch, with texture |
+|---|---|---|---|---|
+| 1 | 55 | 3.6 | 87 | 11 |
+| 2 | 182 | 6.0 | 239 | 22 |
+| 3 | 326 | 11 | 460 | 31 |
+
+- About 8–15 times faster with texture, close to the prototype. It still merges cleanly with `main`.
+- It hands `setIndex` a plain array, which three copies into a typed one for every box. Keeping a `Uint16Array` in the table could save a little; not measured, and not a reason to hold the PR.
+
+### Round slabs: keep `ExtrudeGeometry`
+
+The prototype builds a slab from a ring of points per level of its edge, plus two flat caps: indexed, with exact normals and with texture wrapped around the side by length. Both columns include texture coordinates. The prototype also uses more steps on big corners, so it draws more triangles.
+
+| Slab | Extrude today: vertices, triangles, µs | Rings: vertices, triangles, µs |
+|---|---|---|
+| Table 160 × 90, 15 cm corners | 996, 332, 111 | 262, 380, 27 |
+| Oval table 160 × 90 | 924, 308, 106 | 406, 596, 32 |
+| Round table 120 | 852, 284, 94 | 454, 668, 33 |
+| Oval rug 200 × 140 | 300, 100, 41 | 250, 244, 29 |
+
+It works, but it isn't worth building:
+
+- **Little to save.** A table or rug has one slab, so this is under 0.1 ms per item.
+- **Merging doesn't need it** (corrects "the slabs given an index" above). With #295's branch, no slab in today's templates shares a shade and surface with another part, so none has to merge. The only group that fails, in all outlines, is still the toilet's, and it passes once every part has texture coordinates.
+- **It would change tests.** Four checks in `items.test.ts` expect an `ExtrudeGeometry`. Fixing the normals on the extruded slab gives the same smooth rim and changes none.
+- **One thing it does better:** today's texture on a curved side is squeezed to 77–79 % at worst, because it is projected flat. On a rim 1–3 cm high that is hard to see.
+
+### Smooth slabs, checked against the tests
+
+Steps by radius plus exact normals (see "Revisit 4" in drawing-at-any-size.md) were put into a scratch copy of `main`. All existing scene tests pass unchanged.
+
+| Slab | Steps per corner | Furthest inside the true curve | Triangles |
+|---|---|---|---|
+| Table, 15 cm corners | 8 | 0.07 cm | 428 |
+| Oval table 160 × 90 | 12 | 0.10 cm | 596 |
+| Round table 120 | 14 | 0.09 cm | 668 |
+| Oval rug 200 × 140 | 16 | 0.08 cm | 260 |
+| Round rug 300 | 16 (the most) | 0.18 cm | 252 |
+
+- Vertices at the same place get the same normal in all five, so no facet edges are left.
+- **When the bevel equals the corner radius, the extruded shape itself is wrong.** At the top and bottom edge the corner shrinks to a point, overshoots it by a hair and folds over: 32 of 972 vertices belong to triangles that face inwards, today as well. A corner radius of 0.55 cm with a 0.5 cm bevel has none. This is why the normals went wrong there in "Revisit 4", not the formula. Draw such a slab with the bevel at 0.9 × the corner radius: tried at radii from 0.2 to 15 cm, no triangle faces inwards. Do it in the scene, since `toolkit.test.ts` expects `roundedSlab` to allow a bevel as big as the radius. No template does this today.
+
+### Next
+
+1. **Smooth round slabs** is filed as #311.
+2. **Window light as a floor patch** (see warm-interior-lighting.md) takes the next free slot. It removes `windowLights` and its tests, so it needs the owner's approval to change tests, as #295 did. Say so in the issue.
+3. Merge parts by shade and surface once #295 lands, with texture coordinates on every part.
+
 ## Sources
 
 - [RoundedBoxGeometry docs, threejs.org](https://threejs.org/docs/pages/RoundedBoxGeometry.html)
