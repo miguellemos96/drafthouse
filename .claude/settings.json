@@ -71,6 +71,9 @@
       "Bash(gh issue edit *tests-change-approved*)",
       "Bash(gh pr edit *tests-change-approved*)",
       "Bash(rm -rf *)",
+      "Edit(/.claude/**)",
+      "Edit(/scripts/factory/**)",
+      "Edit(/.git/**)",
       "Read(./.env)",
       "Read(./.env.*)",
       "Bash(gh issue edit *reviewed*)",
@@ -86,7 +89,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard-bash.mjs\""
+            "shell": "bash",
+            "onFailure": "block",
+            "command": "cd \"$CLAUDE_PROJECT_DIR\" && guard=$(MSYS_NO_PATHCONV=1 git show origin/main:.claude/hooks/guard-bash.mjs) && [ -n \"$guard\" ] && node --input-type=module -e \"$guard\" || exit 2"
           }
         ]
       }

@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { test } from 'node:test'
+import { fileURLToPath } from 'node:url'
 import { holdsFor, removedLines } from './holds.mjs'
 
 const pr = (files, { ref = 'factory/1-x', labels = [] } = {}) => holdsFor({ files, ref, labels })
@@ -51,4 +53,17 @@ test('a research PR holds when it touches anything outside research/, under eith
   assert.equal(pr([file('src/a.ts')], { ref: 'research/drawing-1' }).length, 1)
   const out = file('research/x.md', 'renamed', '', { previous_filename: 'docs/spec.md' })
   assert.match(pr([out], { ref: 'research/drawing-1' }).join(), /outside research\/: docs\/spec\.md/)
+})
+
+test('a file list shorter than the PR holds: GitHub lists at most 3,000 files', () => {
+  const files = [file('src/a.ts')]
+  assert.deepEqual(holdsFor({ files, ref: 'factory/1-x', labels: [], changed: 1 }), [])
+  assert.match(holdsFor({ files, ref: 'factory/1-x', labels: [], changed: 3001 }).join(), /lists 1 of its 3001 changed files/)
+})
+
+test('the command holds when it is not told how many files changed', () => {
+  const run = (env) => spawnSync(process.execPath, [fileURLToPath(new URL('./holds.mjs', import.meta.url))],
+    { input: JSON.stringify(file('src/a.ts')), encoding: 'utf8', env: { ...process.env, REF: 'factory/1-x', LABELS: '', ...env } }).stdout
+  assert.equal(run({ CHANGED: '1' }), '')
+  assert.match(run({ CHANGED: '' }), /changed files/)
 })

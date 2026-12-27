@@ -165,14 +165,21 @@ Deployment facts:
 - invariants:
   - I17 Factory sessions run with `GITHUB_TOKEN` and `GH_TOKEN` cleared, and are denied `gh pr merge`, force push,
     `gh secret`, `gh repo`, `gh api graphql`, `gh api` merge or DELETE calls, closing or deleting issues, setting
-    `tests-change-approved`, and reading `.env` files. Enforced: `.claude/settings.json` `env`, `permissions.deny`.
-  - I18 Every Bash or PowerShell call is checked first: pushes to `main`/`master`, pushes of all branches or deletes,
-    force pushes, `gh pr merge`, `gh secret`/`gh auth`, approval labels, and `verifier` statuses outside a verify step
-    are refused (fails closed). Enforced: `.claude/hooks/guard-bash.mjs` (`PROTECTED`, `currentStep`); wired in
-    `.claude/settings.json` `hooks.PreToolUse`.
+    `tests-change-approved`, reading `.env` files, and editing `.claude/`, `scripts/factory/` or `.git/`. Enforced:
+    `.claude/settings.json` `env`, `permissions.deny`.
+  - I18 Every Bash or PowerShell call is checked first. Refused: a push without an explicit `factory/*` or
+    `research/*` destination on `origin`, force pushes, git aliases, config changes and unknown git subcommands,
+    `gh pr merge`, `gh secret`/`gh auth`, approval labels and `reviewed`, commands that name a `.env` file, and
+    `verifier` statuses outside a verify step. The guard and `next-step.mjs` are read from `origin/main`, so an
+    edited copy in the clone changes nothing; if they can't be read, the command is refused. Enforced:
+    `.claude/hooks/guard-bash.mjs` (`gitReason`, `pushReason`, `currentStep`); wired in `.claude/settings.json`
+    `hooks.PreToolUse`. Accepted for now: it checks the command's text, not what a script or test it starts does
+    (#171, #178, #180, #181). The ruleset on `main` (PR and `check` required, no bypass) still stops direct pushes.
   - I19 The factory works only open issues labelled `ready-for-agent` (owner only, `docs/labels.md`) without a hold
-    label, and only PRs its own account opened from `factory/*` branches that are not drafts. Enforced:
-    `scripts/factory/next-step.mjs` `orderQueue`, `pickStep`, `main` (`--author @me`).
+    label, and only PRs its own account opened from `factory/*` branches that are not drafts. Only that account's
+    comments count as verifier or worker outcomes. Enforced: `scripts/factory/next-step.mjs` `orderQueue`, `pickStep`,
+    `ownComments`, `main` (`--author @me`). The owner's decision review reads PRs under the same limits:
+    `scripts/factory/decisions.mjs` `collect`.
   - I20 `merge.yml` merges only an open PR whose head branch starts `factory/`, at the exact commit that has a green
     `check` and a green `verifier` status. Enforced: `.github/workflows/merge.yml` job `merge`
     (`--match-head-commit "$SHA"`).
@@ -180,7 +187,8 @@ Deployment facts:
     `.github/`, `scripts/factory/`, the package files, `CLAUDE.md`, `render.yaml` or `.node-version` (under either
     name of a rename), or that renames or removes an existing test or removes a non-import line from one, without
     the `tests-change-approved` label on the PR, or on the issue named in its branch that it also closes. With the
-    label on the issue only, the verifier is the last check on the test changes. Enforced: `scripts/factory/holds.mjs`, run by `.github/workflows/merge.yml`
+    label on the issue only, the verifier is the last check on the test changes. A PR whose file list is incomplete
+    (GitHub lists at most 3,000) is held too. Enforced: `scripts/factory/holds.mjs`, run by `.github/workflows/merge.yml`
     job `merge` from the default branch, never from the PR.
   - I22 CI runs on pull requests with a read-only token. Enforced: `.github/workflows/ci.yml` `permissions`.
   - I23 A factory PR merges only after its checks pass merged into the latest main, and only if main hasn't changed
@@ -198,5 +206,6 @@ Deployment facts:
   `server/reader/safety.ts` `createRateLimiter`.
 - G2 Every outbound request the server makes goes through `safeFetchBytes`, so I1 to I4 apply to all of them.
   Enforced: `server/reader/safety.ts` `safeFetchBytes`, `safeFetch`; `server/readLink.ts` `readLink`, `colourOf`.
-- G3 No secret is kept in the repository: `.env` and `.env.*` are ignored by git and unreadable by factory sessions.
-  Enforced: `.gitignore`; `.claude/settings.json` `permissions.deny`.
+- G3 No secret is kept in the repository: `.env` and `.env.*` are ignored by git, and factory sessions are refused
+  both the Read tool and any command that names them. A script or a recursive search could still read one, so keep no
+  `.env` in a factory clone. Enforced: `.gitignore`; `.claude/settings.json` `permissions.deny`; `guard-bash.mjs`.

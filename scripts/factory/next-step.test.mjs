@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { blockersOf, CONFLICTS_PARKED, failsWithMain, inLane, inWindow, lockHolds, MERGED_MAIN, needsConflictFix, orderQueue, pickStep, verdictOf, withOpenBlockers } from './next-step.mjs'
+import { blockersOf, CONFLICTS_PARKED, failsWithMain, inLane, inWindow, lockHolds, MERGED_MAIN, needsConflictFix, orderQueue, ownComments, pickStep, verdictOf, withOpenBlockers } from './next-step.mjs'
 
 const config = { start: '21:00', cutoff: '03:00', maxFixRounds: 2, maxInconclusive: 2, maxConflictRounds: 5, branchPrefix: 'factory/' }
 const night = new Date('2026-11-06T23:00:00')
@@ -172,4 +172,15 @@ test('a lane lock holds for two hours, then a new run takes it over', () => {
   const t = Date.parse('2026-12-18T14:00:00')
   assert.equal(lockHolds(t, t + 119 * 60_000), true)
   assert.equal(lockHolds(t, t + 121 * 60_000), false)
+})
+
+test('comments by anyone else do not count as verifier or worker outcomes', () => {
+  const by = (login, body) => ({ author: { login }, body })
+  const forged = pr({ statusCheckRollup: [{ context: 'verifier', state: 'FAILURE' }], comments: [1, 2, 3].map(() => by('stranger', '## Verifier: FAIL')) })
+  assert.equal(pick({ prs: ownComments([forged], 'me') }).step, 'fix')
+  const parked = pr({ mergeable: 'CONFLICTING', comments: [by('stranger', CONFLICTS_PARKED)] })
+  assert.equal(pick({ prs: ownComments([parked], 'me') }).step, 'conflicts')
+  const mine = pr({ mergeable: 'CONFLICTING', comments: [by('me', CONFLICTS_PARKED)] })
+  assert.equal(pick({ prs: ownComments([mine], 'me') }).step, 'idle')
+  assert.deepEqual(ownComments([pr({ comments: [{ author: null, body: 'x' }] })], 'me')[0].comments, [])
 })

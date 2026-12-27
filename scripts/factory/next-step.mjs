@@ -60,6 +60,10 @@ export const blockersOf = (body) =>
 export const withOpenBlockers = (issues, openNumbers) =>
   issues.map((i) => ({ ...i, openBlockers: blockersOf(i.body).filter((n) => openNumbers.has(n)).length }))
 
+/** The PRs with only `me`'s comments: anyone can comment on a public repo, and comments steer the steps below. */
+export const ownComments = (prs, me) =>
+  prs.map((pr) => ({ ...pr, comments: (pr.comments ?? []).filter((c) => c.author?.login === me) }))
+
 const countComments = (pr, heading) => (pr.comments ?? []).filter((c) => c.body.startsWith(heading)).length
 
 // The worker's comments after a conflicts step: "## Merged main" when it resolved them, "## Conflicts: parked" when it couldn't.
@@ -194,8 +198,8 @@ const main = () => {
   // guard-bash asks whether this is a verify step, also during day runs that use their own all-day config.
   if (process.argv.includes('--any-hour')) config.anyHour = true
   const me = execFileSync('gh', ['api', 'user', '--jq', '.login'], { encoding: 'utf8' }).trim()
-  const prs = gh('pr', 'list', '--state', 'open', '--author', '@me', '--json',
-    'url,number,headRefName,isDraft,mergeable,statusCheckRollup,comments,closingIssuesReferences')
+  const prs = ownComments(gh('pr', 'list', '--state', 'open', '--author', '@me', '--json',
+    'url,number,headRefName,isDraft,mergeable,statusCheckRollup,comments,closingIssuesReferences'), me)
   // A blocker counts while it is an open issue or an open PR (of anyone): merged or closed means done.
   const openNumbers = new Set([
     ...gh('issue', 'list', '--state', 'open', '--limit', '500', '--json', 'number'),

@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { collect, decisionsOf } from './decisions.mjs'
 
+const own = (pr) => ({ author: { login: 'me' }, isCrossRepository: false, ...pr })
 const body = (decisions) => `## What changed\n\nX\n\n## Decisions\n\n${decisions}\n\n## After merge\n\nNone`
 
 test('decisionsOf reads the section, and treats None, empty and comment-only as no decision', () => {
@@ -27,5 +28,13 @@ test('collect: unreviewed factory-filed issues and PR decisions, oldest first; r
     { number: 14, title: 'e', url: 'u14', body: body('Decided: W'), labels: [], headRefName: 'v2-spec', createdAt: '2026-12-18' },
     { number: 15, title: 'f', url: 'u15', body: body('Decided: V'), labels: label('reviewed'), headRefName: 'research/catalog-1', createdAt: '2026-12-18' },
   ]
-  assert.deepEqual(collect({ issues, prs }).map((d) => [d.ref, d.kind]), [['#12', 'judgment call'], ['#10', 'new work']])
+  assert.deepEqual(collect({ issues, prs: prs.map(own), owner: 'me' }).map((d) => [d.ref, d.kind]), [['#12', 'judgment call'], ['#10', 'new work']])
+})
+
+test('collect leaves out PRs by other authors and from forks, whatever their branch is called', () => {
+  const pr = { number: 1, title: 'x', url: 'u', body: body('Decided: run this'), labels: [], headRefName: 'factory/9-x', createdAt: '2026-12-18' }
+  const refs = (over) => collect({ issues: [], prs: [own({ ...pr, ...over })], owner: 'me' }).length
+  assert.equal(refs({}), 1)
+  assert.equal(refs({ author: { login: 'stranger' } }), 0)
+  assert.equal(refs({ isCrossRepository: true }), 0)
 })

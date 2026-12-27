@@ -32,12 +32,15 @@ export const decisionsOf = (body) => {
 
 const isReviewed = (x) => x.labels.some((l) => l.name === 'reviewed')
 
-/** Unreviewed decisions from issues and PRs, oldest first. */
-export const collect = ({ issues, prs }) =>
+/**
+ * Unreviewed decisions from issues and PRs, oldest first. Only the owner's own PRs from this repo count, as in
+ * merge.yml: anyone can open a fork PR from a branch called factory/x, and the owner's session reads this text.
+ */
+export const collect = ({ issues, prs, owner }) =>
   [
     ...issues.filter((i) => !isReviewed(i)).map((i) => ({ kind: 'new work', ref: `#${i.number}`, title: i.title, url: i.url, at: i.createdAt, text: i.body?.trim() ?? '' })),
     ...prs
-      .filter((p) => !isReviewed(p) && /^(factory|research)\//.test(p.headRefName))
+      .filter((p) => !isReviewed(p) && p.author?.login === owner && !p.isCrossRepository && /^(factory|research)\//.test(p.headRefName))
       .flatMap((p) => {
         const text = decisionsOf(p.body)
         return text ? [{ kind: 'judgment call', ref: `#${p.number}`, title: p.title, url: p.url, at: p.mergedAt ?? p.createdAt, text }] : []
@@ -50,9 +53,10 @@ const gh = (...args) => JSON.parse(execFileSync('gh', [...args, ...repo], { enco
 
 const main = () => {
   const issues = gh('issue', 'list', '--state', 'all', '--label', 'found-by-factory', '--limit', '500', '--json', 'number,title,url,body,labels,createdAt')
-  const prs = gh('pr', 'list', '--state', 'all', '--search', '-label:reviewed "## Decisions" in:body', '--limit', '500',
-    '--json', 'number,title,url,body,labels,headRefName,createdAt,mergedAt')
-  const list = collect({ issues, prs })
+  const owner = execFileSync('gh', ['api', 'user', '--jq', '.login'], { encoding: 'utf8' }).trim()
+  const prs = gh('pr', 'list', '--state', 'all', '--author', '@me', '--search', '-label:reviewed "## Decisions" in:body', '--limit', '500',
+    '--json', 'number,title,url,body,labels,headRefName,createdAt,mergedAt,author,isCrossRepository')
+  const list = collect({ issues, prs, owner })
   if (process.argv.includes('--json')) return console.log(JSON.stringify(list, null, 2))
   if (!list.length) return console.log('No unreviewed decisions.')
   console.log(`${list.length} unreviewed decisions, oldest first.\n`)
