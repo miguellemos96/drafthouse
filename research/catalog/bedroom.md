@@ -1,13 +1,13 @@
 # Bedroom
 
-Researched 2026-12-19; second pass 2026-12-20 (floor mirrors, wall beds, beds with drawers); third pass 2026-12-21 (clothes rails, ceiling fans, rug sizes); fourth pass 2026-12-23 (Portuguese bed sizes, day beds, open wardrobes, wall-hung bedside tables, chests); fifth pass 2026-12-25 (corner wardrobes, headboards with bedside tables or shelves, folding guest beds, bedding, how today's bed and wardrobe resize). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, Sklum and MediaMarkt (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (floor mirrors, wall beds, beds with drawers); third pass 2026-12-21 (clothes rails, ceiling fans, rug sizes); fourth pass 2026-12-23 (Portuguese bed sizes, day beds, open wardrobes, wall-hung bedside tables, chests); fifth pass 2026-12-25 (corner wardrobes, headboards with bedside tables or shelves, folding guest beds, bedding, how today's bed and wardrobe resize); sixth pass 2026-12-27 (drawer, leg and shelf proportions for bedside tables and chests of drawers). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, Sklum and MediaMarkt (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
 From `src/model/templates.ts`:
 
 - `bed` (160 × 210 × 100): frame box, mattress box on top, headboard slab at the back.
-- `wardrobe` (100 × 60 × 200): carcass and two hinged doors.
+- `wardrobe` (100 × 60 × 200): carcass and hinged doors, one per 50 or so of width (since #272).
 
 Styles for beds and wardrobes are part of #121 (blocked by the drawing toolkit). Nothing yet for bedside tables, chests of drawers, dressing tables or a bench at the foot of the bed.
 
@@ -186,8 +186,53 @@ A duvet overhangs a double by about 40 on each side, so it covers the mattress s
 
 Fifth pass (2026-12-25): still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed. Bedside table first, then chest of drawers, then floor mirror.
 
+## Sixth pass (2026-12-27)
+
+Proportions for the first two pieces to file. Since #272 a wardrobe counts its doors from its width (about 50 each, one to six), so the wardrobe rows and the door-count gap in the fifth pass are done. The bed rows still hold, and #121 is still open.
+
+### Bedside table and chest of drawers, measured
+
+Sizes come from shop listings as search results show them. **(few)** marks a figure resting on one or two products.
+
+| Kind | Styles on sale | W × D × H | Proportions |
+|---|---|---|---|
+| Bedside table on legs | one drawer over an open shelf; one drawer on its own; two drawers | 40–48 × 30–40 × 50–65 | legs 12–18, most 13–15; open shelf at about 26 on a 60-high table (few); drawer front 19 high on a two-drawer, 60-high table (few) |
+| Bedside table, plinth | two drawers flat to the floor | 40 × 30–48 × 53–55 | fronts fill the face: about 24 each on a 55-high table (worked out, not measured) |
+| Bedside table, round | drum with one drawer; metal or cement-look pedestal without a drawer | Ø 35–50 × 46–55 | default Ø 45 × 52 |
+| Chest of drawers, low and wide | two columns of three drawers, on legs or a frame | 100–120 × 34–40 × 73–76 | legs 13–20; about 19 per row on a 76-high one with 13 legs (worked out) |
+| Chest of drawers, long and low | two or three columns of two drawers | 120–160 × 47 × 54 | almost no legs (not confirmed) |
+| Chest of drawers, tall | one column, sometimes two small drawers side by side on top | 82–108 × 50 × 126–135 | gap under it 11–16 |
+
+What this means for the app:
+
+- **Drawer rows follow the height, columns follow the width.** About 20 per row and 50–60 per column gives the counts on sale: two rows on a bedside table, three on a 76-high chest, six on a 130-high one. `modules` in `src/model/toolkit.ts` already splits a run this way, and works for heights as well as widths.
+- **Legs stay about 14 high** whatever the size. Taller pieces get more drawers, not longer legs.
+- **The sideboard (#149) needs the same drawer fronts.** Whichever is built first should leave a shared drawer-grid piece in the toolkit.
+- **No handles are needed to read as drawers:** the gaps between fronts do it. A small round knob or a slim bar can come with styles.
+
+### Bedside table issue, ready to file when a slot opens
+
+- **Title:** Draw a bedside table: drawers, open shelf and round styles
+- **Styles:** drawers on a plinth; one drawer over an open shelf on legs; round drum with one drawer. The wall-hung one (fourth pass) can follow, because it needs a wall mount.
+- **Sizes:** 40–48 × 30–40 × 50–65, default 45 × 40 × 55; round Ø 35–50 × 46–55, default Ø 45 × 52.
+- **Tests:** parts and footprint for each style; the drawer count at 40, 55 and 65 high; legs keep their height when the table grows.
+- **Blocked by:** #119 (styles).
+
+### Chest of drawers issue, ready to file after it
+
+- **Title:** Draw a chest of drawers: wide and tall styles
+- **Styles:** wide on legs; tall on a plinth. The narrow `sinfonier` is the tall one at 50 wide.
+- **Sizes:** wide 80–160 × 34–50 × 54–100, default 100 × 45 × 80; tall 40–108 × 38–50 × 110–135, default 50 × 40 × 120.
+- **Tests:** parts and footprint for each style; rows and columns at several sizes.
+- **Blocked by:** #119 (styles).
+
+Sixth pass (2026-12-27): still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed. Bedside table first, then chest of drawers, then floor mirror.
+
 ## Sources
 
+- Sixth pass, bedside tables: [Leroy Merlin HOMCOM 45 × 40 × 60](https://www.leroymerlin.es/productos/mesita-de-noche-con-1-cajon-y-estante-homcom-45x40x60-cm-blanco-86363739.html), [Leroy Merlin 40 × 38 × 53](https://www.leroymerlin.es/productos/mesita-de-noche-moderna-para-dormitorio-mesita-de-noche-con-1-cajon-y-pies-40x38h53-cm-color-blanco-y-roble-84802479.html), [JYSK NORDBY](https://jysk.es/dormitorio/mesitas-de-noche/mesita-de-noche-nordby-1-cajon-1-estante-blanco), [Conforama Nieve](https://www.conforama.es/mesita-de-noche-nieve-1-cajon-45), [Conforama HOMCOM two drawers](https://www.conforama.es/mesitas-de-noche-melamina-de-madera-metal-homcom), [Leroy Merlin Telmo](https://www.leroymerlin.es/productos/mesita-de-noche-telmo-2-cajones-color-roble-95466308.html)
+- Sixth pass, round bedside tables: [Leroy Merlin Ø 35](https://www.leroymerlin.es/productos/mesita-de-noche-redonda-de-madera-color-blanco-con-un-cajon-de-46-5x35x35cm-83854553.html), [Maisons du Monde Ø 48](https://www.maisonsdumonde.com/ES/es/p/mesita-noche-redonda-blanca-M20028467.htm), [Sklum Layana Ø 45](https://www.sklum.com/es/comprar-mesitas-de-noche/161436-mesita-de-noche-redonda-en-cemento-o45-cm-layana.html), [Sklum Truax Ø 40 and Ø 50](https://www.sklum.com/es/comprar-mesitas-de-noche/206753-mesita-de-noche-redonda-en-hierro-durne.html)
+- Sixth pass, chests of drawers: [Leroy Merlin HOMCOM 120 × 40 × 76](https://www.leroymerlin.es/productos/comoda-con-6-cajones-patas-elevadas-homcom-120x40x76-cm-natural-blanco-86722734.html), [Conforama wood and metal](https://www.conforama.es/comoda-de-madera-y-metal-con-6-cajones), [IKEA HEMNES 108 × 130](https://www.ikea.com/es/es/p/hemnes-comoda-6-cajones-tinte-blanco-60239273/), [IKEA IDANÄS 84 × 135](https://www.ikea.com/es/es/p/idanas-comoda-6-cajones-blanco-20458700/), [IKEA SONGESAND 82 × 126](https://www.ikea.com/es/es/p/songesand-comoda-6-cajones-blanco-90366783/), [IKEA NORDLI 120 × 54](https://www.ikea.com/es/es/p/nordli-comoda-6-cajones-blanco-s29239497/), [IKEA NORDLI 160 × 54](https://www.ikea.com/es/es/p/nordli-comoda-6-cajones-blanco-s49276629/)
 - Corner wardrobes: [Livan Essen 90.5](https://www.livanhome.com/products/armario-rinconero-essen-blanco-altura-184-cm-ancho-90-5-cm), [Livan Emax 96.9](https://www.livanhome.com/products/armario-rinconero-emax-blanco-altura-203-5-cm-ancho-96-9-cm), [IKEA PAX corner](https://www.islas.ikea.es/elhierro/es/pd/pax-armario-esquinero-spr-49502986), [IKEA PAX corner, second size](https://www.islas.ikea.es/ibiza/es/pd/pax-armario-esquinero-spr-99503139)
 - Three-door wardrobe: [Leroy Merlin Portugal 151 × 52 × 206](https://www.leroymerlin.pt/produtos/roupeiro-classic-3-portas-151x52x206cm-branco-91719288.html)
 - Headboards with tables or shelves: [Leroy Merlin 214 × 70 × 3](https://www.leroymerlin.es/productos/amueblate-online-cabecero-con-mesitas-listones-decorativos-214x70x3-cm-cama-de-135-140-150-160-cm-con-almacenamiento-blanco-95091217.html), [Leroy Merlin Sweet](https://www.leroymerlin.es/productos/cabecero-de-cama-mesillas-sweet-blanco-160x60x2-5-cm-anchoxaltoxfondo-90126584.html), [Duehome Akari 247](https://www.mediamarkt.es/es/product/_cabecero-duehome-akari-247-cm-x-3-cm-melamina-gris-grafito-182570122.html), [Woodendot Stoa](https://woodendot.com/es/products/stoa-cabecero-con-mesitas-roble-decor-160cm), [Carrefour 160 × 17 × 102](https://www.carrefour.es/cabecero-de-cama-con-led-blanco-160x17x102-cm/2326842043141/p), [IKEA NORDLI with headboard](https://www.islas.ikea.es/lagomera/es/pd/nordli-cama-160-estructura-con-almacenaje-y-cabecero-blanco-spr-69241422)
