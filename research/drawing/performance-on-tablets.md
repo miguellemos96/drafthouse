@@ -274,3 +274,56 @@ Sources for this revisit:
 - [WebKit bug 289601: context lost on buffer upload, iOS 18](https://bugs.webkit.org/show_bug.cgi?id=289601)
 - [Handling context restoration (three.js forum)](https://discourse.threejs.org/t/handling-context-restoration-in-2021/29371)
 - The restore and shadow code in our installed three.js: `WebGLRenderer.js` (`onContextRestore`) and `WebGLShadowMap.js`.
+
+## Revisit 2026-12-27: keep the meshes of items that didn't change
+
+Step 3 of the last order of work, tried on today's `main` in the built site: headless Chromium (software GPU), 1280 × 800, low quality, one 18 × 9 m room, medians of 15 edits, two runs of each version. Times come from this machine and only compare with each other; the upload counts hold on any device.
+
+| 40 items, one edit | Today | Unchanged items kept |
+|---|---|---|
+| Move a room corner: script time (`store.set`) | 61–66 ms | **3–4 ms** |
+| Move one item: script time | 55–60 ms | **3–4 ms** |
+| Of which building items | 49–58 ms | 0 (corner), 1 ms (item) |
+| `bufferData` calls: corner / item | 760 / 760 | **30 / 45** |
+| Edit until drawn, with one extra still frame | 310–323 ms | 225–234 ms |
+| Buffers alive after 30 edits | 762 | 762 (nothing piles up) |
+
+With 10 items, script time goes from 13–15 to 1–2 ms, and uploads from 203 to 30 (corner) or 45 (item).
+
+**What this settles**
+
+- **Building items is about nine tenths of an edit's script time.** Walls, floors, clashes and shadows together take a few ms. An earlier revisit said rebuilding wasn't the main cost of a drag; that was true while shaders recompiled, and #284 fixed those.
+- **It covers more than drags.** The key is the `Item` object itself. Edits in the model copy only the items they change, so every other item is found again, on corner, door and window drags, item moves, finishes and undo. Switching version, or importing a home, still builds everything.
+- **No new disposal rule is needed.** `group.add` takes a kept item out of the old home's group, so `disposeHome` never reaches it.
+- **Put a kept item back in its place.** Dragging moves the group itself, so set its position and rotation from the item again. Clash and selection tints, and hidden rooms, are already set again by every `draw()`.
+- **The picture is the same.** Nine steps with real mouse drags (corner over the bed, drop, undo, item drag, undo key mid-drag, drop, undo, redo) gave the same state and picture. The few colour values that differ (at most 9, by 1 of 255) also differ between two runs of today's app.
+- The whole e2e suite passes on the patched copy (91 of 91). The unit tests pass too, except two time limits in `server/app.test.ts` and `server/reader/extract.test.ts`, which also fail on unchanged `main` on this machine.
+
+```ts
+// main.ts, draw(): remember which group drew which item.
+const kept = new Map(drawnItems.map((item, i) => [item, home.items[i]]))
+home = buildHome(plan, version.items, version.finishes, kept)
+drawnItems = version.items
+
+// home.ts, buildHome(): placeItem is the position and rotation part of buildItem.
+const itemGroups = items.map((item) => {
+  const group = kept?.get(item)
+  if (!group) return buildItem(item)
+  placeItem(group, item)
+  return group
+})
+```
+
+**Tests for the builder:** in `home.test.ts`, building again with one item changed returns the same group for the others and a new one for it, and a kept group that was moved is back in place. In `shader-programs.spec.ts`, add a `bufferData` counter: moving a corner should upload the same number of buffers with 3 items as with 20. Count, never time.
+
+**What it means for other work:** merging each item's parts, and crowned cushions (#155), make building an item dearer. With this in place that cost falls only on the item that changed, so do it before parts are merged. #295 then mostly helps opening a home and switching version (reasoned, not measured).
+
+**Order of work now:** (1) keep unchanged items, "Redraw only the items that changed"; (2) the context-loss and wasted-frame fixes from the last revisit; (3) measure draw calls on a real tablet, then merge parts; (4) a lower ratio while moving.
+
+Not filed: the `drawing` label is at its cap of 3 open issues (#155, #295, #311).
+
+Not checked: a real tablet or a real GPU.
+
+Sources for this revisit:
+- [Object3D (three.js docs)](https://threejs.org/docs/pages/Object3D.html): an object has one parent, so adding it elsewhere removes it from the old one. Read as a search summary.
+- [Remove "stealing" behavior from Object3D.add (three.js #13922)](https://github.com/mrdoob/three.js/issues/13922): found through search, not read in full.
