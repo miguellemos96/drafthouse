@@ -1,6 +1,6 @@
 # Dining
 
-Researched 2026-12-19; second pass 2026-12-20 (folding and wall tables, high bar tables, bench sizes from Spain); third pass 2026-12-21 (pendants, rugs and carts around the table); fourth pass 2026-12-23 (round and oval tables, chairs with arms, high chairs, taller display cabinets, bar cabinets); fifth pass 2026-12-23 (square and narrow kitchen tables, extendable consoles, pedestal foot, arm height, folding chairs); sixth pass 2026-12-25 (corner benches, padded high chairs, metal-legged tables, tabletop thickness). Sizes are width × depth × height in cm, from product pages of IKEA, El Corte Inglés, Carrefour and Sklum (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (folding and wall tables, high bar tables, bench sizes from Spain); third pass 2026-12-21 (pendants, rugs and carts around the table); fourth pass 2026-12-23 (round and oval tables, chairs with arms, high chairs, taller display cabinets, bar cabinets); fifth pass 2026-12-23 (square and narrow kitchen tables, extendable consoles, pedestal foot, arm height, folding chairs); sixth pass 2026-12-25 (corner benches, padded high chairs, metal-legged tables, tabletop thickness); seventh pass 2026-12-27 (benches with a back, corner bench proportions, cantilever chairs). Sizes are width × depth × height in cm, from product pages of IKEA, El Corte Inglés, Carrefour and Sklum (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -118,6 +118,34 @@ What this means for the app:
 - **Tabletop thickness is a style cue:** 2.5 on slim modern tables, 5–5.5 on industrial and chunky ones. The app always draws 4 (`tableParts` in `src/model/templates.ts`), so the styles in #120 should set it.
 - **Still without data:** benches with a back from Spain or Portugal, cantilever chairs, and the foot of a Ø 120 pedestal table. One Ø 152 table has a base of about 58, so under half the top; about 40–50% of the top is a fair range.
 
+### Seventh pass: the dining bench ready to file, and cantilever chairs (2026-12-27)
+
+Sizes come from shop listings as search results show them. The bench sizes come from Spanish, German, Austrian and Swiss shops; the pieces are generic and sold across Europe.
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Bench with a back | upholstered seat and back in one piece on two metal end frames or four legs; tufted leatherette on an industrial frame (lower back) | 153–180 × 58–68 × 80–99, most 88–93; seat 47–51 high, 40–50 deep; back 35–56 above the seat, most 43–45 | 160 × 59 × 90, seat 48 high and 45 deep | padded seat, padded back, metal frames or legs |
+| Corner bench, proportions | closed storage box under the seat, or open legs | 170 × 147 × 93 with seat 46 high, 42 deep; 200 × 140 × 90 with seat 48 high, 47 deep, each side 61 deep | 180 × 140 × 90, seat 47 high and 45 deep | as in the sixth pass |
+| Cantilever chair | one bent tube: two floor runners, two front uprights, no back legs; padded seat and back, sometimes arms | 41–60 × 52–61 × 85–104 (vintage ones 71–89 high); seat 45–51 high, 41–46 wide | 48 × 56 × 90, seat 46 | padded seat and back, two runners, a rear floor bar, two front uprights |
+
+What this means for the app:
+
+- **Benches with a back and cantilever chairs now have sizes**, so the "still without data" notes in the fifth and sixth passes are out of date for both. The pedestal foot has not improved: the search found the same single Ø 60 under Ø 120, again without saying what kind of base.
+- **The total depth is not the seat depth.** A bench with a back takes 58–68 from the wall for a 40–50 seat. The rest is the back and its slant, so 14 for the back is a fair default.
+- **`sofaMeasured` can't draw it as it is:** its arm width must be above 0 and a corner sofa always ends in arms, while a bench has none. The bench needs its own recipe with the same shape (`MeasuredTemplate` in `src/model/templates.ts`) and the same two-rectangle footprint for the corner.
+- **Correction to the sixth pass:** an L footprint frees the inside corner, but a table pushed over the seat still shows as a clash. `itemsClash` in `src/model/clashes.ts` compares each item's full height, not the gap under a tabletop. Chairs tucked under a table have the same problem, so it's not a reason to hold the bench.
+- **Cantilever chair** is a chair style for #120. A chair's height range (85–104) is mostly back; the seat stays at 45–51.
+
+Bench issue, ready to file when a slot opens:
+
+- **Title:** Draw a dining bench: straight and corner layouts
+- **Layouts:** straight, corner left, corner right.
+- **Styles:** plain wooden board on legs (no back), upholstered with a back on metal frames, storage box to the floor.
+- **Measurements:** width, depth, height, seat height, seat depth, and corner length for the corner layouts.
+- **Sizes:** without a back 107–210 × 35–46 × 43–50, default 120 × 38 × 46; with a back 150–180 × 58–68 × 80–99, default 160 × 59 × 90; corner 150–210 × 120–155 × 80–94, default 180 × 140 × 90.
+- **Tests:** parts and footprint for each layout and style; the corner footprint leaves the inside of the L free.
+- **Blocked by:** #119 (styles).
+
 ## Gaps and what was filed
 
 | Gap | Why it matters | Filed |
@@ -139,9 +167,10 @@ What this means for the app:
 | Folding chair | common spare seating | not filed: a chair style in #120, low priority |
 | Extendable console | common in small flats; needs an open and a closed state | not filed (cap reached); with the other folding tables |
 | Corner bench | common in kitchens with a dining corner; two benches side by side leave the corner wrong | not filed (cap reached, 2026-12-25); file as a layout of the dining bench |
+| Cantilever chair | common in shops, and its tube frame can't be made by resizing `chair` | not filed: a chair style in #120 |
 | Metal-legged tables, tabletop thickness | crossed, W and U legs, and tops from 2.5 to 5.5 | not filed: table styles in #120 |
 
-Order to file when slots open: dining bench (straight and corner layouts in one issue), high chair, wall-mounted folding table (one open and closed state for all the folding tables), then the serving cart.
+Order to file when slots open (cap still reached on 2026-12-27: #147, #148, #149, #150, #153): dining bench (straight and corner layouts in one issue, drafted in the seventh pass), high chair, wall-mounted folding table (one open and closed state for all the folding tables), then the serving cart.
 
 ## Sources
 
@@ -168,3 +197,6 @@ Order to file when slots open: dining bench (straight and corner layouts in one 
 - Sixth pass, corner benches: [Galaxus VCM 153 × 153 × 80](https://www.galaxus.ch/en/s14/product/vcm-corner-bench-group-153-x-153-x-80-cm-dining-table-21917672), [Galaxus VCM 153 × 123 × 80](https://www.galaxus.ch/en/s14/product/vcm-corner-bench-seating-group-esal-mini-153-x-123-x-80-cm-dining-table-21917669), [Carrefour sets, 180 × 120 to 210 × 210](https://carrefour.es/hogar/muebles/mesas-7-plazas/F-10yiZ1xox2/c), [Muebles Toro Monzón pine bench](https://mueblestoromonzon.es/articulos-catalogo/banco-rinconera-cocina/), [Mobi24 corner benches](https://www.mobi24.es/muebles/bancos/bancos-esquineros), [Lionshome corner benches](https://www.lionshome.es/accesorios-bancos-esquineros/)
 - Sixth pass, high chairs: [Carrefour Asalvo Quick Baby](https://www.carrefour.es/trona-quick-baby-asalvo/VC4A-3003036/p), [Carrefour Moni Bueno](https://www.carrefour.es/trona-de-bebe-bueno-moni/VC4A-24415058/p), [Carrefour Olmitos 5 in 1](https://www.carrefour.es/trona-5-en-1-olmitos/VC4A-28163584/p)
 - Sixth pass, benches and tables: [IKEA VALTORP](https://www.islas.ikea.es/lagomera/es/pd/valtorp-banco-beige-marron-art-00562340), [IKEA BERGSHYTTAN](https://www.islas.ikea.es/grancanaria/es/pd/bergshyttan-banco-art-30601651), [Leroy Merlin crossed legs](https://www.leroymerlin.es/productos/mesa-de-comedor-extensible-para-4-a-6-personas-119-158-5-x-80-x-75-cm-madera-mdf-para-cocina-y-salon-patas-cruzadas-natural-94683385.html), [Leroy Merlin W legs](https://www.leroymerlin.es/productos/mesa-de-comedor-extensible-con-almacenamiento-integrado-y-patas-en-w-estilo-moderno-en-mdf-natural-y-negro-70578348.html), [Leroy Merlin Jack, U legs](https://www.leroymerlin.es/productos/mesa-comedor-extensible-jack-estilo-industrial-de-140-hasta-220-cm-ancho-patas-metalicas-en-negro-roble-nordish-86331234.html), [Carrefour Kristin](https://www.carrefour.es/mesa-de-comedor-rectangular-extensible-kristin-madera-natural/8436631602177/p)
+- Seventh pass, benches with a back: [Leroy Merlin HWC-H70, 180](https://www.leroymerlin.es/productos/banco-hwc-h70-banco-de-comedor-banco-tapizado-respaldo-tela-textil-boucle-acero-inoxidable-cepillado-180cm-verde-92774399.html), [Leroy Merlin HWC-H10, 153](https://www.leroymerlin.es/productos/banco-3-plazas-hwc-h10-banco-armario-banco-comedor-polipiel-chesterfield-gastronomia-industrial-negro-gris-84288019.html), [Conforama 160](https://www.conforama.es/banco-de-comedor-banco-tapizado-con-respaldo-en-tejido), [Pfister Racine](https://www.pfister.ch/de/produkt/m0102656/bank-racine), [Pfister Ithaca](https://www.pfister.ch/de/produkt/m0062946/bank-ithaca), [OBI MCW set](https://www.obi.de/p/2191119275637/mcw-esszimmer-set-g55-bank-kuechenstuhl-stuhl-grau-braun-bank-160cm)
+- Seventh pass, corner benches: [Höffner Bendix](https://www.hoeffner.de/artikel/15302119), [Kaufland Melanie](https://www.kaufland.at/product/521720779/)
+- Seventh pass, cantilever chairs: [Carrefour CFW791526](https://www.carrefour.es/pack-4-uds-sillas-voladizas-de-comedor-silla-de-cocina-mueble-de-comedor-cuero-sintetico-blanco-cfw791526/6254555511571/p), [Carrefour Rovard](https://www.carrefour.es/juego-de-sillas-tapizadas-en-voladizo-de-cuero-sintetico-blanco-comedor-retro-sala-de-conferencias-rovard-blanco/4251682255981/p), [Leroy Merlin set of 4](https://www.leroymerlin.es/productos/sillas-de-comedor-voladizas-4-unidades-de-tela-blanca-94821640.html), [Leroy Merlin with arms](https://www.leroymerlin.es/productos/10-0008592-74585833.html), [1stdibs, FF Cantilever](https://www.1stdibs.com/es/muebles/asientos/sillas/silla-contempor%C3%A1nea-ff-cantilever-piel-dakar-negra-patas-cromadas/id-f_25968752)
