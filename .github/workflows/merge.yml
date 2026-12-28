@@ -9,15 +9,18 @@ name: merge
 #     which merges main into it (next-step.mjs treats it like a conflict). After the merge, ci.yml runs on main.
 #   - research/* PRs: once `check` is green, when every file they change is under research/. They need no verifier
 #     and no test with main.
-# Only PRs the owner's account opened from a branch of this repo, never from a fork.
+# Only PRs into main that the owner's account opened from a branch of this repo, never from a fork. A `verifier`
+# status counts only when the owner's account posted it. scripts/factory/merge-check.mjs decides all of this, once
+# when the checks finish and again right before the merge, always with the copy on main, never the PR's.
 # Held for the owner, whatever the checks say: one comment, and the PR is assigned to them. The rules are in
 # scripts/factory/holds.mjs (read from main, never from the PR):
-#   - a PR that changes .claude/, .github/, scripts/factory/, package files, CLAUDE.md, render.yaml or .node-version
-#   - a PR that deletes or renames an existing test, or removes a line from one other than an import line,
-#     unless the PR, or the issue it was made for, has the `tests-change-approved` label. Adding tests to an
-#     existing file doesn't hold.
-#   - a research PR that changes anything outside research/
-#   - a PR whose file list GitHub cuts short (more than 3,000 files)
+#   - a PR that changes .claude/ or CLAUDE.md in any folder, .github/, scripts/factory/, package files, render.yaml,
+#     .node-version, or the Vite, Vitest or Playwright settings
+#   - a PR that deletes or renames an existing test, removes a line from one other than an import line, or adds a
+#     line that can switch tests off (skip, only, a mock), unless the PR, or the issue it was made for, has the
+#     `tests-change-approved` label. Adding tests to an existing file doesn't hold.
+#   - a research PR that changes anything but notes: research/<lane>/<name>.md
+#   - a PR whose file list GitHub cuts short (300 files or more)
 # Run it by hand on a commit (Actions → merge → Run workflow) to re-check a PR after these rules change.
 on:
   workflow_dispatch:
@@ -68,46 +71,24 @@ jobs:
       - name: Decide whether the PR merges, is held, or needs a test with main first
         id: decide
         run: |
-          # A failed gh call must stop the run, never feed the hold rules an empty file list.
-          set -o pipefail
-          if ! [[ "$SHA" =~ ^[0-9a-f]{40}$ ]]; then echo "not a commit sha: $SHA"; exit 1; fi
-          check=$(gh api "repos/$REPO/commits/$SHA/check-runs" --jq '[.check_runs[] | select(.name == "check")][0].conclusion // ""')
-          verifier=$(gh api "repos/$REPO/commits/$SHA/status" --jq '[.statuses[] | select(.context == "verifier")][0].state // ""')
-          echo "check=$check verifier=$verifier"
-          if [ "$check" != success ]; then exit 0; fi
-          # Only the owner's own PRs from branches in this repo: never a fork, never another author.
-          read -r pr ref < <(gh api "repos/$REPO/commits/$SHA/pulls" --jq \
-            '[.[] | select(.state == "open" and .head.repo.full_name == env.REPO and .user.login == env.OWNER and ((.head.ref | startswith("factory/")) or (.head.ref | startswith("research/"))))][0] | "\(.number // "") \(.head.ref // "")"')
-          if [ -z "$pr" ]; then echo "no open factory or research PR at $SHA"; exit 0; fi
+          # A failed call must stop the run, so `set -e` (the default) and no pipes into the decision.
+          decision=$(node scripts/factory/merge-check.mjs)
+          echo "$decision"
+          action=$(jq -r .action <<< "$decision")
+          pr=$(jq -r .pr <<< "$decision")
+          if [ "$action" = none ]; then exit 0; fi
 
-          labels=$(gh pr view "$pr" --repo "$REPO" --json labels --jq '.labels[].name')
-          # The owner's approval on an issue counts for its PR: the issue named in the branch, if the PR also closes it.
-          issue=$(sed -nE 's#^factory/([0-9]+)-.*$#\1#p' <<< "$ref")
-          if [ -n "$issue" ] && gh pr view "$pr" --repo "$REPO" --json closingIssuesReferences --jq '.closingIssuesReferences[].number' | grep -qx "$issue"; then
-            approval=$(gh issue view "$issue" --repo "$REPO" --json labels --jq '.labels[].name | select(. == "tests-change-approved")')
-            labels="$labels"$'\n'"$approval"
-          fi
-          changed=$(gh pr view "$pr" --repo "$REPO" --json changedFiles --jq .changedFiles)
-          hold=$(gh api "repos/$REPO/pulls/$pr/files" --paginate --jq '.[]' | REF="$ref" LABELS="$labels" CHANGED="$changed" node scripts/factory/holds.mjs)
-          case "$ref" in
-            research/*) action=merge ;;
-            *) if [ "$verifier" != success ]; then exit 0; fi; action=test ;;
-          esac
-
-          if [ -n "$hold" ]; then
-            echo "held: $hold"
+          if [ "$action" = hold ]; then
             gh pr edit "$pr" --repo "$REPO" --add-assignee "$OWNER"
             if ! gh pr view "$pr" --repo "$REPO" --json comments --jq '.comments[] | select(.author.login == "github-actions") | .body' | grep -q '^## Held for the owner'; then
               gh pr comment "$pr" --repo "$REPO" --body "## Held for the owner
 
-          This PR passed its checks but waits for you to merge it: $hold."
+          This PR passed its checks but waits for you to merge it: $(jq -r .reason <<< "$decision")."
             fi
             exit 0
           fi
 
-          main=$(gh api "repos/$REPO/commits/$MAIN" --jq .sha)
-          echo "PR #$pr: $action, main at $main"
-          { echo "action=$action"; echo "pr=$pr"; echo "sha=$SHA"; echo "main=$main"; } >> "$GITHUB_OUTPUT"
+          { echo "action=$action"; echo "pr=$pr"; echo "sha=$SHA"; echo "main=$(jq -r .main <<< "$decision")"; } >> "$GITHUB_OUTPUT"
 
   test:
     needs: decide
@@ -172,13 +153,20 @@ jobs:
       pull-requests: write
       issues: write
       actions: write
+      checks: read
+      statuses: read
     env:
       ACTION: ${{ needs.decide.outputs.action }}
       PR: ${{ needs.decide.outputs.pr }}
       SHA: ${{ needs.decide.outputs.sha }}
       TESTED: ${{ needs.decide.outputs.main }}
     steps:
-      - name: Merge, unless main changed since the test
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: scripts/factory
+      - name: Merge, unless main or the PR changed since the decision
         run: |
           set -o pipefail
           if [ "$ACTION" = test ]; then
@@ -193,6 +181,10 @@ jobs:
               fi
             fi
           fi
+          # The PR's base, labels or verdict may have changed since the decision, so decide again.
+          decision=$(node scripts/factory/merge-check.mjs)
+          echo "$decision"
+          if [ "$(jq -r '"\(.action) \(.pr)"' <<< "$decision")" != "$ACTION $PR" ]; then echo "the PR changed since the decision: not merging"; exit 1; fi
           issues=$(gh pr view "$PR" --repo "$REPO" --json closingIssuesReferences --jq '.closingIssuesReferences[].number')
           gh pr merge "$PR" --repo "$REPO" --squash --delete-branch --match-head-commit "$SHA"
           # A merge made with the workflow's own token doesn't apply "Closes #N", so close them here.
