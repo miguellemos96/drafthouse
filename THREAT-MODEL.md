@@ -110,8 +110,9 @@ Deployment facts:
   - I5 The response holds only the extracted product fields and the photo's hex colour, or an error code; never the
     page or the image. Enforced: `server/readLink.ts` `readLink`, `STATUS`; `server/reader/extract.ts`
     `extractProduct`, `Product`.
-  - I6 A photo is decoded only as JPEG, PNG or WebP, refused above 50 million input pixels, shrunk to 200 px, and
-    dropped after the call. Enforced: `server/reader/photo.ts` `photoColour` (`FORMATS`, `MAX_INPUT_PIXELS`).
+  - I6 A photo is decoded only as JPEG, PNG or WebP, refused above 4096 × 4096 input pixels or 64 MB of
+    decoded pixels (32 MB if interlaced or progressive), decoded one at a time, shrunk to 200 px, and dropped after the
+    call. Enforced: `server/reader/photo.ts` `photoColour` (`FORMATS`, `MAX_INPUT_PIXELS`, `fitsInMemory`).
   - I7 Each visitor IP gets 20 reads per 10 minutes, counted before any parsing or fetching; refused requests are not
     stored. Enforced: `server/reader/safety.ts` `createRateLimiter`; `server/readLink.ts` `readLink` (`deps.allow`).
 - sinks: outbound DNS and HTTP(S) connections (`http.ts` `fetchOnce`), zlib/brotli decompression, `node-html-parser`

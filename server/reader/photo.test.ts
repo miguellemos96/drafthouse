@@ -68,3 +68,48 @@ describe('photoColour limits (#142)', () => {
     expect(sharp.cache()).toMatchObject({ memory: { max: 0 }, files: { max: 0 }, items: { max: 0 } })
   })
 })
+
+describe('photoColour memory (#328)', () => {
+  const flat = (side: number, channels: 3 | 4) =>
+    sharp({ create: { width: side, height: side, channels, background: '#336699' } })
+
+  // Within the pixel limit and far below the 5 MB download limit, so only the byte budget stops them.
+  const expectRefused = async (photo: Buffer) => {
+    expect(photo.byteLength).toBeLessThan(1024 * 1024)
+    expect(await photoColour(photo)).toBeUndefined()
+  }
+
+  it('refuses a small file of 4096 × 4096 16-bit RGBA pixels', async () => {
+    const photo = await flat(4096, 4).toColourspace('rgb16').png().toBuffer()
+    expect(await sharp(photo).metadata()).toMatchObject({ depth: 'ushort', channels: 4, isProgressive: false })
+    await expectRefused(photo)
+  }, 30_000)
+
+  it('refuses an interlaced one, in 16-bit and in 8-bit', async () => {
+    const deep = await flat(4096, 4).toColourspace('rgb16').png({ progressive: true }).toBuffer()
+    expect(await sharp(deep).metadata()).toMatchObject({ depth: 'ushort', channels: 4, isProgressive: true })
+    await expectRefused(deep)
+    await expectRefused(await flat(4096, 3).png({ progressive: true }).toBuffer())
+  }, 30_000)
+
+  it('still decodes a 4096 × 4096 8-bit RGBA photo, a large progressive JPEG and a small 16-bit PNG', async () => {
+    expect(await photoColour(await flat(4096, 4).png().toBuffer())).toBe('#336699')
+    near(await photoColour(await flat(3000, 3).jpeg({ progressive: true }).toBuffer()), '#336699', 8)
+    expect(await photoColour(await flat(500, 4).toColourspace('rgb16').png({ progressive: true }).toBuffer())).toBe('#336699')
+  }, 30_000)
+
+  it('decodes one photo at a time, and a photo that fails does not hold up the next', async () => {
+    const photo = await flat(1500, 3).png().toBuffer()
+    const broken = photo.subarray(0, photo.byteLength / 2)
+    let most = 0
+    const count = () => { most = Math.max(most, sharp.counters().process + sharp.counters().queue) }
+    sharp.queue.on('change', count)
+    try {
+      const colours = await Promise.all([photo, broken, photo, photo].map(photoColour))
+      expect(colours).toEqual(['#336699', undefined, '#336699', '#336699'])
+    } finally {
+      sharp.queue.off('change', count)
+    }
+    expect(most).toBe(1)
+  })
+})
