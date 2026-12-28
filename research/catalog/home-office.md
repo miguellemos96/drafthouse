@@ -1,6 +1,6 @@
 # Home office
 
-Researched 2026-12-19; second pass 2026-12-20 (wall-mounted folding desks, desks with a shelf unit); third pass 2026-12-21 (wall shelves, desk lamps, ladder shelves, office cabinets with doors, secretary desks); fourth pass 2026-12-23 (monitors, double desks, printers and stands, PC towers, boards, chair mats); fifth pass 2026-12-25 (office chair proportions, chairs without arms, desks with drawers, laptop stands, folding screens, rail shelving, monitor arms). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, MediaMarkt and PcComponentes (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (wall-mounted folding desks, desks with a shelf unit); third pass 2026-12-21 (wall shelves, desk lamps, ladder shelves, office cabinets with doors, secretary desks); fourth pass 2026-12-23 (monitors, double desks, printers and stands, PC towers, boards, chair mats); fifth pass 2026-12-25 (office chair proportions, chairs without arms, desks with drawers, laptop stands, folding screens, rail shelving, monitor arms); sixth pass 2026-12-28 (drawer unit and wall shelf ready to file, office chair arms). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, MediaMarkt and PcComponentes (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -164,8 +164,54 @@ Notes for the plan:
 
 Still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed. Order when slots open: office chair, drawer unit on castors, monitor (with the TV), then wall shelf.
 
+## Sixth pass (2026-12-28)
+
+Still no office chair, drawer unit, monitor or wall shelf; #120 and #121 are still open. This pass got the next two pieces after the office chair ready to file.
+
+### Drawer unit on castors, ready to file
+
+| Style | W × D × H | Drawers | What sets it apart |
+|---|---|---|---|
+| Wood or melamine | 33–45 × 45–60 × 50–61 | 2–3 | flat fronts, small castors mostly hidden |
+| Metal | 39–40 × 40–52 × 55–62 | 3, the lowest often deep for hanging files | thin steel box with a lock |
+| Tall | 36 × 58 × 76 | count not checked | as high as the desk, so it stands beside it, not under it |
+
+- **Suggested default:** 40 × 50 × 60, unchanged from the first pass. The clear height under the app's 75 desk is 72, so it fits.
+- **Parts:** carcass, drawer fronts, handles, four castors. `modules()` can split the height into fronts as it splits a wardrobe's width into doors: aim for about 18 per front, 2 to 6 fronts. The deep file drawer is a style with uneven fronts.
+- **Castors:** short upright cylinders about 5 high are enough (our estimate; shops rarely list the size). They keep that height when the unit is resized.
+- **Shared work:** the same fronts serve the sideboard (#149), the bedside table and chest of drawers in [bedroom.md](bedroom.md), and the desk with drawers from the fifth pass.
+
+### Wall shelf, ready to file
+
+| Style | W × D × thickness | What sets it apart |
+|---|---|---|
+| Floating board | 60–80 × 23–24 × 3.8; up to 110 × 26 × 5 | thick board, no visible fixing |
+| Board on brackets | 60–120 × 20–30 × 2–2.5 | thin board, two brackets, three on a 120 one |
+
+- **Suggested default:** 80 × 24 × 4, floating, mounted on the wall.
+- **Resizing:** `shelf` can't draw this: it always adds two side boards. A board alone needs its own small recipe.
+- **Bracket count:** one for every 60 or so of width plus one, at least two (our estimate from the 120 board with three).
+- **Things on it:** stacking already lets items stand on a wall-mounted item, as long as they fit within its 24 depth.
+- **Height:** `newItem` gives every new item elevation 0. A wall shelf should start at about 120, the height `WALL_MOUNT_ELEVATION` already uses when an item is moved onto a wall. Its issue should list this as an outcome.
+
+### Office chair, one gap closed
+
+- **Armrests:** about 19–25 above the seat, so 67–73 from the floor with the seat at 48. The highest don't clear the 72 under the app's desk.
+- **Back:** 67–71 tall on high-back chairs.
+- **Base diameter:** still not listed by shops; keep it equal to the footprint.
+
+Notes for the plan:
+
+- **Under a desk still counts as a clash.** `itemsClash` compares full heights, so a drawer unit or chair pushed under a desk turns both red. [dining.md](dining.md) found the same for chairs under a table. For the drawer unit it matters more, because under the desk is its normal place. It's a rule change in the model, not catalog work, so it's noted here for the owner and not filed.
+
+Still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed. Order when slots open: office chair, drawer unit on castors, monitor (with the TV), then wall shelf.
+
 ## Sources
 
+- Sixth pass sizes come from search summaries of these listings; the pages were not opened.
+- Sixth pass, drawer units: [IKEA GALANT 45 × 60 × 55](https://www.ikea.com/es/es/p/galant-cajonera-con-ruedas-chapa-fresno-c-tinte-negro-60365153/), [IKEA IDÅSEN 42 × 47 × 61](https://www.ikea.com/es/es/p/idasen-cajonera-con-ruedas-gris-oscuro-30360982/), [IKEA ALEX 36 × 58 × 76](https://www.ikea.com/es/es/p/alex-cajonera-con-ruedas-blanco-negro-s59422220/), [IKEA ALEX 36 × 45 × 50](https://www.ikea.com/es/es/p/alex-cajonera-con-ruedas-blanco-negro-s59582666/), [IKEA TROTTEN 40 × 47 × 56](https://www.islas.ikea.es/menorca/es/pd/trotten-cajonera-c-3-cajones-y-ruedas-blanco-art-80485098), [Leroy Merlin Kubo 33 × 45 × 55](https://www.leroymerlin.es/productos/cajonera-montada-marron-claro-de-3-cajones-33x55x45-cm-ancho-x-alto-x-fondo-serie-kubo-85314554.html), [Leroy Merlin Rolly 39 × 52 × 60](https://www.leroymerlin.es/productos/cajonera-oficina-mueble-archivador-para-escritorio-blanco-con-ruedas-y-cerradura-rolly-92093465.html), [Leroy Merlin steel 39 × 45 × 55](https://www.leroymerlin.es/productos/archivador-de-acero-con-ruedas-y-cierre-3-cajones-para-documentos-de-oficina-39x45x55-cm-premontado-blanco-88012395.html), [Worten Portugal 40 × 40 × 61.5](https://www.worten.pt/produtos/bloco-de-gavetas-com-3-gavetas-bloco-de-gavetas-de-escritorio-com-rodas-fechadura-2-chaves-arquivado-40x40x61-5-cm-cinzento-mrkean-6974352373058)
+- Sixth pass, wall shelves: [Leroy Merlin Spaceo 60 × 23.5 × 3.8](https://www.leroymerlin.es/productos/estante-spaceo-white-color-blanco-de-60x23x3-8cm-82877531.html), [ManoMano vidaXL 80 × 23.5 × 3.8](https://www.manomano.es/p/estante-flotante-de-pared-color-roble-mdf-80x235x38-cm-27751670?model_id=27714276), [IKEA BERGSHULT / RAMSHULT 120 × 20](https://www.islas.ikea.es/menorca/es/pd/ramshult-bergshult-estante-blanco-spr-99325477), [IKEA KUNGSFORS 60 × 30 × 2](https://www.islas.ikea.es/lagomera/es/pd/kungsfors-balda-art-90371223)
+- Sixth pass, office chair arms and backs: [MediaMarkt HOMCOM 921-971](https://www.mediamarkt.es/es/product/_silla-de-oficina-homcom-921-971v00bk-negro-180143169.html), [MediaMarkt HOMCOM 921-856](https://www.mediamarkt.es/es/product/_silla-de-oficina-homcom-921-856v00lg-gris-claro-179547072.html), [PcComponentes Vinsetto](https://www.pccomponentes.com/vinsetto-silla-de-oficina-con-reposacabezas-blanca)
 - Fifth pass, office chairs: [IKEA LÅNGFJÄLL](https://www.islas.ikea.es/elhierro/es/pd/langfjall-silla-de-trabajo-blanco-gris-oscuro-spr-49252384), [IKEA GRÖNFJÄLL](https://www.islas.ikea.es/lagomera/es/pd/gronfjall-silla-de-trabajo-con-reposabrazos-gris-negro-art-00503440), [IKEA SMÖRKULL](https://www.islas.ikea.es/lagomera/es/pd/smorkull-silla-de-trabajo-con-reposabrazos-gris-oscuro-art-80503436), [IKEA ÖRFJÄLL](https://www.islas.ikea.es/elhierro/es/pd/orfjall-silla-escritorio-nino-gris-claro-blanco-art-10501884), [Carrefour swivel chair](https://www.carrefour.es/silla-despacho-giratoria-elevable-comoda-y-funcional/8445113799366/p), [Leroy Merlin Nala](https://www.leroymerlin.es/productos/silla-escritorio-juvenil-nala-giratoria-y-altura-regulable-patas-metalicas-en-gris-89450422.html)
 - Desks with drawers: [IKEA MICKE](https://www.ikea.com/co/es/p/micke-escritorio-blanco-s09903014), [IKEA ALEX desk](https://www.islas.ikea.es/elhierro/es/pd/alex-escritorio-negro-marron-art-50473563)
 - Laptop stands: [IKEA BOLLSIDAN](https://www.ikea.com/es/gl/p/bollsidan-soporte-portatil-branco-30574370), [Chollometro C-shaped table](https://www.chollometro.com/ofertas/mesa-auxiliar-forma-de-c-altura-regulable-48-84cm-con-ruedas-1997600), [Ofertitas side table](https://www.ofertitas.es/mesa-auxiliar-con-ruedas-acomoda/1032371/)
