@@ -334,3 +334,60 @@ Sources for this revisit, read as search summaries:
 - [18 mm plywood shelf guide (Lazada)](https://home.lazada.com.ph/is-18mm-plywood-thick-enough-for-bookshelf-shelves-a-structural-guide-ph/)
 
 Update 2026-12-26, 18:04: the round slabs are filed as #311. The trap "bevel equal to the corner radius" comes from the extruded shape, not from the normals: see the last check in [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md).
+
+## Revisit 6 (2026-12-28): short items, tried in the app
+
+Earlier rounds doubled sizes. This one ran the templates at real shop heights below (and a few above) their defaults, from the catalog lane's notes. No template has changed since Revisit 5.
+
+**Rule 6, to add to the five above: drop a piece before squashing every piece.** Templates cap each piece at a share of the height, so a short item keeps all its pieces and each one gets too thin. Real short furniture has fewer pieces.
+
+| Item (cm) | Today | Rule tried |
+|---|---|---|
+| Bed without a headboard, 90 × 200 × 35 | mattress 7 thick, top at 17.5, headboard to 35 | below 65 high: no headboard, mattress 14 thick, top at 35 |
+| Low-headboard bed, 160 × 205 × 80 | mattress 16 thick, top at 40 | mattress 20, top at 50, as at 100 high |
+| Chair 75 high | seat at 41 | seat at 45: `min(45, max(0.55 h, h − 30))` |
+| Wall basin 60 × 45 × 15 | 4.5 basin on a 10.5 pedestal stub | below 40 high: basin only |
+| Wall-hung toilet 36 × 52 × 35 | seat at 19, with a tank | below 50 high: bowl and seat at full height, no tank |
+| Hood 60 × 50 × 15 | 4.5 canopy, 10.5 chimney | below 30 high: canopy only |
+| Under-counter fridge 60 × 60 × 85 | two doors, 30 and 55 | up to 100 high: one door |
+| American fridge 91 × 72 × 178 | two 91 wide doors, one above the other | from 80 wide: two doors side by side |
+| Oven 45 high | control strip 9 | strip `min(12, 0.2 h)`: still 9 at 45, but 12 instead of 17 at 85 |
+| Shelf 80 × 30 × 40 | a bottom board and no top | at least 2 boards |
+
+The bed's height is its headboard's, so the bed below it should not follow it:
+
+```ts
+const top = Math.min(50, height)
+const mattress = Math.min(20, top * 0.4)
+const base = top - mattress
+const head = height < 65 ? 0 : Math.min(8, depth * 0.1) // 65: just above the tallest beds without one
+```
+
+The default sizes don't change, and no item gains more than one part (the low shelf's top); five of the ten above lose one.
+
+**Checked:** before and after screenshots of eleven items in one room; the after picture reads right for each. The oven is mostly hidden in them, so its strip was not judged by eye. All 229 tests in `templates.test.ts` and `toolkit.test.ts` pass unchanged, including "fits inside the box from 10 to 400 cm". In the full unit run, 5 tests hit their time limits while the screenshots were rendering. Run again, only two server speed tests still failed, and they fail the same way on unchanged `main` on this PC.
+
+**Not checked:** the e2e tests, or a real GPU.
+
+### Limits of the rule
+
+- **The cut-off heights are our choice.** They sit between the common sizes of the two forms (a toilet bowl is 30–40 high, one with a tank about 78), so a size close to a cut-off can look like the wrong form. Sizes are typed, so nothing flickers.
+- **Stools:** a backless stool 45 high still gets a tiny chair back. Bar stools are #153.
+- **Chairs over 95 high** are ambiguous: a high-backed dining chair or a bar chair. Keep the seat at 45 and leave bar chairs to #153.
+- **Low sofas** (65–75 high) have their seat at 32–37. Leave it: the owner can type the seat height.
+- **Styles win.** When #121 adds bed and storage styles, a style chooses its pieces; this rule is for items without one.
+
+### What to file, in this order
+
+| Work | Status |
+|---|---|
+| Round slabs | Filed as #311 |
+| Drop pieces on short items (this round) | To file next: small, model only, and fixes eight templates |
+| `grain` on `Part` and shelf bays (Revisit 5) | To file after it |
+
+Not filed: the `drawing` label is at its cap of 3 open issues (#155, #295, #311).
+
+Sources for this revisit, read as search summaries:
+- [Dreams, bed height guide](https://dreams.co.uk/bed-mattress-guide/bed-height-guide) and [Maxi Home, bed frame heights](https://www.maxihome.com.sg/blogs/news/bed-frame-heights-low-standard-tall-compared): most beds have the mattress top at roughly 45–65 cm.
+- [Wayfair, dining table height](https://www.wayfair.com/sca/ideas-and-advice/guides/how-to-find-the-perfect-dining-table-height-T43): seats at about 46 cm.
+- Short item sizes: [bathroom](../catalog/bathroom.md), [kitchen](../catalog/kitchen.md) and [bedroom](../catalog/bedroom.md) notes. The basin and hood heights (15) are our own test sizes.
