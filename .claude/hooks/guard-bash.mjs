@@ -231,7 +231,7 @@ for (const part of parts) {
   const start = words.findIndex((w) => !/^\w+=/.test(w) && !KEYWORDS.test(w))
   const program = words[start] ?? ''
   // git as the command itself, or run by another one (`find -exec git push`, `env git push`).
-  const at = isGit(program) ? start : TEXT.test(program) ? -1 : words.findIndex((w, i) => isGit(w) && /^(push|config|-c)$/.test(words[i + 1] ?? ''))
+  const at = isGit(program) ? start : TEXT.test(program) ? -1 : words.findIndex((w, i) => isGit(w) && /^(push|config|tag|branch|fetch|pull|switch|checkout|worktree|-c)$/.test(words[i + 1] ?? ''))
   const refused = at === -1 ? null : gitReason(words.slice(at + 1))
   if (refused) reasons.push(refused)
 

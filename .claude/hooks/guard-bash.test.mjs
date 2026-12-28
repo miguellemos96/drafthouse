@@ -288,6 +288,7 @@ test('a local tag or branch named origin/main does not replace the guard or next
 
 test('git commands that could shadow or move origin/main are blocked (#334)', () => {
   blocked('git tag origin/main HEAD')
+  blocked('env git tag origin/main HEAD')
   blocked('git tag -a -m x Origin/main')
   blocked('git tag -f refs/remotes/origin/main')
   blocked('git branch origin/main HEAD')
