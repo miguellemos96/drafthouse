@@ -11,12 +11,12 @@ export interface Part {
   /**
    * A cylinder stands upright; its width and depth are its diameters along X and Z.
    * With `axis: 'z'` it lies along Z instead, facing the front: its width and height are its
-   * diameters along X and Y, and its depth is its length.
+   * diameters along X and Y, and its depth is its length. With `axis: 'x'` it lies along X: its width is its length.
    * A rounded slab (`roundedRect`) is a flat block, such as a tabletop or a rug, with its corners rounded in
    * plan by `cornerRadius` and its top and bottom edges bevelled by `bevel`.
    */
   shape: 'box' | 'cylinder' | 'roundedRect'
-  axis?: 'z'
+  axis?: 'x' | 'z'
   center: { x: number; y: number; z: number }
   size: Size
   /** Lightness change from the item's colour, from -1 (black) to 1 (white). Negative is darker. */
@@ -139,6 +139,16 @@ export function cylinder(x: number, y0: number, z: number, diameterX: number, he
 /** A round piece facing the front, such as a washer's door: a cylinder lying along Z, centred at (x, y, z). */
 export function disc(x: number, y: number, z: number, diameter: number, thickness: number, shade?: number): Part {
   return withShade({ shape: 'cylinder', axis: 'z', center: { x, y, z }, size: { width: diameter, depth: thickness, height: diameter } }, shade)
+}
+
+/**
+ * An upholstered roll, such as the top of a rolled arm: a cylinder lying along `axis` that fills the length from
+ * x0 to x1 or z0 to z1, centred across the other one, with its top at `top`.
+ */
+export function roll(axis: 'x' | 'z', x0: number, x1: number, top: number, z0: number, z1: number, diameter: number): Part[] {
+  if (x1 <= x0 || z1 <= z0 || !(diameter > 0)) return []
+  const size = axis === 'x' ? { width: x1 - x0, depth: diameter, height: diameter } : { width: diameter, depth: z1 - z0, height: diameter }
+  return made('fabric', [{ shape: 'cylinder', axis, center: { x: (x0 + x1) / 2, y: top - diameter / 2, z: (z0 + z1) / 2 }, size }])
 }
 
 /** How far a leg's foot stays behind its outer face when it tapers evenly. Splayed by this much, its outer faces are upright. */

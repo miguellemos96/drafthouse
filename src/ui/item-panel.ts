@@ -8,9 +8,10 @@
 // a change that breaks the limits shows a message and isn't saved (see src/model/measuredItem.ts). On a
 // phone it shows the layout name and the measurements as text.
 // A table or a rug also shows its outline from above (Square, Rounded, Oval); each choice is one undo step.
+// An item whose template has styles (a sofa) shows its style; another one changes only how it's drawn, in one undo step.
 // In both modes it lists what the item clashes with ("Overlaps Sofa", "Blocks the door"); see src/model/clashes.ts.
-import { t } from '../i18n/index.ts'
-import { isValidSize, resizeItem, setOutline } from '../model/editItem.ts'
+import { t, type StringKey } from '../i18n/index.ts'
+import { isValidSize, resizeItem, setOutline, setStyle } from '../model/editItem.ts'
 import { currentVersion, setItems, updateItem } from '../model/home.ts'
 import type { ItemClash } from '../model/clashes.ts'
 import type { Item, Mount } from '../model/item.ts'
@@ -107,6 +108,16 @@ export function mountItemPanel(
   })
   outlineSelect.append(...outlineOptions)
   outlineLabel.append(outlineText, outlineSelect)
+
+  // The template's styles, listed when an item of it is shown.
+  const styleLabel = document.createElement('label')
+  const styleText = document.createElement('span')
+  const styleSelect = document.createElement('select')
+  styleSelect.id = 'item-panel-style'
+  styleLabel.append(styleText, styleSelect)
+  const nameStyles = () => {
+    for (const option of styleSelect.options) option.textContent = t(`item.style.${option.value}` as StringKey)
+  }
 
   const message = document.createElement('p')
   message.id = 'item-panel-message'
@@ -301,6 +312,12 @@ export function mountItemPanel(
     if (edited.outline !== current.outline) saveItem(edited)
   })
 
+  styleSelect.addEventListener('change', () => {
+    if (!current) return
+    const edited = setStyle(current, styleSelect.value)
+    if (edited.style !== current.style) saveItem(edited)
+  })
+
   colour.input.addEventListener('change', () => {
     if (current && colour.input.value !== current.colour) save({ colour: colour.input.value })
   })
@@ -314,6 +331,8 @@ export function mountItemPanel(
     elevation.text.textContent = t('item.panel.elevation')
     outlineText.textContent = t('item.form.outline')
     for (const option of outlineOptions) option.textContent = t(`item.outline.${option.value as Outline}`)
+    styleText.textContent = t('item.form.style')
+    nameStyles()
     duplicate.textContent = t('item.panel.duplicate')
     duplicate.title = t('item.panel.duplicate.title', { keys: mac ? '⌘D' : 'Ctrl+D' })
     remove.textContent = t('item.panel.delete')
@@ -389,6 +408,14 @@ export function mountItemPanel(
     elevation.input.value = String(item.elevation)
     outlineLabel.hidden = !templateFor(item.templateId).outlines
     outlineSelect.value = item.outline ?? 'square'
+    const styles = templateFor(item.templateId).styles ?? []
+    styleLabel.hidden = styles.length === 0
+    // Listed again only for another template, so an open list or a focused field stays as it is.
+    if ([...styleSelect.options].map((o) => o.value).join() !== styles.map((s) => s.id).join()) {
+      styleSelect.replaceChildren(...styles.map(({ id }) => new Option('', id)))
+      nameStyles()
+    }
+    styleSelect.value = item.style ?? styles[0]?.id ?? ''
 
     const url = safeHttpUrl(item.product?.url)
     const photoUrl = safePhotoUrl(item.product?.photoUrl)
@@ -409,6 +436,7 @@ export function mountItemPanel(
   else
     panel.append(
       name.label,
+      styleLabel,
       sizeBox,
       measuredBox,
       outlineLabel,

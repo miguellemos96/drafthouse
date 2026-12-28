@@ -65,6 +65,9 @@ export const partGeometry = (part: Part) => {
     // Built along Y with its diameters on X and Y, then laid down so its length runs along Z.
     geometry.scale(size.width, size.depth, size.height)
     geometry.rotateX(Math.PI / 2)
+  } else if (axis === 'x') {
+    geometry.scale(size.height, size.width, size.depth)
+    geometry.rotateZ(Math.PI / 2)
   } else {
     geometry.scale(size.width, size.height, size.depth)
   }

@@ -7,7 +7,9 @@
 // measurement in place of the plain sizes; the width, depth and height fields move in among them.
 // Add is blocked while a measurement breaks the limits (see src/model/measuredItem.ts).
 // For a table or a rug it also shows the outline from above: Square, Rounded or Oval.
+// For a template with styles (the sofa) it shows the style, which starts with its own size and layout (see src/model/catalog.ts).
 import { t, type StringKey } from '../i18n/index.ts'
+import { styleStart } from '../model/catalog.ts'
 import { DEFAULT_ITEM_COLOUR, type Size } from '../model/item.ts'
 import { addAllowed, assignChip, chipSizes, type ChipAssignment, type ReadError } from '../model/linkProduct.ts'
 import { measuredItemValues, measurementErrors, measurementsFor } from '../model/measuredItem.ts'
@@ -79,6 +81,14 @@ export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormV
   for (const value of OUTLINES) outline.input.append(new Option('', value))
   const showOutline = () => (outline.label.hidden = !templateFor(template.input.value).outlines)
   template.input.addEventListener('change', showOutline)
+  const style = labelled('item-style', document.createElement('select'))
+  /** Lists the chosen template's styles, or hides the field when it has none. */
+  const showStyles = () => {
+    const styles = templateFor(template.input.value).styles ?? []
+    style.input.replaceChildren(...styles.map(({ id }) => new Option('', id)))
+    style.label.hidden = styles.length === 0
+  }
+  template.input.addEventListener('change', showStyles)
   const colour = inputField('item-colour', 'color')
   const price = inputField('item-price', 'number')
   price.input.min = '0'
@@ -133,6 +143,8 @@ export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormV
   type MeasuredUi = { measured: MeasuredTemplate; picker: LayoutPicker; fields: MeasureFields }
   const measuredUis = new Map<string, MeasuredUi>()
   let layout = ''
+  // A layout the user picked (or that came pre-filled) stays when the style changes.
+  let layoutPicked = false
   // Measurements the user typed (or that came pre-filled) stay when the layout or the sizes change.
   const typedMeasures = new Set<string>()
   // The measurements that break the limits right now; Add waits for them.
@@ -149,6 +161,7 @@ export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormV
       const fields = createMeasureFields('item', measured, defaultSize, sizes)
       const picker = createLayoutPicker('item', measured, defaultSize, (next) => {
         layout = next
+        layoutPicked = true
         fillDefaultMeasures()
         showMeasured()
       })
@@ -165,12 +178,12 @@ export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormV
     return ui
   }
 
-  /** The defaults are worked out from the width, depth and height as they stand (the template's while empty). */
+  /** The defaults are worked out from the width, depth and height as they stand (the style's while empty). */
   const baseSize = (): Size => {
-    const { defaultSize } = templateFor(template.input.value)
+    const { size } = styleStart(template.input.value, style.input.value)
     const value = (f: SizeField) => {
       const v = read(sizes[f].input)
-      return Number.isFinite(v) && v > 0 ? v : defaultSize[f]
+      return Number.isFinite(v) && v > 0 ? v : size[f]
     }
     return { width: value('width'), depth: value('depth'), height: value('height') }
   }
@@ -213,8 +226,9 @@ export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormV
   }
 
   const fillDefaultSizes = () => {
-    const { defaultSize } = templateFor(template.input.value)
-    for (const f of SIZE_FIELDS) if (!typed.has(f)) sizes[f].input.value = String(defaultSize[f])
+    const start = styleStart(template.input.value, style.input.value)
+    for (const f of SIZE_FIELDS) if (!typed.has(f)) sizes[f].input.value = String(start.size[f])
+    if (!layoutPicked) layout = start.layout ?? ''
     fillDefaultMeasures()
     showMeasured()
   }
@@ -226,6 +240,7 @@ export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormV
     })
   }
   template.input.addEventListener('change', fillDefaultSizes)
+  style.input.addEventListener('change', fillDefaultSizes)
 
   const updateSubmit = () => {
     submit.disabled = !addAllowed({ fromLink: link !== null, confirmed: confirmBox.checked }) || measureErrors.length > 0
@@ -271,6 +286,8 @@ export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormV
     for (const f of SIZE_FIELDS) sizes[f].text.textContent = t(`item.form.${f}` satisfies StringKey)
     outline.text.textContent = t('item.form.outline')
     for (const option of outline.input.options) option.textContent = t(`item.outline.${option.value as Outline}`)
+    style.text.textContent = t('item.form.style')
+    for (const option of style.input.options) option.textContent = t(`item.style.${option.value}` as StringKey)
     colour.text.textContent = t('item.form.colour')
     price.text.textContent = t('item.form.price')
     currency.text.textContent = t('item.form.currency')
@@ -311,6 +328,7 @@ export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormV
     typed.clear()
     typedMeasures.clear()
     layout = prefill.layout ?? ''
+    layoutPicked = prefill.layout !== undefined
     link = prefill.url === undefined ? null : { url: prefill.url, photoUrl: prefill.photoUrl, error: prefill.error }
     chips = prefill.chips ?? []
     assigned = chips.map(() => undefined)
@@ -318,6 +336,7 @@ export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormV
     confirmBox.checked = false
     name.input.value = prefill.name ?? ''
     template.input.value = prefill.templateId && templateIds.includes(prefill.templateId as never) ? prefill.templateId : DEFAULT_TEMPLATE
+    showStyles()
     for (const f of SIZE_FIELDS) {
       const value = prefill.size?.[f]
       if (value !== undefined) {
@@ -370,6 +389,7 @@ export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormV
       colour: colour.input.value,
     }
     if (templateFor(values.templateId).outlines && outline.input.value !== 'square') values.outline = outline.input.value as Outline
+    if (style.input.value) values.style = style.input.value
     if (priceValue !== undefined) values.price = priceValue
     if (currencyValue) values.currency = currencyValue
     if (link) values.url = link.url
@@ -382,12 +402,14 @@ export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormV
     onSubmit(values)
   })
 
+  showStyles()
   showMeasured()
   form.append(
     title,
     linkMessage,
     name.label,
     template.label,
+    style.label,
     chipBox,
     sizeBox,
     measuredBox,

@@ -20,8 +20,8 @@ export const templateFor = (templateId: string): Template =>
 export const partsOf = (item: Item): Part[] => {
   const template = templateFor(item.templateId)
   const resolved = resolveMeasured(template, item)
-  if (template.measured && resolved && resolved.problems.length === 0) return template.measured.parts(resolved.layout, resolved.measurements)
-  return template.parts(item.size, item.mount, item.outline)
+  if (template.measured && resolved && resolved.problems.length === 0) return template.measured.parts(resolved.layout, resolved.measurements, item.style)
+  return template.parts(item.size, item.mount, item.outline, item.style)
 }
 
 /** The item's base origin in the home and its turn about +Y in radians (Three.js `rotation.y`). */

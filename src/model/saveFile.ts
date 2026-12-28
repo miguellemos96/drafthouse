@@ -4,6 +4,7 @@
 // Version 2 added measured items (`layout` and `measurements` on items). Both are optional, so a version 1
 // file is already a valid version 2 file. A table's or a rug's `outline` came without a format bump: a file
 // without it draws them square.
+// Version 3 added styles (`style` on items). It is optional: an item without one has its template's first style.
 import { FORMAT_VERSION, type Home } from './home.ts'
 import { FLOOR_MATERIALS, type FloorMaterial } from './finishes.ts'
 import type { Mount } from './item.ts'
@@ -28,6 +29,19 @@ export type Migration = (file: Data) => Data
 export const MIGRATIONS: Record<number, Migration> = {
   // Measured items: an item without a layout or measurements is drawn from its size as before.
   1: (file) => file,
+  // Styles: a sofa from before them looks modern, and says so.
+  2: (file) => withItems(file, (item) => (item.templateId === 'sofa' ? { style: 'modern', ...item } : item)),
+}
+
+/** The file with every item changed. What isn't a list or an object is left for the shape check to refuse. */
+function withItems(file: Data, change: (item: Data) => Data): Data {
+  if (!Array.isArray(file.versions)) return file
+  const versions = file.versions.map((version: unknown) =>
+    isObject(version) && Array.isArray(version.items)
+      ? { ...version, items: version.items.map((item: unknown) => (isObject(item) ? change(item) : item)) }
+      : version,
+  )
+  return { ...file, versions }
 }
 
 export const toFile = (home: Home): string => JSON.stringify(home, null, 2)
@@ -185,7 +199,11 @@ const isItem = (item: unknown) =>
   MOUNTS.includes(item.mount as Mount) &&
   (item.product === undefined || isProduct(item.product)) &&
   (item.outline === undefined || OUTLINES.includes(item.outline as Outline)) &&
+  hasKnownStyle(item) &&
   hasValidMeasurements(item)
+
+const hasKnownStyle = (item: Data) =>
+  item.style === undefined || (templateFor(item.templateId as string).styles ?? []).some((style) => style.id === item.style)
 
 const isStringRecord = (value: unknown) => isObject(value) && Object.values(value).every(isString)
 

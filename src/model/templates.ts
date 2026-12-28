@@ -5,7 +5,7 @@
 // size, so tiny or odd sizes still give positive parts that fit.
 
 import type { FloorRect, Mount, Size } from './item.ts'
-import { sofaDefaults, sofaMeasured, sofaParts } from './sofas.ts'
+import { SOFA_STYLES, sofaDefaults, sofaMeasured, sofaParts } from './sofas.ts'
 import { box, clamp, CUSHION_RADIUS, cylinder, disc, edged, frame, LEG_SHADE, legs, made, modules, padded, panel, roundedSlab, sidePanels, uprightSplay, type Part } from './toolkit.ts'
 
 export type { Part }
@@ -28,8 +28,8 @@ export interface MeasuredTemplate {
   problems: (layout: string, measurements: Measurements) => string[]
   /** The item's size: the box around the whole shape. */
   size: (layout: string, measurements: Measurements) => Size
-  /** The parts, for measurements without problems. */
-  parts: (layout: string, measurements: Measurements) => Part[]
+  /** The parts, for measurements without problems, in the given style or the first one. */
+  parts: (layout: string, measurements: Measurements, style?: string) => Part[]
   /** The rectangles the shape covers on the floor, in item space, for measurements without problems. */
   footprint: (layout: string, measurements: Measurements) => FloorRect[]
   /** Where each measurement of a layout goes in the form's labelled drawing, for measurements without problems. */
@@ -50,14 +50,24 @@ export interface Dimension {
   offset: number
 }
 
+/** One look of a template. A style only changes how an item is drawn: its size and footprint stay the same. */
+export interface Style {
+  id: string
+  /** What a new item in this style starts with, when it isn't the template's default size and first layout. */
+  start?: { size: Size; layout: string }
+}
+
 export interface Template {
   defaultSize: Size
   defaultMount: Mount
   /**
    * The parts for this size. Only the lamp looks at the mount: a ceiling lamp hangs down. Only a template
-   * with `outlines` looks at the outline; a missing one is square.
+   * with `outlines` looks at the outline; a missing one is square. Only a template with `styles` looks at the
+   * style; a missing one is the first.
    */
-  parts: (size: Size, mount?: Mount, outline?: Outline) => Part[]
+  parts: (size: Size, mount?: Mount, outline?: Outline, style?: string) => Part[]
+  /** Present on a template drawn in several styles. The first one is the default. */
+  styles?: readonly Style[]
   /** Present on a template that can be drawn square, rounded or oval from above: a table or a rug. */
   outlines?: true
   /** Present on a measured template. An item without a layout or measurements is still drawn by `parts`. */
@@ -90,7 +100,7 @@ export function resolveMeasured(
 
 // Base, back and two arms, all padded: a straight sofa with the default measurements for its size.
 // Used by the sofa and the armchair.
-const upholstered = (size: Size): Part[] => sofaParts('straight', sofaDefaults(size, 'straight'))
+const upholstered = (size: Size, style?: string): Part[] => sofaParts('straight', sofaDefaults(size, 'straight'), style)
 
 /** Height per shelf: one shelf per ~35 cm of height, and at least one. */
 const SHELF_SPACING = 35
@@ -194,13 +204,14 @@ export const templates = {
   sofa: {
     defaultSize: { width: 210, depth: 95, height: 83 },
     defaultMount: 'floor',
-    parts: upholstered,
+    parts: (size: Size, _mount?: Mount, _outline?: Outline, style?: string) => upholstered(size, style),
+    styles: SOFA_STYLES,
     measured: sofaMeasured,
   },
   armchair: {
     defaultSize: { width: 80, depth: 85, height: 80 },
     defaultMount: 'floor',
-    parts: upholstered,
+    parts: (size) => upholstered(size),
   },
   chair: {
     defaultSize: { width: 45, depth: 50, height: 85 },
