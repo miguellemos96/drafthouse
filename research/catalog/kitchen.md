@@ -1,6 +1,6 @@
 # Kitchen
 
-Researched 2026-12-19; second pass 2026-12-20; third pass 2026-12-21 (under-counter fridges, wine coolers, chest freezers, pantry cabinets); fourth pass 2026-12-23 (boilers, water heaters, hood types, taps, bins, worktop appliances); fifth pass 2026-12-26 (front heights, drawer stacks, handles, hob sizes, breakfast bars, mini kitchens). Sizes are width × depth × height in cm, from product pages and spec sheets of IKEA, Leroy Merlin, Obramat, El Corte Inglés, MediaMarkt and appliance makers (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20; third pass 2026-12-21 (under-counter fridges, wine coolers, chest freezers, pantry cabinets); fourth pass 2026-12-23 (boilers, water heaters, hood types, taps, bins, worktop appliances); fifth pass 2026-12-26 (front heights, drawer stacks, handles, hob sizes, breakfast bars, mini kitchens); sixth pass 2026-12-29 (worktop as part of the base unit, wall units, inset sinks). Sizes are width × depth × height in cm, from product pages and spec sheets of IKEA, Leroy Merlin, Obramat, El Corte Inglés, MediaMarkt and appliance makers (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -39,7 +39,7 @@ Rules of thumb that matter for the plan:
 - Base units 60 deep, wall units 30–37 deep: wall units must not clash with the head of someone at the worktop.
 - Leave 50–60 between worktop and wall units; 65–75 between hob and hood.
 - Leave 100–120 between a run and an island or the opposite run, so doors and the dishwasher can open.
-- The worktop overhangs base unit fronts by 2–4 and is one long slab across units: in the app it is easiest as its own item with a length, not part of each unit.
+- The worktop overhangs base unit fronts by 2–4 and is one long slab across units: in the app, draw it as part of each unit (see the sixth pass).
 
 ## Gaps and what was filed
 
@@ -162,6 +162,8 @@ Still no kitchen units in `src/model/templates.ts`; nothing filed (catalog issue
 
 ### Base unit, ready to file
 
+Replaced by the version with a worktop in the sixth pass; its parts, fronts, handles and tests still apply.
+
 - **Title:** Draw a kitchen base unit: doors and drawers, on a plinth or legs
 - **Sizes:** 30–120 × 58–62 × 85–95 without the worktop; default 60 × 60 × 88.
 - **Parts:** carcass; plinth 8–15 high set back 5–7, or four legs 12.5 high; fronts 1.8 thick with 0.3 gaps; a handle on each front.
@@ -169,8 +171,79 @@ Still no kitchen units in `src/model/templates.ts`; nothing filed (catalog issue
 - **Handles:** across the top of a drawer; upright near the opening edge at the top of a door. Two doors open from the middle.
 - **Tests:** front count at 30, 60, 80 and 120 wide; drawer heights add up to the carcass; every part stays inside the size.
 
+## Sixth pass (2026-12-29)
+
+Still no kitchen units in `src/model/templates.ts`; nothing filed (catalog issues at the cap of 5: #147, #148, #149, #150, #153). This pass checked how a worktop, wall unit and inset sink would behave with the app's stacking rules, and it changes the plan: **the base unit should draw its own worktop.**
+
+### Why the worktop can't be a separate item yet
+
+Checked by running `src/model/stacking.ts` with 60 wide units:
+
+| Case | Result |
+|---|---|
+| 120 × 62 worktop dropped on 60 × 60 units | doesn't fit: an item stands on one base only, and must fit within it |
+| 60 × 62 worktop on one 60 × 60 unit | doesn't fit either: the 2 overhang is enough to refuse it |
+| Worktop hung on the wall at 88, then a unit dragged under it | the unit jumps on top of the worktop, to 92 |
+| Unit with its own worktop (60 × 62 × 92), hob dropped on it | works: the hob stands at 92, and neighbouring units don't clash |
+
+So each unit draws its own slab, the full width of the unit. Slabs of units side by side touch and read as one worktop, as long as their left and right ends are sharp (`box`, not `edged`, which would show a seam). It also makes an island possible: units back to back. A separate worktop, for a breakfast bar or over a washer, needs a new stacking rule first.
+
+### Sizes
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Worktop | thin compact board, standard laminate, thick laminate or solid wood | 180–366 long × 62–65 × 1.3 (compact), 2.6–3 or 3.8 | 62 deep, 3.8 thick | slab |
+| Wall unit | plain doors, or glass doors; one door to 60 wide, two from 80 | IKEA: 20–80 × 37 × 40, 60, 80 or 100; 38.8 deep with doors | 60 × 37 × 80 | carcass, doors, handles |
+| Horizontal wall unit | two wide fronts, one above the other | not found | none | carcass, 2 fronts |
+| Sink, one bowl | set under, level with or on the worktop | 44–56 × 44–48; bowls 40 × 40, 45 × 40 or 50 × 40, 20 deep | 56 × 48 | rim, bowl, tap |
+| Sink, bowl and drainer | ribbed drainer beside the bowl | 65 × 50, 78 × 43.5, 79 × 50, 86 × 50 | 80 × 50 | rim, bowl, drainer, tap |
+| Sink, two bowls | two equal bowls | 79 × 50, bowls 16 deep | 80 × 50 | rim, 2 bowls, tap |
+| Oven unit | open front for the oven, sometimes a drawer under or over it | 60 × 58–62 × 70–88 | 60 × 62 × 92 with worktop | carcass, plinth, worktop, opening |
+
+- **Sink and unit widths:** a 40 bowl needs a 50 unit and a 50 bowl a 60 one. A bowl with a drainer is wider than its unit in real kitchens (65 to 86 wide sinks are sold for units from 45), but in the app it must fit on one unit, so an 80 sink needs an 80 or wider unit.
+- **Hanging height:** guides give 45–60 between worktop and wall units, some up to 70. With the worktop at 92, a gap of 50 puts the underside at 142.
+
+### What this changes for the plan
+
+- **Wall unit start height:** a new item starts at elevation 0, wall items included (`newItem`), so a wall unit would first show on the floor. It needs a start elevation of its own; the wall shelf in [home-office.md](home-office.md) needs the same.
+- **Sink depth:** an item stands on a surface and never goes into it. Draw the sink as a rim about 1 high with a dark bowl shape on it, plus the tap; the real bowl depth isn't drawn.
+- **Oven:** the `oven` template is a floor item 60 high. A unit with a real opening would clash with it, because clashes use the whole box. Draw the oven front as a front style of the base unit instead.
+- **Order to file when slots open:** base unit with its worktop, wall unit, kitchen sink, corner base unit, boiler and water heater, fridge styles.
+
+### Ready to file
+
+**Base unit** (replaces the fifth pass version). Title: Draw a kitchen base unit with a worktop: doors, drawers and oven
+
+- **Sizes:** 30–120 × 60–65 × 85–95 with the worktop; default 60 × 62 × 92.
+- **Parts:** worktop 3.8 thick over the full width and depth; carcass and fronts under it, set back 2 from its front edge; the plinth or legs, fronts and handles of the fifth pass.
+- **Styles:** doors, drawers, drawer over a door, oven (dark door with a control strip and a handle).
+- **Tests:** the fifth pass tests, plus: the worktop fills the footprint; its ends are sharp; a 60 × 52 hob fits on a 60 wide unit; two units side by side don't clash.
+
+**Wall unit.** Title: Draw a kitchen wall unit: plain and glass doors
+
+- **Sizes:** 30–120 × 30–40 × 35–105; default 60 × 37 × 80, on the wall with its underside at 142.
+- **Parts:** carcass; doors 1.8 thick with 0.3 gaps, counted by `modules` as in the base unit; an upright handle near the bottom of each door, since the unit is above eye level.
+- **Glass style:** a frame about 6 wide around a dark, plain pane (the frame width is a drawing choice, not a shop size).
+- **Tests:** door count at 40, 60, 80 and 120 wide; every part stays inside the size; a new one starts at 142.
+
+**Kitchen sink.** Title: Draw a kitchen sink: one bowl, bowl with drainer, two bowls
+
+- **Sizes:** 44–86 × 43–51; default 56 × 48 for one bowl, 80 × 50 for the others. The item's height is the tap's, 33–53, default 40.
+- **Parts:** rim about 1 high, dark bowl shapes with rounded corners, drainer ribs, tap at the back with a spout and a lever.
+- **Tests:** the parts of each style; the default one-bowl sink fits on a 60 wide base unit; every part stays inside the size.
+- Blocked by the base unit.
+
+### Not settled
+
+- No shop page gives the worktop overhang. The 2 used here is a 62–63 deep worktop minus a unit that is 60–61.8 deep with its fronts.
+- No height found for the upstand at the back of a worktop, so it is left out.
+
 ## Sources
 
+- Sixth pass, worktops: [laminate 180 × 63 × 2.8](https://www.leroymerlin.es/productos/encimera-de-cocina-laminada-basic-blanco-mate-180x63-cm-espesor-28mm-17521245.html), [laminate 360 × 62 × 3.8](https://www.leroymerlin.es/productos/encimera-de-cocina-laminada-chester-blanco-brillo-360x62-cm-espesor-38mm-17548846.html), [compact 360 × 63 × 1.3](https://www.leroymerlin.es/productos/encimera-de-cocina-laminada-compacta-milos-roble-romance-mate-360x63-cm-espesor-13mm-87827293.html), [Portugal, laminate 366 × 62 × 3.8](https://www.leroymerlin.pt/produtos/tampo-de-bancada-imitacao-madeira-hictory-frida-366x62x3-8cm-84630290.html), [Portugal, solid wood 200 × 65 × 2.6](https://www.leroymerlin.pt/produtos/tampo-de-bancada-madeira-macica-faia-200x65x2-6-cm-cando-18894043.html), [IKEA laminate](https://www.islas.ikea.es/tenerife/es/pd/ekbacken-encimera-marron-art-10442984)
+- Sixth pass, wall units and hanging height: [IKEA wall cabinet frame sizes](https://www.islas.ikea.es/ibiza/en/pd/metod-wall-cabinet-frame-art-60205522), [IKEA wall unit with two glass doors](https://www.islas.ikea.es/lagomera/es/pd/metod-aprd-bld-2ptvdr-blanco-hueso-spr-89394980), [IKEA horizontal wall unit](https://www.islas.ikea.es/lagomera/es/pd/metod-armario-pared-horiz-2puertas-vidrio-blanco-blanco-spr-79394508), [Obramat kitchen sizes](https://www.obramat.es/asesoramiento-profesional/consejos-y-guias-de-instalacion/recomendaciones-pro/guia-de-medidas-para-crear-una-cocina-funcional-y-espaciosa.html), [Cedreo kitchen sizes](https://cedreo.com/es/blog/medidas-cocina/), [Planner 5D worktop height](https://planner5d.com/blog/es/altura-encimera-de-cocina/)
+- Sixth pass, sinks: [Cata 50 × 40 bowl](https://www.lacoop.es/cata-cbp-50-40-fregadero-bajo-encimera-1-cubeta-55-cm-acero-inoxidable.html), [Cata 40 × 40 bowl](https://www.lacoop.es/cata-cbp-40-40-fregadero-bajo-encimera-1-cubeta-45-cm-acero-inoxidable.html), [Leroy Merlin 56 × 48](https://www.leroymerlin.es/productos/fregadero-cocina-delinia-eleki-enrasado-1-seno-con-sifon-48x56-cm-acero-inox-mueble-a-partir-de-60-cm-91329345.html), [Leroy Merlin 78 × 43.5 with drainer](https://www.leroymerlin.es/productos/fregadero-cocina-delinia-azores-sobre-encimera-1-seno-escurridor-43-5x78-cm-acero-inox-mueble-a-partir-de-45-cm-82433591.html), [Portugal, 86 × 50 with drainer](https://www.leroymerlin.pt/produtos/lava-louca-delinia-semidueto-elbe-86x50cm-preto-82314094.html), [Portugal, 79 × 50 with drainer](https://www.leroymerlin.pt/produtos/lava-louca-1-cuba-com-escorredor-79cm-x-50-cm-aco-inoxidavel-alveus-line-80-17338244.html), [Obramat two bowls 79 × 50](https://www.obramat.es/productos/fregadero-de-cocina-2-senos-teka-cuadrado-79-x-50-x-16-cm-10736712.html)
+- Sixth pass, oven units: [Leroy Merlin Basic oven unit](https://www.leroymerlin.es/productos/mueble-bajo-horno-de-cocina-basic-blanco-60-x-70-cm-12197073.html), [Leroy Merlin Delinia oven unit](https://www.leroymerlin.es/productos/mueble-bajo-horno-de-cocina-delinia-id-eleki-blanco-mate-60-x-72-1-cm-88486973.html), [IKEA hob and oven unit with drawer](https://www.islas.ikea.es/elhierro/es/pd/metod-maximera-abjplaca-horn-cj-blanco-blanco-spr-39409564)
 - Fifth pass, fronts and plinths: [Leroy Merlin door 60 × 76.8](https://www.leroymerlin.es/productos/puerta-para-mueble-de-cocina-toscane-blanco-mate-h-76-8-x-l-60-cm-79939986.html), [drawer front 12.8](https://www.leroymerlin.es/productos/frente-de-cajon-de-cocina-toscane-blanco-mate-h-12-8-x-l-60-cm-79939895.html), [drawer front 25.6](https://www.leroymerlin.es/productos/frente-de-cajon-de-cocina-tokyo-roble-h-25-6-x-l-60-cm-88491715.html), [drawer front 38.4](https://www.leroymerlin.es/productos/frente-de-cajon-de-cocina-sevilla-blanco-brillo-h-38-4-x-l-45-cm-79936374.html), [door 51.2](https://www.leroymerlin.es/productos/puerta-para-mueble-de-cocina-tokyo-negro-mate-h-51-2-x-l-60-cm-84429326.html), [plinth 10](https://www.leroymerlin.es/productos/zocalo-para-mueble-de-cocina-delinia-id-blanco-mate-240-x-10-cm-905830.html), [plinth 15](https://www.leroymerlin.es/productos/zocalo-para-mueble-de-cocina-delinia-id-pvc-blanco-blanco-satinado-240-x-15-cm-917083.html), [IKEA fronts](https://www.islas.ikea.es/elhierro/es/pd/enkoping-frente-de-cajon-blanco-art-50505781), [IKEA base unit with 4 drawers](https://www.ikea.com/es/es/p/metod-maximera-armario-bajo-cocina-4-cajones-blanco-veddinge-blanco-s59317969/)
 - Fifth pass, handles: [Leroy Merlin handles](https://www.leroymerlin.es/productos/cocinas/cocinas-modulares/tiradores-de-cocina/), [Rei 16](https://www.leroymerlin.es/productos/tirador-mueble-rei-amarillo-dorado-distancia-entre-eje-160-mm-18697294.html), [IKEA long bar 33.5](https://www.ikea.com/es/en/p/bagganas-handle-black-60338414), [IKEA short handle 10](https://www.ikea.com/cl/es/p/hackas-tirador-gris-oscuro-30342479)
 - Fifth pass, hobs: [Bosch 60 spec](https://media3.bosch-home.com/Documents/specsheet/es-ES/PID612BB1E.pdf), [Bosch 80 with extractor spec](https://media3.bosch-home.com/Documents/specsheet/es-ES/PXX875D67E.pdf), [Siemens 80 with extractor](https://www.siemens-home.bsh-group.com/es/es/product/cookingbaking/placas/extractor-integrado/EX80BNX68E), [Siemens 90 wide](https://www.siemens-home.bsh-group.com/es/inspiracion/blog/placas-90-cm-ancho), [Bosch hob widths](https://www.bosch-home.es/electrodomesticos/cocina/placas)
