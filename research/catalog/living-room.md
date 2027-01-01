@@ -1,10 +1,10 @@
 # Living room
 
-Researched 2026-12-19; second pass 2026-12-20 (TVs, recliners, display cabinets, wall shelves); third pass 2026-12-21 (decor, heating, storage); fourth pass 2026-12-23 (radiators, air conditioning, blinds, dividers, piano); fifth pass 2026-12-23 (chaise, corner and modular sofas, wall units, pictures); sixth pass 2026-12-25 (TV sizes by inch, electric and vertical radiators, curtain poles, wingbacks); seventh pass 2026-12-26 (lamp styles, open sofa beds, display cabinets, stove clearances); eighth pass 2026-12-28 (TV feet, soundbars, radiator clearances, curtain poles). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour and Sklum in Spain (see Sources). They are typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (TVs, recliners, display cabinets, wall shelves); third pass 2026-12-21 (decor, heating, storage); fourth pass 2026-12-23 (radiators, air conditioning, blinds, dividers, piano); fifth pass 2026-12-23 (chaise, corner and modular sofas, wall units, pictures); sixth pass 2026-12-25 (TV sizes by inch, electric and vertical radiators, curtain poles, wingbacks); seventh pass 2026-12-26 (lamp styles, open sofa beds, display cabinets, stove clearances); eighth pass 2026-12-28 (TV feet, soundbars, radiator clearances, curtain poles); ninth pass 2027-01-01 (issue drafts for the TV, heating and cooling, and a potted plant). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour and Sklum in Spain (see Sources). They are typical market ranges, not a standard.
 
 ## What the app has
 
-From `src/model/templates.ts`. No template has styles yet: styles arrive with #119 (sofas, waiting for the owner), #120 (armchairs, chairs, dining and coffee tables) and #121 (beds, wardrobes, shelves, rugs, lamps). The drawing toolkit (#116) is in, and tables and rugs can already be square, rounded or oval.
+From `src/model/templates.ts`. Sofas have styles (#119, merged); the rest arrive with #120 (armchairs, chairs, dining and coffee tables) and #121 (beds, wardrobes, shelves, rugs, lamps). The drawing toolkit (#116) is in, and tables and rugs can already be square, rounded or oval.
 
 | Template | Default size | Drawn today as |
 |---|---|---|
@@ -250,6 +250,61 @@ A TV's lower edge sits only 3–7 above the furniture, so a bar in front of it c
 
 Nothing filed: still at the cap of 5 (#147, #148, #149, #150, #153). The order below is unchanged.
 
+### Ninth pass (2027-01-01): issue drafts for the TV, heating and cooling, and a plant
+
+Writes the first two pieces in line as issues, and works out how to draw a plant. Plant sizes come from search summaries; no page was opened. "Worked out" comes from reading the code, not from running it. "Our choice" is not from a shop.
+
+**What changed in the app.** A style can now set its own starting size and layout (`Style.start` in `src/model/templates.ts`). The chaise sofa style starts at 250 × 95 × 85, so its starting size is done. The corner layout still starts at 210 × 200. A style can't set a mount or a starting height yet, and `newItem` still puts every new item at elevation 0.
+
+**Ready to file: TV**
+
+- **Title:** Draw a TV: on feet and wall-mounted styles
+- **Styles:** two side feet; central foot; wall-mounted (panel only, 8 deep).
+- **Sizes:** 73–169 × 15–39 × 46–105 on a stand. Default 124 × 25 × 77 (55"). The panel keeps its own thickness, about 6, whatever the item's depth.
+- **Parts:** thin panel with a near-black screen face (a strong negative `shade` is enough), bezel under 1, feet at 85% of the width, panel edge 5 above the furniture.
+- **Tests:** parts and footprint for each style; feet stay inside the width; panel thickness doesn't follow the depth; the default stands on a 160 × 40 TV unit.
+- **Mounts:** `on-item` by default. The wall-mounted style is switched to `wall` by hand until a style can set its mount.
+- **Blocked by:** nothing.
+
+**Ready to file: radiator and air conditioner**
+
+- **Title:** Draw a radiator and an air conditioner, each at its own starting height
+- **Templates:** `radiator` (sections, and a tall vertical style) and `air-conditioner`, both on the wall.
+- **Sizes:** radiator 36–160 × 9–13 × 42–66, default 80 × 13 × 56 with the sections in the front 10; vertical 30–50 × 11–14 × 160–189, default 50 × 14 × 180; air conditioner 77–90 × 19–23 × 28–31, default 80 × 21 × 30. The 160 is our choice, for 20 sections.
+- **Starting height:** a template can set one: 12 for radiators, and the top 15 below the ceiling for the air conditioner.
+- **Tests:** one section per 8 of width, and sections never stretch; a new radiator starts at 12 and a new air conditioner 15 below the ceiling, also in a low room; other templates start as today.
+- **Blocked by:** nothing. Hall, kitchen and bathroom wall pieces need the same starting height.
+
+**Potted plant**
+
+| Plant | H seen | Pot | What sets it apart |
+|---|---|---|---|
+| Monstera | 90; 150 | Ø 19–20 | wide split leaves on short stems |
+| Fiddle-leaf fig (ficus lira) | 145 | Ø 19 | one thin trunk, a leafy top |
+| Bird of paradise (strelitzia) | 110–180 | Ø 18–24 | long upright leaves from the base |
+| Olive | 150–240 | not given | thin trunk, small airy crown |
+| Snake plant (sansevieria) | 45; 80 | not given | stiff upright blades, no trunk |
+
+- Spread is rarely listed: 60 and 90 on two 150 high plants. Keep the 70 from the third pass.
+- The pots sold with plants are small nursery pots (Ø 18–24). Draw the decorative pot around it: Ø 32–36 × 30–38, from three planters on sale (few).
+
+How to draw it (worked out):
+
+- **Pot:** an upright `cylinder` with `taper` 0.7, so it narrows towards the floor, and a dark disc just below the rim for the soil.
+- **Crown:** `roundedBox` with a radius of half its side is a ball. Three to five overlapping balls of different sizes make a tree crown on a thin trunk.
+- **Blades:** thin upright boxes with `splay`, fanned around the middle, make the bird of paradise and the snake plant.
+- **Growth:** the pot keeps its size when the plant gets taller; the trunk or the blades grow.
+- **Colour is the open question.** An item has one colour and `shade` only makes it lighter or darker, so a green plant gets a green pot. A part needs a way to keep a fixed colour. The mirror pane in [bedroom.md](bedroom.md) and the `glass` surface in [bathroom.md](bathroom.md) need the same thing, so one small toolkit change could serve all three.
+
+**Ready to file after the glass surface: potted plant**
+
+- **Title:** Draw a potted plant: tree and upright-leaf styles
+- **Sizes:** 40–90 across × 80–200 high. Default 70 × 70 × 150, pot Ø 32 × 32.
+- **Tests:** every part stays inside the item's box; the pot keeps its size as the plant grows; the pot doesn't turn green with the leaves; the same size always gives the same plant (no randomness).
+- **Blocked by:** fixed colours for parts, as above.
+
+Nothing filed: still at the cap of 5 (#147, #148, #149, #150, #153).
+
 ## Style cues (to make a style recognisable)
 
 - **Scandi / mid-century:** thin tapered wooden legs splayed slightly, rounded edges, light wood.
@@ -282,7 +337,7 @@ Nothing filed: still at the cap of 5 (#147, #148, #149, #150, #153). The order b
 | Roller blind | as common as curtains; same window attachment | not filed (cap reached); with curtains |
 | Pellet stove, electric fireplace | heating pieces; pellet as a wood stove style | not filed (cap reached); with the wood stove |
 | Folding screen, rocking chair, piano, cat tree | less common; the piano has the largest footprint | not filed (cap reached); low priority |
-| Corner and chaise starting sizes | the L layouts exist but start smaller than what shops sell | not filed (cap reached); small change, file with or right after #119 |
+| Corner and chaise starting sizes | the L layouts exist but start smaller than what shops sell | chaise done with #119; the corner layout still starts at 210 × 200: not filed (cap reached), small change |
 | Sofa without an arm at one end | open-ended corner sofas, modular sofas, click-clacks | not filed (cap reached); after #119 |
 | Picture frame | on most walls; a plain wall panel stands in for now | not filed (cap reached); with the wall mirror |
 | Wall unit, soundbar | built from other pieces or a plain box | no issue needed |
@@ -294,10 +349,12 @@ Nothing filed: still at the cap of 5 (#147, #148, #149, #150, #153). The order b
 | Sofa bed, open depth | the floor it needs when open | not filed (cap reached); after #119 |
 | Chaise longue, serving trolley | the first is an armless sofa; the second is less common | not filed; low priority |
 
-Order to file when slots open: TV, radiator (with the air conditioner), curtains with blinds, glass for furniture parts, display cabinet, then the sofa options above.
+Order to file when slots open: TV, radiator (with the air conditioner), curtains with blinds, glass and fixed colours for furniture parts, display cabinet, potted plant, then the sofa options above.
 
 ## Sources
 
+- Ninth pass, plants: [Leroy Merlin monstera 150](https://www.leroymerlin.es/productos/planta-artificial-monstera-de-150-cm-de-altura-en-maceta-de-20-cm-85384835.html), [Leroy Merlin 150 × 60](https://www.leroymerlin.es/productos/planta-artificial-en-maceta-de-plastico-de-150x60cm-96328215.html), [Leroy Merlin bird of paradise 150](https://www.leroymerlin.es/productos/arbol-artificial-ave-paraiso-de-150-cm-de-altura-en-maceta-de-18-cm-84257389.html), [Leroy Merlin strelitzia 110–120](https://www.leroymerlin.es/productos/planta-verde-strelitzia-nicolai-110-120-cm-en-maceta-de-24-cm-86326558.html), [Leroy Merlin olive 183](https://www.leroymerlin.es/productos/planta-artificial-olivo-oriental-verde-183-cm-93107137.html), [IKEA FEJKA ficus lira](https://www.ikea.com/mx/es/p/fejka-planta-artificial-int-ext-ficus-lira-80568890), [IKEA FEJKA monstera](https://www.ikea.com/cl/es/p/fejka-planta-artificial-interior-exterior-monstera-40395288), [El Corte Inglés sansevieria](https://www.elcorteingles.es/hogar/A49617741-planta-artificial-de-sansieveria-con-maceta-el-corte-ingles/), [Paris.cl palm 150 × 90](https://www.paris.cl/planta-artificial-palmera-150-cm-verde-MKYROYNNNZ.html)
+- Ninth pass, pots: [El Corte Inglés Laos 35.5 × 38.5](https://www.elcorteingles.es/hogar/A39591465-macetero-de-bambu-con-patas-laos-el-corte-ingles/), [Cofan Ø 33](https://www.cofan.es/images/content/FichasTecnicas/ftpFichaTecnica14358.pdf), [Liverpool Ø 32](https://www.liverpool.com.mx/tienda/pdp/maceta-con-base-de-madera/1192734912)
 - Eighth pass, TVs: [ielectro 43" with feet spread](https://www.ielectro.es/blog/cuanto-mide-un-televisor-de-43-pulgadas-en-centimetros), [PcComponentes Xiaomi 65"](https://www.pccomponentes.com/xiaomi-a-pro-2025-65-qled-ultrahd-4k-dolby-atmos-google-tv)
 - Eighth pass, soundbars: [Philips TAB6405](https://www.documents.philips.com/assets/20250630/0c0226c59424441ca5ecb30c00db51a8.pdf), [TCL A65K](https://www.powerplanetonline.com/es/tcl-3-1-2-canales-a65k-titanio), [LG SQC4R](https://www.lg.com/es/altavoces/barras-de-sonido/sqc4r/), [Panasonic SC-HTB600](https://www.panasonic.com/es/consumer/audio-y-video/barras-de-sonido/sc-htb600.html)
 - Eighth pass, radiators and curtains: [Autosolar 10 sections](https://autosolar.es/radiadores-de-agua/radiador-10-elementos-de-aluminio-910w), [Autosolar vertical radiator sheet](https://cdn.autosolar.es/pdf/fichas-tecnicas/ficha-tecnica-radiador-vertical-aluminio-210w-blanco-1-elemento.pdf), [Omni curtain size calculator](https://www.omnicalculator.com/es/vida-cotidiana/calculadora-de-tamano-de-cortinas), [Hacé Cuentas curtain calculator](https://hacecuentas.com/calculadora-cortina-medida-ventana-tamano)
