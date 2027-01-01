@@ -1,6 +1,6 @@
 # Legs and frames
 
-Researched 2026-12-19, revisited 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25 and 2026-12-26. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [soft-cushions-and-upholstery.md](soft-cushions-and-upholstery.md).
+Researched 2026-12-19, revisited 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26 and 2027-01-01. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [soft-cushions-and-upholstery.md](soft-cushions-and-upholstery.md).
 
 ## How the app draws today
 
@@ -296,6 +296,76 @@ The rods' own sun shadows are too thin to notice, on both quality levels. No fix
 3. Sofas on legs, after #155.
 4. `tube`, filed with the first piece that needs it (a sled or cantilever chair for #120, or a hairpin coffee table). Box-section frames need nothing new, so any catalog issue can use them today.
 
+### Revisit, 2027-01-01: leg colour, rails and middle feet, tried in the app
+
+#119 landed, so classic and scandi sofas now stand on feet. That settles "sofas on legs" for them. The modern sofa and the armchair still stand on the floor. Three changes were drawn in a scratch copy of the app and compared in before and after screenshots.
+
+| Change | Looks | Extra parts | Existing tests | Verdict |
+|---|---|---|---|---|
+| **Wooden feet keep their own wood colour** | the biggest gain on sofas | 0 | all 905 model and scene tests pass | file first |
+| **Rails (aprons) under tables and chairs** | tables and chairs stop looking like a board on sticks | 4 per piece | break: they count a table's or chair's parts | make it a style, in #120 |
+| **Middle feet under long sofas** | a 280 sofa no longer spans its whole width in the air | 2 | break: they count a sofa's feet | small; do it with other sofa work |
+
+#### A sofa's wooden feet are the colour of its fabric
+
+`partMaterial` only shades the item's colour, so a green sofa stands on dark green "wooden" legs. It shows on any sofa that isn't brown.
+
+- Add an optional `colour` to `Part`, and draw `shadeColour(part.colour ?? item.colour, part.shade)`. That is one line in `src/scene/items.ts`.
+- Tried: `#b58a5c` (light oak) on scandi legs, `#6b4a32` (dark walnut) on classic bun feet, no shade on either. Keep the two colours as named constants in the model.
+- The red clash tint starts from the colour stored on each mesh, so it should need no change (read in the code, not tried).
+- Merging by shade must then group by colour and shade, not by shade alone.
+- Only for legs under upholstery. Wooden tables and chairs keep taking the item's colour.
+- The same field would let a bed's mattress stay pale while its frame takes the colour. Not tried.
+
+#### Rails
+
+A board between each pair of legs, right under the top or the seat.
+
+| | Table | Chair |
+|---|---|---|
+| Height, at most 15 % of the leg | 8 | 5 |
+| Thickness, at most 60 % of the leg | 2 | 2 |
+| Set back from the legs' outer faces | 0.5 | 0.4 (10 % of the leg) |
+| Clear height left under it | 63 | 36 |
+
+- **Run each board to the legs' centres, not to their inner faces.** Legs taper from the very top, so a board cut to the gap at the top leaves an opening at its lower edge: 0.2 cm on a table, 0.3 on a chair.
+- **Place it on the legs where they are at the rail's height**, using the centre formula from the 2026-12-25 revisit, so it follows a splay.
+- Sharp-edged boxes, 12 triangles each. The ends are hidden in the legs.
+- Checked on 2 268 combinations of size, outline and template, from 10 to 400 cm: every rail stays inside the item.
+- Round and oval tops work unchanged, because the rails join the legs. On an Ø 110 table the rails sit 23 cm in from the rim and are hardly seen from above.
+- 8 tall suits the usual 7.5–11.5 range. The 63 left under a 75 table is in the 61–66 range one guide gives for knees, but under the 68.5 of accessible tables.
+- **They cost 4 draw calls per piece**: a table goes from 5 to 9 and a chair from 6 to 10. Merge by shade first if many chairs get them.
+- **Where:** classic, farmhouse and scandi styles in #120. Modern metal-legged tables have none.
+- The same piece, lower down, is a stretcher or a stool's footrest (#153).
+
+#### Middle feet
+
+Today every styled sofa has four feet in its main rectangle, whatever its width. Between foot centres that leaves 196–198 cm on a 210 sofa and 266–268 on a 280.
+
+- Shop and repair guides say a sofa over about 180 needs a middle support.
+- Rule tried: split the width into bays of at most 180 and put a front and a back foot at each joint. That gives one extra pair from 181 to 360 wide.
+- Middle feet stand upright, in line with the **tops** of the outer feet.
+- On a chaise or corner sofa the main rectangle still gets its pair. The side's own feet are unchanged.
+
+#### Issue text, ready to file when a slot frees up
+
+> **Title:** Wooden sofa feet keep a wood colour
+>
+> **What:** a sofa's wooden feet are drawn in wood, not in a darker shade of its fabric.
+>
+> **Done when**
+> - A toolkit part can carry its own colour; a part without one takes the item's colour, as today.
+> - Scandi sofa legs are light oak and classic bun feet dark walnut, whatever the sofa's colour.
+> - A clashing sofa still turns red, feet included, and goes back to its own colours.
+> - Unit tests: the feet's colour doesn't change with the item's colour; every other part's does.
+
+#### Order now
+
+1. Wooden feet in their own colour (text above).
+2. Merge each item's parts, by colour and shade.
+3. Contact patches that follow the feet.
+4. Rails, as part of the styles in #120. Middle feet with the next sofa change.
+
 ## What makes legs and frames read right
 
 | Cue | What it is | Why it matters |
@@ -382,6 +452,8 @@ A sofa's seat height stays its `seatHeight`: raising it on legs shortens the bas
 
 ## Sources
 
+- Rail heights and knee room, from search summaries, not read in full: [Refined Space](https://refinedspace.net/furniture/dining-table-dimensions/), [Richard F. Gentry](https://www.richardfgentry.com/post/how-do-you-place-dining-table-legs-for-stability), [SizeMarker, accessible tables](https://www.sizemarker.com/blog/ada-clearance-dimensions-furniture)
+- Middle feet under long sofas, from search summaries, not read in full: [Sofa Reality](https://sofareality.world/problems/sagging-in-middle), [Kuki, sectional sofa legs](https://www.gdkuki.com/Metal-Furniture-Legs-for-Sectional-Sofas-End-Legs-Corner-Supports-and-Center-Feet-id08271235.html)
 - [TubeGeometry](https://github.com/mrdoob/three.js/blob/dev/src/geometries/TubeGeometry.js) and [CurvePath](https://github.com/mrdoob/three.js/blob/dev/src/extras/core/CurvePath.js) source, three.js: rings evenly spaced along the path (read in our installed copy)
 - Tube and bar sizes, from search summaries, not read in full: a 1-inch sled base (the summary did not say which page), [square tube sizes, MacSteel](https://shop.macsteel.co.za/specsheets/ts_chpp_0002.pdf)
 - [CylinderGeometry, threejs.org](https://threejs.org/docs/pages/CylinderGeometry.html): separate top and bottom radii
