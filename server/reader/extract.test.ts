@@ -205,6 +205,57 @@ describe('extractProduct', () => {
     })
   })
 
+  describe('length limits (#331)', () => {
+    const MB = 1024 * 1024
+    const meta = (property: string, content: string) => `<meta property="${property}" content="${content}">`
+
+    it('a multi-megabyte name is cut, and a currency and photo URL that long are dropped, from meta tags', () => {
+      const html = meta('og:title', 'Sofa ' + 'x'.repeat(MB)) + meta('og:image', '/' + 'p'.repeat(MB)) +
+        meta('product:price:amount', '499') + meta('product:price:currency', '\u0001'.repeat(2 * MB))
+      const product = extractProduct(html, PAGE)
+      expect(product).toEqual({ name: 'Sofa ' + 'x'.repeat(295), price: 499, templateGuess: 'sofa' })
+    })
+
+    it('the same from JSON-LD', () => {
+      const html = jsonLd({
+        '@type': 'Product', name: 'Sofa ' + 'x'.repeat(MB), image: 'https://cdn.example/' + 'p'.repeat(MB),
+        offers: { price: 499, priceCurrency: 'E'.repeat(MB) },
+      })
+      expect(extractProduct(html, PAGE)).toEqual({ name: 'Sofa ' + 'x'.repeat(295), price: 499, templateGuess: 'sofa' })
+    })
+
+    it('an Amazon page title is cut too', () => {
+      expect(extractProduct(`<title>${'x'.repeat(MB)} : Amazon.es: Hogar</title>`, PAGE).name).toBe('x'.repeat(300))
+    })
+
+    it('a cut name never ends in half a character or a space', () => {
+      expect(extractProduct(meta('og:title', 'x'.repeat(299) + '🛋️'), PAGE).name).toBe('x'.repeat(299))
+      expect(extractProduct(meta('og:title', 'x'.repeat(299) + ' sofa'), PAGE).name).toBe('x'.repeat(299))
+    })
+
+    it('a photo URL of 2,048 characters is kept and one character more is dropped, counted once resolved', () => {
+      const origin = 'https://shop.example/'
+      const photo = (path: string) => extractProduct(meta('og:image', '/' + path), PAGE).photoUrl
+      expect(photo('p'.repeat(2048 - origin.length))).toHaveLength(2048)
+      expect(photo('p'.repeat(2049 - origin.length))).toBeUndefined()
+      expect(photo('é'.repeat(1000))).toBeUndefined() // 6,000 characters once percent-encoded
+    })
+
+    it('a currency is three letters, or a symbol the reader knows', () => {
+      const currency = (value: string) => extractProduct(meta('product:price:currency', value), PAGE).currency
+      expect(currency('EUR')).toBe('EUR')
+      expect(currency('eur')).toBe('eur')
+      expect(currency('$')).toBe('USD')
+      for (const junk of ['Euros', 'E1R', 'EU', 'toString']) expect(currency(junk)).toBeUndefined()
+    })
+
+    it('a currency or photo URL dropped from JSON-LD comes from the meta tags instead', () => {
+      const html = jsonLd({ '@type': 'Product', image: '/' + 'p'.repeat(3000), offers: { price: 5, priceCurrency: 'euros' } }) +
+        meta('og:image', '/s.jpg') + meta('product:price:currency', 'EUR')
+      expect(extractProduct(html, PAGE)).toEqual({ price: 5, currency: 'EUR', photoUrl: 'https://shop.example/s.jpg' })
+    })
+  })
+
   describe('visible price', () => {
     it('reads the price inside the price block only', () => {
       const html = '<span class="a-offscreen">€9.99</span><div id="corePrice_feature_div"><span class="a-offscreen">€55.90</span></div>'

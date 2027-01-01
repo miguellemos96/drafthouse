@@ -152,7 +152,9 @@ Deployment facts:
   - I15 The product link opens with `rel="noopener noreferrer"` and the photo loads with no referrer. Enforced:
     `src/ui/item-panel.ts` (`link.rel`, `photo.referrerPolicy`).
   - I16 The link reader's answer is reduced to known fields of the expected types, and unknown error codes become
-    `fetch-failed`. Enforced: `src/model/linkProduct.ts` `readLinkResult`.
+    `fetch-failed`. Its name, currency and photo URL have a length limit on the server, in the answer the app reads,
+    and again when the form is submitted. Enforced: `server/reader/extract.ts` `productName`, `currencyCode`,
+    `photoLink`; `src/model/linkProduct.ts` `readLinkResult`, `limitProductText`; `src/ui/item-form.ts` (submit).
 - sinks: DOM text and attributes in `src/ui/`, Three.js scene objects built from item sizes and colours,
   `localStorage.setItem`, Blob download of the export.
 

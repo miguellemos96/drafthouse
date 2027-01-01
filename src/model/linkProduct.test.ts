@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { addAllowed, assignChip, chipSizes, linkPrefill, readLinkResult, safeHttpUrl } from './linkProduct.ts'
+import { addAllowed, assignChip, chipSizes, limitProductText, linkPrefill, MAX_NAME, readLinkResult, safeHttpUrl } from './linkProduct.ts'
 import { newItem } from './newItem.ts'
+import { IMPORT_LIMITS } from './saveFile.ts'
 
 const URL = 'https://shop.example/sofa'
 
@@ -26,6 +27,30 @@ describe('readLinkResult', () => {
     expect(readLinkResult(200, { name: 7, width: '210', depth: 95, unlabeled: [1, 'x'], price: 499, currency: 'EUR' })).toEqual({
       product: { depth: 95, price: 499, currency: 'EUR' },
     })
+  })
+})
+
+describe('over-long text from the link reader (#331)', () => {
+  const MB = 1024 * 1024
+
+  it('cuts the name and refuses the currency and photo URL in the answer', () => {
+    const answer = { name: 'x'.repeat(MB), price: 499, currency: 'E'.repeat(MB), photoUrl: 'https://shop.example/' + 'p'.repeat(MB) }
+    expect(readLinkResult(200, answer)).toEqual({ product: { name: 'x'.repeat(MAX_NAME), price: 499 } })
+  })
+
+  it('keeps text at the limits', () => {
+    const fields = { name: 'x'.repeat(MAX_NAME), currency: 'EUR', photoUrl: 'p'.repeat(IMPORT_LIMITS.textLength) }
+    expect(limitProductText(fields)).toEqual(fields)
+    expect(limitProductText({ currency: 'EURO', photoUrl: fields.photoUrl + 'p' })).toEqual({})
+  })
+
+  it('keeps every other field, and adds none', () => {
+    expect(limitProductText({ name: 'Sofa', width: 210 })).toEqual({ name: 'Sofa', width: 210 })
+    expect(Object.keys(limitProductText({ name: 'Sofa' }))).toEqual(['name'])
+  })
+
+  it('never cuts a name in the middle of a character', () => {
+    expect(limitProductText({ name: 'x'.repeat(MAX_NAME - 1) + '🛋️' }).name).toBe('x'.repeat(MAX_NAME - 1))
   })
 })
 

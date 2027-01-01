@@ -184,6 +184,29 @@ test('a blocked-address error opens an empty form with the link kept and a trans
   expect(box.product).toEqual({ url: PAGE_URL })
 })
 
+test('over-long text from a shop page never reaches the saved home, so later edits are still saved (#331)', async ({ page }) => {
+  await stubReadLink(page, 200, {
+    name: 'x'.repeat(6_000_000), width: 210, depth: 95, height: 83, price: 499, currency: 'E'.repeat(5000), photoUrl: PHOTO_URL + '?' + 'p'.repeat(6_000_000),
+  })
+  await ready(page)
+
+  await readLink(page)
+  const form = page.locator('#item-form')
+  await expect(form.getByLabel('Name')).toHaveValue('x'.repeat(300))
+  await expect(form.getByLabel('Currency')).toHaveValue('EUR')
+  // A name pasted over the limit is cut too.
+  await form.getByLabel('Name').evaluate((input: HTMLInputElement) => (input.value = 'y'.repeat(5000)))
+  await form.getByLabel('Kind and sizes checked').check()
+  await form.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(form).toBeHidden()
+
+  const [box] = await items(page)
+  expect(box.name).toBe('y'.repeat(300))
+  expect(box.product).toEqual({ url: PAGE_URL, price: 499, currency: 'EUR' })
+  const saved = await page.evaluate(() => localStorage.getItem('drafthouse.home'))
+  expect(saved).toContain('y'.repeat(300))
+})
+
 test('Add item without a link still needs no confirm', async ({ page }) => {
   await ready(page)
   await page.getByRole('button', { name: 'Add item' }).click()

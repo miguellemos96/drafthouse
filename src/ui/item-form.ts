@@ -11,7 +11,7 @@
 import { t, type StringKey } from '../i18n/index.ts'
 import { styleStart } from '../model/catalog.ts'
 import { DEFAULT_ITEM_COLOUR, type Size } from '../model/item.ts'
-import { addAllowed, assignChip, chipSizes, type ChipAssignment, type ReadError } from '../model/linkProduct.ts'
+import { addAllowed, assignChip, chipSizes, limitProductText, MAX_CURRENCY, MAX_NAME, type ChipAssignment, type ReadError } from '../model/linkProduct.ts'
 import { measuredItemValues, measurementErrors, measurementsFor } from '../model/measuredItem.ts'
 import { ITEM_SIZE_LIMITS, itemFormErrors, SIZE_FIELDS, type ItemFormField, type ItemFormValues, type SizeField } from '../model/newItem.ts'
 import { templateFor } from '../model/placement.ts'
@@ -62,6 +62,7 @@ export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormV
   }
 
   const name = inputField('item-name', 'text')
+  name.input.maxLength = MAX_NAME
   const template = labelled('item-template', document.createElement('select'))
   for (const id of templateIds) {
     const option = document.createElement('option')
@@ -94,7 +95,7 @@ export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormV
   price.input.min = '0'
   price.input.step = '0.01'
   const currency = inputField('item-currency', 'text')
-  currency.input.maxLength = 3
+  currency.input.maxLength = MAX_CURRENCY
   currency.input.autocapitalize = 'characters'
 
   const submit = document.createElement('button')
@@ -399,7 +400,7 @@ export function createItemForm(parent: HTMLElement, onSubmit: (values: ItemFormV
       values.measurements = measuredValues.measurements
     }
     close()
-    onSubmit(values)
+    onSubmit(limitProductText(values))
   })
 
   showStyles()
