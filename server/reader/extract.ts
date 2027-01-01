@@ -52,7 +52,8 @@ export const extractProduct = (html: string, pageUrl: string): Product => {
   }
 
   if (product.photoUrl !== undefined) {
-    const photoUrl = resolveUrl(product.photoUrl, pageUrl)
+    // Resolving can lengthen it: a relative link gets its host, and "é" becomes "%C3%A9".
+    const photoUrl = photoLink(resolveUrl(product.photoUrl, pageUrl))
     if (photoUrl) product.photoUrl = photoUrl
     else delete product.photoUrl
   }
@@ -95,6 +96,27 @@ const text = (value: Json): string | undefined => {
   return value.trim() || undefined
 }
 
+// The page chooses these texts, and they wait in memory until the visitor has read the answer, so none may be long (#331).
+const MAX_NAME = 300
+const MAX_PHOTO_URL = 2048
+
+/** The name, cut to MAX_NAME characters, never in the middle of one. */
+const productName = (value: Json) => text(text(value)?.slice(0, MAX_NAME).replace(/[\uD800-\uDBFF]$/, ''))
+
+/** A three-letter currency code, or the code of a symbol the reader knows. Anything else is dropped. */
+const currencyCode = (value: Json): string | undefined => {
+  const raw = text(value)
+  if (raw === undefined) return undefined
+  if (Object.hasOwn(CURRENCY_SYMBOLS, raw)) return CURRENCY_SYMBOLS[raw]
+  return /^[a-z]{3}$/i.test(raw) ? raw : undefined
+}
+
+/** The photo's URL as the page writes it. Dropped when too long: a cut URL would be a different one. */
+const photoLink = (value: Json): string | undefined => {
+  const raw = text(value)
+  return raw !== undefined && raw.length <= MAX_PHOTO_URL ? raw : undefined
+}
+
 const number = (value: Json): number | undefined => {
   const raw = text(value)?.replace(/\s/g, '')
   if (!raw) return undefined
@@ -133,15 +155,15 @@ const image = (value: Json): string | undefined => {
 const fromJsonLd = (item: JsonObject): Partial<Product> => {
   const offer = first(item.offers)
   const offerFields = isObject(offer)
-    ? { price: number(offer.price) ?? number(offer.lowPrice), currency: text(offer.priceCurrency) }
+    ? { price: number(offer.price) ?? number(offer.lowPrice), currency: currencyCode(offer.priceCurrency) }
     : {}
   return {
-    name: text(item.name),
+    name: productName(item.name),
     width: size(item.width),
     depth: size(item.depth),
     height: size(item.height),
     ...offerFields,
-    photoUrl: image(item.image),
+    photoUrl: photoLink(image(item.image)),
   }
 }
 
@@ -158,10 +180,10 @@ const fromMeta = (root: HTMLElement): Partial<Product> => {
     return undefined
   }
   return {
-    name: meta('og:title') ?? pageTitle(meta('title')),
+    name: productName(meta('og:title') ?? pageTitle(meta('title'))),
     price: number(meta('product:price:amount')),
-    currency: meta('product:price:currency'),
-    photoUrl: meta('og:image'),
+    currency: currencyCode(meta('product:price:currency')),
+    photoUrl: photoLink(meta('og:image')),
   }
 }
 
@@ -196,7 +218,7 @@ const visiblePrice = (root: HTMLElement): Partial<Product> => {
 }
 
 const fromPage = (root: HTMLElement): Partial<Product> => ({
-  name: pageTitle(root.querySelector('title')?.text),
+  name: productName(pageTitle(root.querySelector('title')?.text)),
   ...visiblePrice(root),
 })
 

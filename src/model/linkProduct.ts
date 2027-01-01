@@ -3,6 +3,7 @@
 // See "Adding a product from a link" and "Link reader" in docs/spec.md.
 import type { Size } from './item.ts'
 import type { SizeField } from './newItem.ts'
+import { IMPORT_LIMITS } from './saveFile.ts'
 
 export const READ_ERRORS = ['invalid-url', 'blocked-address', 'fetch-failed', 'too-large', 'timeout', 'rate-limited', 'nothing-found'] as const
 export type ReadError = (typeof READ_ERRORS)[number]
@@ -46,6 +47,24 @@ const HEX = /^#[0-9a-f]{6}$/i
 const STRING_FIELDS = ['name', 'currency', 'photoUrl', 'colour', 'templateGuess'] as const
 const NUMBER_FIELDS = ['width', 'depth', 'height', 'price'] as const
 
+/** The longest name an added item can have, in characters. */
+export const MAX_NAME = 300
+/** A currency code, such as `EUR`. */
+export const MAX_CURRENCY = 3
+
+/**
+ * The fields with no text too long to save: the name is cut, and an over-long currency or photo URL is left out.
+ * One huge text would fill the browser's storage, and nothing would be saved after it (#331).
+ */
+export const limitProductText = <T extends { name?: string; currency?: string; photoUrl?: string }>(fields: T): T => {
+  const limited = { ...fields }
+  // Never cut in the middle of a character that takes two places, such as an emoji.
+  if (limited.name !== undefined) limited.name = limited.name.slice(0, MAX_NAME).replace(/[\uD800-\uDBFF]$/, '')
+  if (limited.currency !== undefined && limited.currency.length > MAX_CURRENCY) delete limited.currency
+  if (limited.photoUrl !== undefined && limited.photoUrl.length > IMPORT_LIMITS.textLength) delete limited.photoUrl
+  return limited
+}
+
 /** The response as a product or an error code. Anything unexpected counts as `fetch-failed`. */
 export const readLinkResult = (status: number, json: unknown): ReadLinkResult => {
   if (!isObject(json)) return { error: 'fetch-failed' }
@@ -57,7 +76,7 @@ export const readLinkResult = (status: number, json: unknown): ReadLinkResult =>
   for (const f of STRING_FIELDS) if (isString(json[f])) product[f] = json[f]
   for (const f of NUMBER_FIELDS) if (isNumber(json[f])) product[f] = json[f]
   if (Array.isArray(json.unlabeled) && json.unlabeled.length > 0 && json.unlabeled.every(isNumber)) product.unlabeled = [...json.unlabeled]
-  return { product }
+  return { product: limitProductText(product) }
 }
 
 /** The form values for a read link: whatever was found, or only the link after an error. */
