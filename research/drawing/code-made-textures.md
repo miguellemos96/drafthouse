@@ -2,6 +2,88 @@
 
 Researched 2026-12-19. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [legs-and-frames.md](legs-and-frames.md).
 
+## Revisit 2027-01-01: fabric, tried in the app
+
+Sofas now come in four styles (#119), and fabric covers most of each one. This round checked what the fabric texture adds, on a green classic sofa (210 wide) in a scratch copy of the app, 1280 × 720 in Chromium on a PC. The camera stood about 1.3, 3.6 and 7.5 m away.
+
+### Today's weave can't be seen
+
+Each picture against the same one with no fabric texture at all:
+
+| Fabric | 1.3 m: colour values changed by more than 2 levels | 3.6 m | 7.5 m | How it looks |
+|---|---|---|---|---|
+| Today: bump map, strength 0.6 | 0.03 %, by 3 at most | **identical** | **identical** | plain plastic-smooth colour |
+| Bump ten times stronger | 9.6 % | identical | identical | fine stripes close up, nothing further away |
+| **Woven tone, light** (below) | 44.7 %, by 17 at most | 9.3 % | 2.0 % | reads as cloth, at room distance too |
+
+- The threads are 0.25 cm wide, far less than a pixel from across a room, so they average out to a flat surface.
+- A stronger bump doesn't help: it only adds stripes close up.
+- **This corrects our advice** ("fabric `bumpMap` first"). Use a colour map for fabric, and drop the bump map: it is extra texture reads on every fabric pixel, for nothing. The time saved wasn't measured.
+
+### The woven tone
+
+A grey colour map, tinted by the item's colour as wood is. It uses the `wrappedNoise` already in `src/scene/surface-textures.ts`.
+
+- **Size:** one 256 × 256 canvas covers 32 × 32 cm.
+- **Threads:** noise stretched along `u` (8 × 128 cells) plus noise stretched along `v` (128 × 8), 40 % each. That gives slightly uneven threads 0.25 cm apart, in patches 4 cm long.
+- **Mottle:** 10 × 10 cells, 20 %. This is the part that still shows from far away.
+- **Grey:** `255 − 50 × (noise − 0.28)`, capped at 255.
+- Anisotropy 4 was on in every try. Roughness stays 0.95.
+
+| Version | Average in linear light | Contrast | Verdict |
+|---|---|---|---|
+| Strength 50, no lift | 0.79 | 0.063 | same weave, but the sofa is clearly darker than the colour picked |
+| **Strength 50, lifted by 0.28** | **0.90** | 0.057 | meets the 0.9 target |
+| Strength 90, no lift | 0.64 | 0.123 | looks like coarse tweed, far too dark |
+
+- It takes about 10 ms to draw in Node on this PC, once. With mipmaps it uses about 0.35 MB.
+- It tiles: the step across the canvas edge (2.6 greys) is about the same as between neighbours inside it (2.4).
+- The 32 cm repeat didn't stand out on a 210 sofa. Longer sofas weren't tried.
+- Only one colour was tried. Look at a pale and a dark sofa before choosing the strength.
+
+### Rolled arms need wrapped coordinates
+
+`writeSurfaceUvs` wraps the texture around upright cylinders only. The rolls on classic arms lie on their side (`axis` `x` or `z`), so they still use box projection:
+
+| | Area with the pattern at less than half or more than twice its size | Worst |
+|---|---|---|
+| Classic arm rolls, today | 7.6 % | 2.2× |
+| The same, wrapped | 0 | 1.0× |
+| Boxes, every style | up to 0.05 % | 2.0× |
+
+The fix is the upright rule with the axes changed: `u` is the position along the roll, `v` is the turn × π × diameter, and the turn comes from the cylinder's own coordinates. It is invisible today because the weave is, so do it together with the woven tone. The wrapped version was measured, not rendered.
+
+### Tests
+
+No existing test checks the bump map or the weave. New ones, with the grey formula as a pure function:
+
+- the average is at least 0.9 in linear light;
+- it tiles both ways;
+- the same input gives the same grey;
+- on every fabric part, less than 1 % of the area is off scale, rolls included.
+
+### Issue text, ready for the next free slot
+
+> **Title:** Sofas and beds look like woven fabric
+>
+> **What:** fabric shows a soft woven tone at room distance, instead of a weave too fine to see.
+>
+> **Done when**
+> - Fabric parts take a code-made grey woven map, tinted by the item's colour; the fabric bump map is gone.
+> - The map averages at least 0.9 in linear light, tiles both ways, and is the same on every redraw.
+> - The pattern keeps its real size on every fabric part, including the rolls on classic arms.
+> - The PR shows a pale, a medium and a dark sofa before and after, for a human to judge.
+
+Not filed: the drawing cap of 3 is full (#155, #295, #311).
+
+### Order of work now
+
+1. **Woven fabric** (above): sofas, armchairs and mattresses, and today's version shows nothing.
+2. **Floors** (2026-12-26, below).
+3. **Truer wood** (2026-12-25, below).
+
+Sources this round: our own renders, and [a three.js forum thread on fine normal detail sparkling at a distance](https://discourse.threejs.org/t/specular-aliasing-with-high-frequency-normal-map-details/73234) (from a search summary, not read in full).
+
 ## Revisit 2026-12-26: floors, tried in the app
 
 Earlier rounds were about furniture. Floors fill more of the screen than anything else and still use the first, plainest patterns. This round drew new ones in a scratch copy of `main`: a 600 × 500 room with a table and a sofa, seen from above and from low down, 1100 × 700.
