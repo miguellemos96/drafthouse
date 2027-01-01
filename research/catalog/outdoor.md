@@ -1,6 +1,6 @@
 # Outdoor
 
-Researched 2026-12-20; second pass 2026-12-21; third pass 2026-12-23 (laundry, heating, water, cooking, growing); fourth pass 2026-12-23 (play, bikes, pets, upright shade); fifth pass 2026-12-26 (inside measurements of the lounge sofa, bistro set and lounger). Sizes are width × depth × height in cm, from product pages of Leroy Merlin, IKEA, Keter, Decathlon and MediaMarkt (see Sources). Typical market ranges, not a standard. Leroy Merlin pages mix the order of dimensions (some give height first); the ranges below are normalised to W × D × H.
+Researched 2026-12-20; second pass 2026-12-21; third pass 2026-12-23 (laundry, heating, water, cooking, growing); fourth pass 2026-12-23 (play, bikes, pets, upright shade); fifth pass 2026-12-26 (inside measurements of the lounge sofa, bistro set and lounger); sixth pass 2027-01-01 (sun lounger and parasol, tried in the app's code). Sizes are width × depth × height in cm, from product pages of Leroy Merlin, IKEA, Keter, Decathlon and MediaMarkt (see Sources). Typical market ranges, not a standard. Leroy Merlin pages mix the order of dimensions (some give height first); the ranges below are normalised to W × D × H.
 
 In Spain and Portugal "outdoor" mostly means a balcony or terrace of a flat (terraza, varanda), less often a garden. Small folding pieces dominate; terraces get a lounge set; gardens add a dining set, a parasol and storage.
 
@@ -168,7 +168,7 @@ The kinds are covered; this pass collects the inside measurements a drawing need
 - Styles of the measured `sofa`, straight and corner layouts: slatted (wood) and woven (plain sides until the toolkit has a weave). Base, separate seat and back cushions, thin arms, short feet.
 - Sizes: straight 110–210 × 60–80 × 70–86, default 120 × 70 × 75; corner 200–255 × 137–255 × 70–86, default 230 × 175 × 75.
 - Tests: cushions keep their thickness at every size; slat count grows with the size; the L footprint is unchanged.
-- Blocked by #119 (sofa styles).
+- Was blocked by #119 (sofa styles), which is now merged: nothing blocks it.
 
 **Ready to file: bistro set**
 
@@ -178,7 +178,89 @@ The kinds are covered; this pass collects the inside measurements a drawing need
 - Tests: every part stays inside the item's box; bars and slats keep their thickness; the seat stays at 43–45.
 - Later: arms, a folded state, a round top.
 
+## Sixth pass (2027-01-01): sun lounger and parasol
+
+Since the fifth pass, sofa styles (#119) are merged, so the lounge sofa is no longer blocked. This pass readies the next two pieces. Sizes come from search summaries, no product page was opened. "Tried" means run through `src/scene/items.ts`, `src/model/clashes.ts` or `src/model/stacking.ts` in a throwaway script. "Worked out" and "our choice" are not from a shop.
+
+**Sun lounger, sizes seen**
+
+| Kind | W × D × H | Notes |
+|---|---|---|
+| Aluminium with a fabric sling | 63 × 207 × 95; 69 × 200 × 94; 75 × 200 × 103 | height with the back up |
+| Aluminium and wood-look slats | 74 × 195 × 36 | height lying flat (order of sizes worked out) |
+| Wood, slatted | 70 × 195 × 36 | flat; 4 back positions |
+| Acacia (IKEA) | seat part 115 × 57, back 76 long, bed at 30 | 78 high at most |
+| Resin | 58–80 × 186–199 × 29–42 | flat; one 80 wide is 74 high |
+| Folding, light | 56–60 × 187–190 × 28–31 | flat |
+
+- Listings mix the height lying flat (28–42) with the height with the back up (74–103). Draw it with the back up.
+
+**Sun lounger, how to draw it**
+
+- **The tilted back works today.** `Part.splay` slides a block's foot away from its top, so an upright panel becomes a leaning one. Tried: a panel 60 wide, 6 deep and 53 tall, with its foot 63 in front of its top, fills heights 30 to 83 and 69 of depth.
+- Worked out, for an 85 long back from a bed at 30 to a top at 83: it rises 53 and runs back 66. For a panel 4 thick, set the block's depth to 4 × 85 ÷ 53 = 6.4, because the lean thins it.
+- Keep the back 85 long and work out its run from the height: `run = √(85² − rise²)`. A lower item then gets a flatter back, not a shorter one. Cap the rise below 85; a taller item needs a longer back.
+- The base frame runs the full length (200), so the raised back ends about 19 before the rear of the frame. That is right: the back covers it when flat.
+- **Parts:** two long rails and two cross rails with their top at 30, four legs, a flat seat part, the leaning back. Wheels are optional (two `disc`-like cylinders along X at the rear); no wheel size was found.
+- **Styles:** sling (one thin `fabric` panel for the seat and one for the back, metal frame), slatted (slats across the width, from the slat helper in the fifth pass), cushioned (slatted with a pad about 6 thick, our choice).
+- On the slatted back each slat is its own small leaning block, with the same slope.
+
+**Parasol, sizes seen**
+
+| Measurement | Seen | Use |
+|---|---|---|
+| Canopy, centre pole | Ø200, Ø250, Ø300; 200 × 200; 200 × 300 | Ø300 |
+| Canopy, offset | 286 × 286, 290 × 290, 296 × 296, 300 × 295; 281 × 386, 293 × 386 | 300 × 300 |
+| Total height | 243–270 | 250 |
+| Canopy edge | 200 under a top at 255 (one listing) | 50 below the top |
+| Pole | 3.8 and 4.8 thick (Ø300 centre pole); 4.8 mast and 4.2 hanging pole (offset) | 5 |
+| Base, centre pole | round Ø46–47; heavy square 60 × 60 or 78 × 78 | Ø50, 8 high (height our choice) |
+| Base, offset | cross 100 × 100 × 6, bars 9 wide | as seen |
+
+**Parasol, how to draw it**
+
+- **The canopy needs no new shape.** `Part.taper` is the foot ÷ the top, and only the `legs` helper limits it to 1. Tried: a part 10 across and 50 tall with `taper: 30` is drawn as a canopy 300 across, both as a cylinder (round) and as a plain box (square, four slopes).
+- Leave the canopy without a surface. The fabric weave is laid before the taper, so it would stretch 30 times. Flat colour is fine at this distance.
+- It is a solid cone with a flat underside. From the usual camera above, that doesn't show.
+- `taper` scales both sides alike, so a 200 × 300 canopy needs a top of the same proportion (for example 10 × 15).
+- **Offset style:** mast at the back edge, a leaning arm (`splay`), a short hanging pole, the cross base as two flat bars.
+
+**Parasol: two rules get in the way first**
+
+| Tried | Result |
+|---|---|
+| 160 × 90 table placed under a 300 × 300 × 250 parasol | shows as a clash |
+| The same table, or a lounger, dragged under it | jumps on top of the canopy, at 250 high |
+
+- **Why the clash:** `itemsClash` compares each item's full box. [dining.md](dining.md) and [home-office.md](home-office.md) found the same for chairs under a table and drawers under a desk.
+- **Why the jump:** `supportAt` in `src/model/stacking.ts` lets every item that isn't on the ceiling hold others, and picks the highest top that the dragged item fits on.
+- So a parasol with today's rules can't be used for its main purpose. The same goes for the pergola, gazebo, Balinese bed and patio heater.
+- **Smallest rule that would fix all of them** (a suggestion, for the model): a template can list the spaces it really fills, as boxes with a bottom and a top, and can say that nothing stands on it. The parasol would fill its base, its pole and the canopy from 200 up. Clashes compare those boxes; a template without a list keeps its full box. Tables and desks could use the same list.
+
+**Ready to file: sun lounger**
+
+- Title: "Draw a sun lounger: sling, slatted and cushioned styles".
+- One new template, `lounger`, head at the back (-Z).
+- Sizes: 56–80 × 186–207 × 74–103, default 65 × 200 × 83.
+- Tests: every part stays inside the item's box; bed at 30 at the default size; the back keeps its length and thickness as the height changes; slat count grows with the length; slats never get wider.
+- Blocked by nothing.
+
+**Ready to file: items you can use the space under**
+
+- Title: "Let furniture stand under a parasol, a table or a desk without a clash".
+- Tests: a table under a parasol doesn't clash, but a 220 high wardrobe does; a table dragged under a parasol stays on the floor; a chair pushed under a table doesn't clash with the top, but does with a leg; templates without a list behave as today.
+- It changes the clash and stacking rules in `docs/spec.md`, so the owner may want to look at it first.
+
+**Ready to file: parasol**
+
+- Title: "Draw a parasol: round, square and offset styles".
+- Sizes: canopy 200–300 × 200–390, height 240–270, default 300 × 300 × 250.
+- Tests: the canopy reaches the item's width and depth at every size; the pole and the base keep their size; the canopy edge is 50 below the top.
+- Blocked by the issue above.
+
 ## Gaps and what was filed
+
+Sixth pass (2027-01-01): nothing filed, still at the cap of 5 (#147, #148, #149, #150, #153). New order: lounge sofa, bistro set, sun lounger, then the rule for the space under items, then the parasol.
 
 Fifth pass (2026-12-26): nothing filed, still at the cap of 5 (#147, #148, #149, #150, #153). The lounge sofa and the bistro set are ready to file as written above; the order is unchanged.
 
@@ -222,6 +304,8 @@ Nothing filed in the first pass: catalog issues are at the cap of 5 (#147, #148,
 
 ## Sources
 
+- Sixth pass, loungers: [Leroy Merlin Lyra II 63 × 95 × 207](https://www.leroymerlin.es/productos/tumbona-de-jardin-de-aluminio-naterial-lyra-ii-antracita-de-63x95x207-cm-84494096.html), [Leroy Merlin Medena 69 × 94 × 200](https://www.leroymerlin.es/productos/tumbona-de-jardin-naterial-medena-de-aluminio-de-69x94x200-cm-82510038.html), [Leroy Merlin Lyra 75 × 103 × 200](https://www.leroymerlin.es/productos/tumbona-sin-cojin-de-jardin-lyra-de-aluminio-blanco-75x103x200-cm-90339843.html), [Leroy Merlin Clara 195 × 36 × 74](https://www.leroymerlin.es/productos/tumbona-sin-cojin-de-jardin-clara-de-aluminio-beige-195x36x74-cm-91233379.html), [Leroy Merlin Sunset, wood](https://www.leroymerlin.es/productos/tumbona-de-madera-sunset-70-5x36x195-cm-91709844.html), [Leroy Merlin Sirolo, resin](https://www.leroymerlin.es/productos/tumbona-de-jardin-sirolo-de-resina-antracita-de-60x29x186-cm-83739525.html), [Leroy Merlin Dream, resin](https://www.leroymerlin.es/productos/tumbona-sin-cojin-dream-de-polipropileno-marron-58x42x199-cm-16153221.html), [Leroy Merlin Antibes, resin](https://www.leroymerlin.es/productos/tumbona-de-jardin-sin-cojin-de-polipropileno-antibes-marron-80x74x190-cm-81927635.html), [IKEA NÄMMARÖ](https://www.islas.ikea.es/lagomera/es/pd/nammaro-tumbona-tinte-marron-claro-art-30503354), [Decathlon folding 190 × 56 × 28](https://www.decathlon.es/es/p/mp/tumbona-plegable-outsunny-190x56x28-cm-verde/835223ca-0351-4a38-ada5-a85f4408763f/c37), [Decathlon folding 187 × 58 × 28](https://www.decathlon.es/es/p/mp/tumbona-plegable-outsunny-187x58x28-cm-verde/d1784688-0a31-449e-a606-06eff0291818/c9), [Decathlon folding 190 × 60 × 31](https://www.decathlon.es/es/p/mp/tumbona-plegable-outsunny-190x60x31-cm-gris/0d74bf72-7486-423e-af42-302293cb3a15/c251)
+- Sixth pass, parasols: [Leroy Merlin offset 300 × 295](https://www.leroymerlin.es/productos/parasol-cuadrado-excentrico-3x3m-beige-300x295x250-cm-82666871.html), [Leroy Merlin Aura 286](https://www.leroymerlin.es/productos/parasol-excentrico-de-aluminio-acero-naterial-aura-blanco-286x286-cm-82232810.html), [Leroy Merlin Aura 293 × 386](https://www.leroymerlin.es/productos/parasol-excentrico-rectangular-de-aluminio-acero-naterial-aura-sage-293x386-cm-83719273.html), [Decathlon offset 296 × 296 × 265](https://www.decathlon.es/es/p/mp/sombrilla-inclinable-con-manivela-outsunny-296x296x265-cm-beige/13a12cd5-b065-465d-9ade-1132d834aab3/c30), [Decathlon offset 294 × 294 × 270](https://www.decathlon.es/es/p/mp/sombrilla-outsunny-294x294x270-cm-caqui/f28153a8-7567-4bd2-91be-4b147731aa3b/c27), [Decathlon offset 290 × 290 × 243](https://www.decathlon.es/es/p/mp/parasol-excentrico-outsunny-290x290x243-cm-caqui/a9120b51-0011-48c2-83b7-360d87883a35/c9), [Decathlon centre pole Ø300 × 252](https://www.decathlon.es/es/p/mp/sombrilla-outsunny-300x300x252-cm-marron/6dd75139-f707-4554-a338-cf7aa47e9923/c27), [MediaMarkt offset 290](https://www.mediamarkt.es/es/product/_parasol-monstershop-excentrico-180275751.html), [El Corte Inglés concrete base](https://www.elcorteingles.es/hogar/A25701922-base-de-parasol-de-hormigon-s-jorge-movelar/), [Decathlon base 60 × 60](https://www.decathlon.es/es/p/mp/base-de-sombrilla-outsunny-60x60x36-cm-negro/16f4f513-3ba6-4321-8ac7-bfedc93d063c/c1), [Decathlon base 78 × 78](https://www.decathlon.es/es/p/mp/base-para-sombrilla-outsunny-78x78x40-cm-negro/10a4e136-baf3-4aeb-b425-4d31112ca318/c1)
 - Fifth pass, lounge sofas: [IKEA NÄMMARÖ corner, 4 seats](https://www.islas.ikea.es/elhierro/es/pd/nammaro-sofa-de-esquina-modular-de-4-plazas-tinte-marron-claro-spr-09607594), [IKEA NÄMMARÖ corner with cushions](https://www.islas.ikea.es/mallorca/es/pd/nammaro-sofa-modular-esquinero-de-3-plazas-tinte-marron-claro-spr-59607520), [IKEA NÄMMARÖ corner without cushions](https://www.islas.ikea.es/menorca/es/pd/nammaro-sofa-de-esquina-modular-de-3-plazas-tinte-marron-claro-spr-49610293), [Leroy Merlin Tectake set](https://www.leroymerlin.es/productos/tectake-conjunto-de-asientos-de-aluminio-resistente-a-intemperie-92235551.html), [Carrefour acacia corner](https://www.carrefour.es/sofa-de-esquina-para-exteriores-natural-vidaxl/8721359488913/p), [Worten woven set](https://www.worten.pt/produtos/conjunto-de-11-sofas-de-jardim-com-almofadoes-vime-pe-preto-maison-exclusive-mrkean-8721535567913), [Vetonek woven set](https://vetonek.com/en/products/set-muebles-de-jardin-4-piezas-y-cojines-ratan-sintetico-marron-46), [vidaXL corner 73 × 73 × 65](https://www.vidaxl.com.au/e/vidaxl-garden-sofa-corner-with-cushions-73x73x65-cm-solid-wood-acacia/8721012467347.html), [IKEA DUVHOLMEN back cushion](https://www.ikea.com/es/gl/p/duvholmen-coxin-interior-respaldo-exterior-gris-10391833). The search summary did not always say which page a figure came from; check before filing.
 - Fifth pass, slats: [Buildeazy garden seat plan](https://www.buildeazy.com/garden-seat/); the slat sizes come from bench listings the search did not name
 - Fifth pass, folding chairs and tables: [IKEA TÄRNÖ chair](https://www.islas.ikea.es/menorca/es/pd/tarno-silla-jardin-negro-tinte-marron-claro-art-90095428), [IKEA TÄRNÖ set](https://www.islas.ikea.es/lagomera/es/pd/tarno-mesa-con-2-sillas-de-exterior-tinte-negro-marron-claro-spr-29575342), [IKEA NÄMMARÖ chair](https://www.islas.ikea.es/menorca/es/pd/nammaro-silla-jardin-tinte-marron-claro-art-50503353), [IKEA ASKHOLMEN set](https://www.islas.ikea.es/menorca/es/pd/askholmen-mesa-con-2-sillas-plegables-ext-marron-oscuro-beige-grisaceo-spr-99575310), [IKEA SUNDSÖ set](https://www.islas.ikea.es/grancanaria/es/pd/sundso-mesa-con-2-sillas-plegables-hueso-hueso-spr-09573259), [vidaXL chairs, black acacia](https://www.vidaxl.com.au/e/vidaxl-folding-chairs-4-pcs-black-solid-wood-acacia/8721012911949.html), [vidaXL chairs, acacia](https://www.vidaxl.com.au/e/vidaxl-folding-garden-chairs-6-pcs-solid-wood-acacia/8720286980644.html)
