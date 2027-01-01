@@ -1,24 +1,26 @@
-#!/usr/bin/env node
-// Decides whether merge.yml holds a factory or research PR for the owner. No AI, no network.
+// Decides whether merge.yml holds a factory or research PR for the owner. No AI, no network: merge-check.mjs calls it.
 //
 // A PR is held when:
-//   - it touches the factory's machinery or deploy files (under either name, for a rename)
-//   - it deletes or renames an existing test file, or removes a line from one that isn't part of an import,
-//     unless it has the `tests-change-approved` label. merge.yml also passes that label on from the PR's issue.
-//     Adding tests to an existing file is fine.
-//   - it's a research PR and touches anything outside research/
-//   - the file list is incomplete: GitHub lists at most 3,000 files
-//
-// Usage (from merge.yml): gh api repos/R/pulls/N/files --paginate --jq '.[]' |
-//   REF=<head ref> LABELS="<one per line>" CHANGED=<the PR's changed file count> node scripts/factory/holds.mjs
-// Prints the reasons joined by "; ", or nothing when the PR may merge.
+//   - it touches the factory's machinery, deploy files or test settings (under either name, for a rename)
+//   - it deletes or renames an existing test file, removes a line from one that isn't part of an import, or adds a
+//     line that can switch existing tests off, unless it has the `tests-change-approved` label. merge-check.mjs
+//     also passes that label on from the PR's issue. Adding tests to an existing file is fine.
+//   - it's a research PR and touches anything but notes: research/<lane>/<name>.md
+//   - GitHub may have cut its file list short
 //
 // Tests: node --test scripts/factory/holds.test.mjs
-import { fileURLToPath } from 'node:url'
-import { readFileSync } from 'node:fs'
 
-export const MACHINERY = /^(\.claude\/|\.github\/|scripts\/factory\/|package\.json$|package-lock\.json$|CLAUDE\.md$|render\.yaml$|\.node-version$)/
+// Any case, because Windows treats .Claude/ and .claude/ as the same folder. Claude Code also reads CLAUDE.md and
+// .claude/ in subfolders. Vite, Vitest and Playwright settings decide which tests run.
+export const MACHINERY = new RegExp([
+  /(^|\/)\.claude\//, /(^|\/)claude(\.local)?\.md$/, /(^|\/)\.mcp\.json$/, /(^|\/)\.npmrc$/,
+  /^\.github\//, /^scripts\/factory\//, /^(package|package-lock|npm-shrinkwrap)\.json$/, /^render\.yaml$/, /^\.node-version$/,
+  /^(vite|vitest|playwright)\.(config|workspace)\./,
+].map((r) => r.source).join('|'), 'i')
 const TEST = /(\.test\.(ts|mjs)|\.spec\.ts)$/
+const NOTE = /^research\/[\w-]+\/[\w.-]+\.md$/
+// GitHub's comparison lists at most this many files.
+const MAX_FILES = 300
 
 /** Both names of a file: the old one too, for a rename. */
 const namesOf = (f) => [f.filename, f.previous_filename].filter(Boolean)
@@ -48,30 +50,45 @@ export const removedLines = (patch) => {
   return removed
 }
 
+// Added lines that stop existing tests from running or checking anything. New `return x` and helpers are fine.
+const SWITCHES_OFF = [/\.(skip|only|todo|fixme|fails|skipIf|runIf)\b/, /\b(vi|vitest|jest)\.(mock|doMock)\b/, /^\s*return\s*;?\s*$/]
+const sourcesOf = (lines) => new Set(lines.flatMap((l) => [...l.matchAll(/\bfrom\s*['"]([^'"]+)['"]/g)].map((m) => m[1])))
+
+/**
+ * True when a patch adds something that can switch existing tests off: a skip, a mock, a bare return, a comment
+ * left open, or an import moved to another module. A coarse check: the verifier still reads every changed test.
+ */
+export const switchesOff = (patch) => {
+  const lines = (patch ?? '').split('\n')
+  const added = lines.filter((l) => l.startsWith('+')).map((l) => l.slice(1))
+  if (added.some((l) => SWITCHES_OFF.some((r) => r.test(l)))) return true
+  // Each run of added lines must close the comments it opens.
+  const runs = lines.map((l) => (l.startsWith('+') ? l.slice(1) : '\0')).join('\n').split('\0')
+  if (runs.some((run) => /^\s*\/\*/m.test(run.replace(/^\s*\/\*[\s\S]*?\*\//gm, '')))) return true
+  const before = sourcesOf(lines.filter((l) => l.startsWith('-')))
+  const after = sourcesOf(added)
+  return [...before].some((x) => !after.has(x)) && [...after].some((x) => !before.has(x))
+}
+
 /** The hold reasons for a PR, or [] when it may merge. */
-export const holdsFor = ({ files, ref, labels, changed = files.length }) => {
+export const holdsFor = ({ files, ref, labels }) => {
   const reasons = []
-  if (files.length !== changed) reasons.push(`GitHub lists ${files.length} of its ${changed} changed files, so the rest can't be checked`)
+  if (files.length >= MAX_FILES) reasons.push(`it changes ${MAX_FILES} or more files, and GitHub doesn't list the rest`)
   const machinery = files.flatMap(namesOf).filter((n) => MACHINERY.test(n))
   if (machinery.length) reasons.push(`it changes files only the owner merges: ${machinery.join(' ')}`)
 
   if (!labels.includes('tests-change-approved')) {
-    const tests = files
-      .filter((f) => f.status !== 'added' && namesOf(f).some((n) => TEST.test(n)))
-      .filter((f) => f.status === 'removed' || f.status === 'renamed' || removedLines(f.patch).length > 0)
-      .map((f) => f.previous_filename ?? f.filename)
-    if (tests.length) reasons.push(`it changes or deletes existing tests without tests-change-approved: ${tests.join(' ')}`)
+    const existing = files.filter((f) => f.status !== 'added' && namesOf(f).some((n) => TEST.test(n)))
+    const name = (f) => f.previous_filename ?? f.filename
+    const changed = existing.filter((f) => f.status === 'removed' || f.status === 'renamed' || removedLines(f.patch).length > 0)
+    if (changed.length) reasons.push(`it changes or deletes existing tests without tests-change-approved: ${changed.map(name).join(' ')}`)
+    const off = existing.filter((f) => !changed.includes(f) && switchesOff(f.patch))
+    if (off.length) reasons.push(`it adds lines that may switch off or change existing tests, without tests-change-approved: ${off.map(name).join(' ')}`)
   }
 
   if (ref.startsWith('research/')) {
-    const outside = files.flatMap(namesOf).filter((n) => !n.startsWith('research/'))
-    if (outside.length) reasons.push(`a research PR changes files outside research/: ${outside.join(' ')}`)
+    const outside = files.flatMap(namesOf).filter((n) => !NOTE.test(n))
+    if (outside.length) reasons.push(`a research PR changes more than notes (research/<lane>/<name>.md): ${outside.join(' ')}`)
   }
   return reasons
-}
-
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const files = readFileSync(0, 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l))
-  const labels = (process.env.LABELS ?? '').split('\n').map((l) => l.trim()).filter(Boolean)
-  process.stdout.write(holdsFor({ files, ref: process.env.REF ?? '', labels, changed: parseInt(process.env.CHANGED, 10) }).join('; '))
 }

@@ -9,7 +9,9 @@
 // Usage:
 //   node scripts/factory/next-step.mjs            next step as JSON
 //   node scripts/factory/next-step.mjs --dry-run  human-readable queue view
-//   node scripts/factory/next-step.mjs --any-hour next step as if inside the working hours (guard-bash uses this)
+//   node scripts/factory/next-step.mjs --any-hour next step as if inside the working hours
+//   node scripts/factory/next-step.mjs --verifiable the PRs that wait for a verdict, at any hour, as [{sha, branch}]: guard-bash
+//                                                   lets the verifier post a status on these commits only
 //   node scripts/factory/next-step.mjs --lane-start  "ok" and takes this clone's lane lock, or "busy" if another run holds it
 //   node scripts/factory/next-step.mjs --lane-end    releases the lane lock
 //   node scripts/factory/next-step.mjs --lock-changed   "yes" if package-lock.json changed since the last successful npm ci
@@ -97,6 +99,8 @@ export const orderQueue = (issues, { me, openPrIssues, lane }) =>
     .filter((i) => {
       const labels = new Set(i.labels.map((l) => l.name))
       if (!inLane(lane, i.number)) return false
+      // Whoever opened an issue can edit it after the owner labels it. For someone else's idea, the owner opens their own.
+      if (i.author?.login !== me) return false
       if (!labels.has('ready-for-agent')) return false
       if ([...HOLD_LABELS].some((l) => labels.has(l))) return false
       if (i.assignees.some((a) => a.login !== me)) return false
@@ -116,14 +120,28 @@ const checksGreen = (pr) => {
   return checks.length > 0 && checks.every((c) => ['SUCCESS', 'NEUTRAL', 'SKIPPED'].includes(c.conclusion ?? c.state))
 }
 
+const issueOf = (pr) => pr.closingIssuesReferences?.[0]?.number
+
+/**
+ * The PRs this lane handles. A PR belongs to the lane of the issue it closes; a PR that closes none belongs to b1.
+ * Only PRs into main: a verdict on a diff against another branch would still count after the PR is pointed at main.
+ */
+const lanePrs = (prs, config) => prs.filter((p) =>
+  p.headRefName.startsWith(config.branchPrefix) && p.baseRefName === 'main' && !p.isDraft && inLane(config.lane, issueOf(p) ?? 1))
+
+/** This lane's PRs that wait for a verdict on their head commit. */
+export const awaitingVerdict = (prs, config) => lanePrs(prs, config).filter((pr) => {
+  if (pr.mergeable === 'CONFLICTING') return false
+  const verdict = verdictOf(pr)
+  return (verdict === null && checksGreen(pr)) || (verdict === 'ERROR' && countComments(pr, '## Verifier: INCONCLUSIVE') < config.maxInconclusive)
+})
+
 /** Finish before starting: resolve conflicts, then verify, then fix, then new work. */
 export const pickStep = ({ now, config, stop, prs, issues, me }) => {
   if (stop) return { step: 'idle', reason: 'stop file' }
   if (!config.anyHour && !inWindow(now, config.start, config.cutoff)) return { step: 'idle', reason: 'outside hours' }
 
-  const issueOf = (pr) => pr.closingIssuesReferences?.[0]?.number
-  // A PR belongs to the lane of the issue it closes; a PR that closes none belongs to b1.
-  const factoryPrs = prs.filter((p) => p.headRefName.startsWith(config.branchPrefix) && !p.isDraft && inLane(config.lane, issueOf(p) ?? 1))
+  const factoryPrs = lanePrs(prs, config)
 
   // A PR that conflicts with main can't be merged, and its checks don't run: merge main into it first, oldest PR first.
   const oldestFirst = [...factoryPrs].sort((a, b) => (a.number ?? 0) - (b.number ?? 0))
@@ -131,13 +149,8 @@ export const pickStep = ({ now, config, stop, prs, issues, me }) => {
     if (needsConflictFix(pr, config.maxConflictRounds)) return { step: 'conflicts', pr: pr.url, issue: issueOf(pr) }
   }
 
-  for (const pr of factoryPrs) {
-    if (pr.mergeable === 'CONFLICTING') continue
-    const verdict = verdictOf(pr)
-    if (verdict === null && checksGreen(pr)) return { step: 'verify', pr: pr.url, issue: issueOf(pr) }
-    if (verdict === 'ERROR' && countComments(pr, '## Verifier: INCONCLUSIVE') < config.maxInconclusive)
-      return { step: 'verify', pr: pr.url, issue: issueOf(pr) }
-  }
+  const [unverified] = awaitingVerdict(prs, config)
+  if (unverified) return { step: 'verify', pr: unverified.url, issue: issueOf(unverified) }
   for (const pr of factoryPrs) {
     if (pr.mergeable === 'CONFLICTING') continue
     if (verdictOf(pr) === 'FAILURE' && countComments(pr, '## Verifier: FAIL') <= config.maxFixRounds)
@@ -195,18 +208,21 @@ const main = () => {
 
   const config = loadConfig()
   config.lane = config.lanes?.[basename(process.cwd())]
-  // guard-bash asks whether this is a verify step, also during day runs that use their own all-day config.
   if (process.argv.includes('--any-hour')) config.anyHour = true
   const me = execFileSync('gh', ['api', 'user', '--jq', '.login'], { encoding: 'utf8' }).trim()
   const prs = ownComments(gh('pr', 'list', '--state', 'open', '--author', '@me', '--json',
-    'url,number,headRefName,isDraft,mergeable,statusCheckRollup,comments,closingIssuesReferences'), me)
+    'url,number,headRefName,headRefOid,baseRefName,isDraft,mergeable,statusCheckRollup,comments,closingIssuesReferences'), me)
+  if (process.argv.includes('--verifiable')) {
+    const waiting = existsSync(join(HOME, 'STOP')) ? [] : awaitingVerdict(prs, config)
+    return console.log(JSON.stringify(waiting.map((pr) => ({ sha: pr.headRefOid, branch: pr.headRefName }))))
+  }
   // A blocker counts while it is an open issue or an open PR (of anyone): merged or closed means done.
   const openNumbers = new Set([
     ...gh('issue', 'list', '--state', 'open', '--limit', '500', '--json', 'number'),
     ...gh('pr', 'list', '--state', 'open', '--limit', '200', '--json', 'number'),
   ].map((x) => x.number))
   const issues = withOpenBlockers(gh('issue', 'list', '--state', 'open', '--label', 'ready-for-agent', '--limit', '100', '--json',
-    'number,title,labels,assignees,createdAt,body'), openNumbers)
+    'number,title,author,labels,assignees,createdAt,body'), openNumbers)
 
   const step = pickStep({ now: new Date(), config, stop: existsSync(join(HOME, 'STOP')), prs, issues, me })
 

@@ -1,14 +1,16 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { blockersOf, CONFLICTS_PARKED, failsWithMain, inLane, inWindow, lockHolds, MERGED_MAIN, needsConflictFix, orderQueue, ownComments, pickStep, verdictOf, withOpenBlockers } from './next-step.mjs'
+import { awaitingVerdict, blockersOf, CONFLICTS_PARKED, failsWithMain, inLane, inWindow, lockHolds, MERGED_MAIN, needsConflictFix, orderQueue, ownComments, pickStep, verdictOf, withOpenBlockers } from './next-step.mjs'
 
 const config = { start: '21:00', cutoff: '03:00', maxFixRounds: 2, maxInconclusive: 2, maxConflictRounds: 5, branchPrefix: 'factory/' }
 const night = new Date('2026-11-06T23:00:00')
 const labels = (...names) => names.map((name) => ({ name }))
-const issue = (number, names, createdAt = '2026-01-01', assignees = []) => ({ number, labels: labels(...names), assignees, createdAt })
+const issue = (number, names, createdAt = '2026-01-01', assignees = []) => ({ number, labels: labels(...names), assignees, createdAt, author: { login: 'me' } })
 const pr = (over = {}) => ({
   url: 'https://example/pr/1',
   headRefName: 'factory/5-x',
+  headRefOid: 'abc',
+  baseRefName: 'main',
   isDraft: false,
   statusCheckRollup: [{ context: 'ci', conclusion: 'SUCCESS' }],
   comments: [],
@@ -183,4 +185,28 @@ test('comments by anyone else do not count as verifier or worker outcomes', () =
   const mine = pr({ mergeable: 'CONFLICTING', comments: [by('me', CONFLICTS_PARKED)] })
   assert.equal(pick({ prs: ownComments([mine], 'me') }).step, 'idle')
   assert.deepEqual(ownComments([pr({ comments: [{ author: null, body: 'x' }] })], 'me')[0].comments, [])
+})
+
+test('only the owner\'s own issues are worked: anyone else could edit theirs after the label (#337)', () => {
+  const theirs = { ...issue(3, ['ready-for-agent', 'bug']), author: { login: 'stranger' } }
+  const unknown = { ...issue(5, ['ready-for-agent']), author: undefined }
+  assert.deepEqual(orderQueue([theirs, unknown, issue(7, ['ready-for-agent'])], { me: 'me', openPrIssues: new Set() }).map((i) => i.number), [7])
+})
+
+test('a PR that is not based on main is never verified, fixed or merged into (#341)', () => {
+  const elsewhere = (over) => pr({ baseRefName: 'factory/base', ...over })
+  assert.equal(pick({ prs: [elsewhere()] }).step, 'idle')
+  assert.equal(pick({ prs: [elsewhere({ baseRefName: undefined })] }).step, 'idle')
+  assert.equal(pick({ prs: [elsewhere({ mergeable: 'CONFLICTING' })] }).step, 'idle')
+  assert.equal(pick({ prs: [elsewhere({ statusCheckRollup: [{ context: 'verifier', state: 'FAILURE' }] })] }).step, 'idle')
+})
+
+test('awaitingVerdict lists every PR that may get a verdict, whatever the next step is', () => {
+  const a = pr({ headRefOid: 'a', headRefName: 'factory/5-a' })
+  const conflicting = pr({ headRefOid: 'b', mergeable: 'CONFLICTING' })
+  const passed = pr({ headRefOid: 'c', statusCheckRollup: [{ context: 'verifier', state: 'SUCCESS' }] })
+  const otherLane = pr({ headRefOid: 'd', closingIssuesReferences: [{ number: 6 }] })
+  const lane = { ...config, lane: 'b1' }
+  assert.deepEqual(awaitingVerdict([a, conflicting, passed, otherLane], lane).map((p) => p.headRefOid), ['a'])
+  assert.equal(pick({ prs: [conflicting, a] }).step, 'conflicts')
 })

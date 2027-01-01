@@ -30,15 +30,17 @@ Four lanes of scheduled Claude Code sessions run every day from 14:00 to 21:00. 
 
 Builders work bugs first, then your issues, then `catalog` and `drawing` ones, oldest first. A separate verify step judges each PR and posts a `verifier` status. [merge.yml](.github/workflows/merge.yml) merges:
 - a factory PR once its latest commit has a green `check` and a green `verifier`, and every check passes again on the PR merged into the latest main (the `with-main` status). If that fails, a builder merges main into the PR and fixes it, as for a conflict. CI then runs on main after the merge;
-- a research PR once `check` is green and it only touches `research/`.
+- a research PR once `check` is green and it only changes notes in `research/`.
+
+It decides again right before merging, in case the PR changed. Only PRs into `main` count, and only a `verifier` status your account posted.
 
 It **holds for you**, with a comment, and **assigns the PR to you**, when a PR:
-- changes `.claude/`, `.github/`, `scripts/factory/`, the package files, `CLAUDE.md`, `render.yaml` or `.node-version`;
-- deletes or renames an existing test, or removes a line from one other than an import line, without `tests-change-approved` on the PR or on the issue it was made for (adding tests to an existing file is fine);
-- is a research PR that changes anything outside `research/`;
-- changes so many files (over 3,000) that GitHub doesn't list them all.
+- changes `.claude/` or `CLAUDE.md` in any folder, `.github/`, `scripts/factory/`, the package files, `render.yaml`, `.node-version`, or the Vite, Vitest or Playwright settings;
+- deletes or renames an existing test, removes a line from one other than an import line, or adds a line that can switch tests off (a skip, an only, a mock), without `tests-change-approved` on the PR or on the issue it was made for (adding tests to an existing file is fine);
+- is a research PR that changes anything but `research/<lane>/<name>.md`;
+- changes so many files (300 or more) that GitHub doesn't list them all.
 
-The rules live in [holds.mjs](scripts/factory/holds.mjs). Everything waiting for you: [PRs assigned to you](https://github.com/miguellemos96/drafthouse/pulls/assigned/miguellemos96). After changing the rules, re-check a held PR with Actions → merge → Run workflow and its head commit.
+The rules live in [holds.mjs](scripts/factory/holds.mjs), and [merge-check.mjs](scripts/factory/merge-check.mjs) applies them. Everything waiting for you: [PRs assigned to you](https://github.com/miguellemos96/drafthouse/pulls/assigned/miguellemos96). After changing the rules, re-check a held PR with Actions → merge → Run workflow and its head commit.
 
 To hold any other factory PR back, mark it as a draft before the verifier runs.
 
@@ -56,10 +58,14 @@ To hold any other factory PR back, mark it as a draft before the verifier runs.
 | Review the factory's decisions with you | `.claude/skills/review-decisions/`, `scripts/factory/decisions.mjs` |
 | Next step, lanes and lane locks | `scripts/factory/next-step.mjs` |
 | Allow/deny list and guard hook | `.claude/settings.json`, `.claude/hooks/` |
-| Merge, or hold for you | `.github/workflows/merge.yml` |
+| Merge, or hold for you | `.github/workflows/merge.yml`, `scripts/factory/merge-check.mjs`, `scripts/factory/holds.mjs` |
 | Labels | [docs/labels.md](docs/labels.md) |
 
-**Who can post the `verifier` status:** one settings file serves every role, so guard-bash refuses `gh api …statuses…` unless `next-step.mjs --any-hour` says this is a verify step. That stops a worker from approving its own PR by mistake or because an issue comment told it to. The hook and `next-step.mjs` are read from `origin/main`, not from the session's checkout, and sessions may not edit `.claude/`, `scripts/factory/` or `.git/`. It still isn't a wall: a script or test the worker writes runs with your GitHub login, and the guard can't see inside it (#171, #178, #180, #181). Full separation needs the verifier to post under a different GitHub account.
+**Who can post the `verifier` status:** one settings file serves every role, so guard-bash refuses `gh api …statuses…` except on the head commit of a PR that `next-step.mjs --verifiable` lists as waiting for a verdict, and never from a session that pushed to that PR. That stops a worker from approving its own PR by mistake or because an issue comment told it to. The hook and `next-step.mjs` are read from `origin/main`, not from the session's checkout, and sessions may not edit `.claude/`, `scripts/factory/` or `.git/`. It still isn't a wall: a script or test the worker writes runs with your GitHub login, and the guard can't see inside it (#171, #178, #180, #181). Full separation needs the verifier to post under a different GitHub account.
+
+**Issues by other people:** the factory never works them, because their author could change the text after you label it. Open your own issue with what you want from it.
+
+**Sites the factory may open:** WebFetch opens only the shops and docs in `SITES` in [guard-bash.mjs](.claude/hooks/guard-bash.mjs). To add one, add it there and to the WebFetch rules in `.claude/settings.json`.
 
 **Changing the factory itself:** work from a session in the parent folder, where these permissions and the guard don't load. A changed guard takes effect once it's merged and fetched. Before tightening a rule, check it against commands the factory really runs: a wrongly refused command parks an issue.
 

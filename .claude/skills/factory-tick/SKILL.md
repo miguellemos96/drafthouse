@@ -11,8 +11,8 @@ You run unattended. Do exactly one step, then stop.
 0. Run `gh api user --jq .login`. It must print `miguellemos96`, the repo owner. If it prints anything else, stop and end with `TICK-RESULT: failed wrong gh account: <login>`, without logging, because the log would be written as that account. `.claude/settings.json` clears `GITHUB_TOKEN` and `GH_TOKEN` so gh uses the owner's sign-in; a token set elsewhere (such as a work account's) has no write access here.
 1. Bring the worktree to a clean state. Run each command in its own call:
    - `git fetch origin --prune`
-   - `git switch --detach origin/main`
-   - `git reset --hard origin/main`
+   - `git switch --detach refs/remotes/origin/main`
+   - `git reset --hard refs/remotes/origin/main`
    - `git clean -fdx -e .factory-tmp`
    - `npm ci`, only if `node scripts/factory/next-step.mjs --lock-changed` prints `yes`. When `npm ci` succeeds, run `node scripts/factory/next-step.mjs --lock-installed`.
 
@@ -21,7 +21,7 @@ You run unattended. Do exactly one step, then stop.
 3. Act on `step`:
    - `idle`: print `TICK-RESULT: idle <reason>` and stop. Do nothing else.
    - `conflicts`: run the `worker` skill with `<issue> conflicts <pr>`. The PR conflicts with main; the worker merges main in.
-   - `verify`: run the `verifier` skill with the given `pr`.
+   - `verify`: run the `verifier` skill with the given `pr`. If this session pushed to that PR, don't: the guard refuses its verdict. Log it as left for the next run.
    - `fix`: run the `worker` skill with `<issue> fix <pr>`.
    - `work`: run the `worker` skill with the given `issue`.
 
