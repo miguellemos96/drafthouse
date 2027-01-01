@@ -1,6 +1,6 @@
 # Kids' room
 
-Researched 2026-12-20 (two passes) and 2026-12-23 (third and fourth passes); fifth pass 2026-12-26 (inside measurements of bunk and trundle beds). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, Carrefour, El Corte Inglés and MediaMarkt (see Sources). Typical market ranges, not a standard. For beds, width is the short side and depth the long side, as in the app's `bed`.
+Researched 2026-12-20 (two passes) and 2026-12-23 (third and fourth passes); fifth pass 2026-12-26 (inside measurements of bunk and trundle beds); sixth pass 2027-01-01 (drawing rules for the cot and the trundle bed). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, Carrefour, El Corte Inglés and MediaMarkt (see Sources). Typical market ranges, not a standard. For beds, width is the short side and depth the long side, as in the app's `bed`.
 
 ## What the app has
 
@@ -170,6 +170,62 @@ No new toolkit piece is needed for a bunk or a trundle bed.
 - Tests: two mattresses in the bunk and one in the loft; step count at 116, 157 and 182 high; posts, rails and steps keep their thickness at 145 wide.
 - Later, as options: panel ends, drawers below, triple, offset.
 
+## Sixth pass (2027-01-01): drawing rules for the cot and the trundle bed
+
+The app has no new children's piece since the fifth pass. Only the IKEA SNIGLAR page gave sizes when opened; the other pages refused the fetch, timed out or showed none, so the rest comes from search summaries. Rules marked "worked out" are ours. These are proportions for drawing, not safety advice.
+
+**Cot: inside measurements**
+
+| Measurement | Seen | Use |
+|---|---|---|
+| Overall, 60 × 120 mattress | 66 × 124 × 80 (page opened), 66 × 124 × 79, 64.5 × 122 × 84 | 66 × 124 × 80, as in the first table |
+| Clear height underneath | 14 (page opened), 9 | 14 |
+| Mattress base heights | 24 / 37 / 46.5 and 30 / 40 / 52; the opened page has two heights, without figures | 24, the low position |
+| Side above the base | at least 50 in the low position, at least 20 in the high one | 56 (80 − 24) |
+| Gap between bars | 4.5–6.5 (shop guide) | 6 |
+
+- The shop guide's bar gap fills the hole left by the fifth pass, and agrees with the 6 chosen there.
+- Worked out: with bars 2 thick, one bar every 8 of length, so 15 along a 124 cot and 18 along a 145 one. `modules` with a target of 8 gives the positions. No page states the bar thickness.
+- Worked out: two sides of bars make about 30 parts, more than most current templates. Check the frame time when drawing it.
+- Base height: fix it at 24, so a taller cot gets taller sides. On a cot lower than about 74 the base has to drop to keep 50 of side.
+- Mattress: 60 × 120, about 10 thick (our choice; no page gave one).
+
+**Trundle bed: more sizes**
+
+| Seen | Detail |
+|---|---|
+| 97 × 196 × 162, house outline | lower mattress at most 14 |
+| 41 high | lower mattress at most 15 |
+| one melamine bed, 202 long | space for the lower bed 20 high |
+| 90 high, with a desk | mattress of 20 recommended, two drawers in front |
+
+- The space for the lower bed is 20 high here and 30 in the fifth pass. That difference may be with or without the bed's own base; neither summary says.
+- Worked out, from the floor: 3 gap, front panel 30, bed board 4, so the upper mattress lies at 37 and ends at 55. That matches the "under 55" of the fifth pass.
+- With a row of drawers as well, add about 10–15 rather than another full row, to stay near the 65 seen.
+
+**Which side is the front**
+
+- In the app the front faces +Z, along the depth. The `bed` has its head at the back, so its depth is the long side.
+- A trundle bed opens along its long side and often stands with the other long side against a wall, like a sofa. Shops list some this way too ("199 wide, 96 deep").
+- So give it its own template with the **long side as the width**: 198 × 96 × 70, back panel at −Z, lower bed and drawers at +Z. Then `modules` splits the drawers along the width as it does for every other piece.
+- A trundle as a `bed` style would put the lower bed on the side, and a style cannot change the footprint. This changes the "or as a bed style" idea in the table below.
+- The bunk bed has the same question: its ladder is on the long side. It can stay like `bed`, because nothing pulls out of it.
+
+**Ready to file after the bunk bed: trundle bed**
+
+- Title: "Draw a trundle bed: lower bed and lower bed with drawers styles".
+- Styles: lower bed (one long front panel) and with drawers (the panel plus a row of two or three drawers). Low end panels and a back.
+- Sizes: 195–220 wide × 96–100 deep × 55–95 high, default 198 × 96 × 70.
+- Tests: the upper mattress stays at 37 and 18 thick at any height; two drawers at 198 wide and three at 250; the footprint is the closed bed.
+- Later: pulled out, it is about 90 deeper, so it needs the open/closed choice of the folding beds.
+
+**Ready to file after it: cot**
+
+- Title: "Draw a cot: barred sides, classic and bedside styles".
+- Styles: classic (barred on all sides or with solid ends, on legs) and bedside (smaller, one side lower).
+- Sizes: classic 64–81 × 122–145 × 79–90, default 66 × 124 × 80; bedside 55–67 × 80–92 × 70–92, default 65 × 84 × 80.
+- Tests: 15 bars a side at 124 long and 18 at 145; bars keep their thickness; the base stays at 24 when the cot is 80 or taller.
+
 ## Gaps and what was filed
 
 Nothing filed this round: catalog issues are at the cap of 5 (#147, #148, #149, #150, #153).
@@ -177,7 +233,7 @@ Nothing filed this round: catalog issues are at the cap of 5 (#147, #148, #149, 
 | Gap | Why it matters | Next |
 |---|---|---|
 | Bunk bed (with loft bed as a style) | the defining kids' room piece in small Spanish flats; posts, rails and a ladder are new part shapes | file first when a slot opens |
-| Trundle bed (cama nido) | very common in Spain for a guest or sibling bed; a box base with a second bed below | file second, or as a bed style |
+| Trundle bed (cama nido) | very common in Spain for a guest or sibling bed; a box base with a second bed below | file second, as its own template (see the sixth pass) |
 | Cot | the first piece in any baby room; barred sides are a new part shape | file third |
 | Children's table and chair | cheap, common, quick to draw, but useless resized from the adult pieces | a small issue when a slot opens |
 | Toy storage with boxes | very common; close to cube shelving from the hallway note | as a shelf style together with cube shelving |
@@ -194,8 +250,12 @@ Fourth pass: nothing filed, still at the cap of 5 (same issues). Bunk bed stays 
 
 Fifth pass (2026-12-26): nothing filed, still at the cap of 5 (same issues). The bunk bed is ready to file as written above; the order is unchanged.
 
+Sixth pass (2027-01-01): nothing filed, still at the cap of 5 (same issues). The trundle bed and the cot are ready to file too, in that order after the bunk bed.
+
 ## Sources
 
+- Sixth pass, cots: [IKEA SNIGLAR](https://www.ikea.com/es/es/p/sniglar-cuna-haya-30248537/) (opened), [IKEA SMÅGÖRA](https://www.islas.ikea.es/lagomera/es/pd/smagora-cuna-blanco-art-50461230), [El Corte Inglés Micuna Mountain](https://www.elcorteingles.es/bebes/A51116191-cuna-con-opcion-colecho-120-x-60-cm-micuna-mountain), [Micuna Over the Rainbow](https://www.elcorteingles.es/bebes/A43689543-cuna-60-x-120-cm-micuna-over-the-rainbow-blanco), [Micuna Clara](https://www.elcorteingles.es/bebes/A52392022-crudo-pr-cuna-clara-120-x-60-cm-micuna/), [ManoMano: choosing a cot](https://www.manomano.es/consejos/como-elegir-una-cuna-8299). The search summary did not always say which page a figure came from; check before filing.
+- Sixth pass, trundle beds: [Sklum Kelly Kids 97 × 196 × 162](https://www.sklum.com/es/comprar-camas-infantiles/104293-cama-de-madera-para-colchon-de-90-cm-kelly-kids.html?id_c=207505), [MediaMarkt Tibet](https://www.mediamarkt.es/es/product/_cama-nido-miroytengo-juvenil-tibet-90x190-cm-melamina-contemporaneo-202-cm-melamina-blanco-174079039.html), [Leroy Merlin Elliot 199 × 96 × 65](https://www.leroymerlin.es/productos/mobelcenter-cama-nido-juvenil-elliot-2-camas-1-cajon-1-estante-color-blanco-artik-y-blanco-velho-ancho-199cm-x-fondo-96cm-x-alto-65cm-1383-93213201.html). The summary did not name the 41 and 90 high ones, so find their pages before relying on them.
 - Fifth pass, bunk beds: [IKEA KURA](https://www.ikea.com/es/en/p/kura-reversible-bed-white-pine-80253809/) (opened), [IKEA TUFFING](https://www.islas.ikea.es/menorca/es/pd/tuffing-litera-con-somier-90cm-gris-oscuro-art-00239233), [Carrefour wooden bunk](https://www.carrefour.es/litera-madera-blanca-90x190cm/8435437117557/p), [Carrefour metal bunk Adam](https://www.carrefour.es/litera-adam-90-x-190-cm-metal-blanco/3701577628945/p), [Spanish paediatricians: bunk beds](https://enfamilia.aeped.es/printpdf/prevencion/literas), [Colchonexpres: bunk bed guide](https://www.colchonexpres.com/blog/seguridad-litera-infantil/amp). The search summary did not always say which shop a figure came from; check before filing.
 - Fifth pass, trundle beds: [MediaMarkt Lopa](https://www.mediamarkt.es/es/product/_cama-nido-miroytengo-lopa-201-cm-melamina-multicolor-176204353.html), [IKEA SLÄKT](https://www.islas.ikea.es/lagomera/es/pd/slakt-cama-nido-con-almacenaje-somier-luroy-blanco-spr-89227731), [El Corte Inglés New Planet](https://www.elcorteingles.es/hogar/A35641581-litera-con-cama-nido-new-planet-el-corte-ingles), [El Corte Inglés Noel](https://www.elcorteingles.es/hogar/A48722515-cama-nido-con-cajones-noel-el-corte-ingles), [Leroy Merlin Nube](https://www.leroymerlin.es/productos/cama-nido-nube-blanco-rosa-65x199x96-cm-alto-x-largo-x-ancho-85051968.html), [Colchonexpres: trundle mattresses](https://www.colchonexpres.com/blog/que-colchones-poner-en-una-cama-nido-doble/amp)
 - Fifth pass, cots: [CATAS summary of EN 716-1](https://catas.com/uploads/media/lettinieng.pdf), [Australian household cot rules](https://productsafety.gov.au/standards/household-cots)
