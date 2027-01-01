@@ -2,6 +2,91 @@
 
 Researched 2026-12-19. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md), [legs-and-frames.md](legs-and-frames.md) and [code-made-textures.md](code-made-textures.md).
 
+## Revisit 2027-01-01: patches that follow the outline, after the sofa styles
+
+The shadow code still hasn't changed, but #119 added sofas on legs, bun feet and plinths, in straight and L-shaped layouts. This round ran today's patches, the rule noted so far and a new version side by side in the app (headless, software WebGL, high quality), on sofas, oval tables and an oval rug. The prototype isn't in the repo.
+
+### Found in the app today
+
+| Item | What shows | Why |
+|---|---|---|
+| L-shaped sofa, any style, seen from behind | a darker block with a hard start under the chaise's end of the back | the footprint's two rectangles overlap at the back, so the patch is drawn twice there |
+| Oval rug | dark triangles outside all four corners | the patch is the rectangle around the rug |
+| Oval table | a dark rectangle that sticks out past the top | same |
+| Scandi sofa (16 cm legs) | a dark mat with a clear edge in front of the legs | the full patch ignores the gap under the sofa |
+
+### Corrects our advice: the rule fails on L-shaped sofas
+
+The rule keeps the full patch when the feet cover 80 % of the footprint. It added the rectangles' areas up, so the overlap counted twice. Default measurements, 250 cm wide for the L shapes:
+
+| Sofa | Floor cover, areas added up | Floor cover, real | What the old rule did |
+|---|---|---|---|
+| Modern, chaise or corner | 78–79 % | 100 % | took a solid sofa for one on legs: lost its shade, dark specks at the joins |
+| Chaise style (plinth), chaise or corner | 69–71 % | 89–90 % | same: almost no shade in front |
+| Chaise style, straight | 88 % | 88 % | right |
+| Scandi and classic, all layouts | about 1 % | about 1 % | right branch, but the shade sat only under the largest block, so none under the chaise or the arms |
+
+### New: one patch per item, shaped like its outline
+
+1. **Cover:** the united area of the parts on the floor ÷ the united area of the footprint. 80 % or more: one full patch.
+2. **Shape of the full patch and of the faint shade:** the item's outline, not a rectangle per part:
+   - a plain item: `rectCorners`, in today's order (an existing test checks it);
+   - an L: the edges from `footprintOutline`, joined into one ring of 6 points;
+   - a `roundedRect` top or rug: its rounded corners, 6 steps each.
+3. **Height of the shade:** still the underside of the largest raised part, for `hiddenSky`, the inset and the outset (at most 15 cm).
+4. **Feet:** unchanged, a 4 cm spot at each real foot.
+
+`ContactShadow` keeps its fields: `inner` and `outer` may have any number of points, as long as both have the same number. Growing a ring by `by` cm (negative to shrink), with `m` and `n` the outward unit normals of the two edges at a corner:
+
+```ts
+// the corner moves so that both edges move by exactly `by`
+const k = by / (1 + m.x * n.x + m.z * n.z)
+const moved = { x: p.x + (m.x + n.x) * k, z: p.z + (m.z + n.z) * k }
+```
+
+- Shrink by at most 0.98 × half the shortest side of the footprint's rectangles, or the ring turns inside out.
+- In `soft-light.ts`, fill `inner` with `THREE.ShapeUtils.triangulateShape` (an L isn't convex, so a fan won't do) and join the two rings with a strip.
+
+Seen in the render: the double-dark block, the rug's corners and the mats are gone; scandi and classic sofas get an even shade that fades out along the whole L, with a small spot at each foot; solid L sofas look as they do today from the front.
+
+### Cost
+
+| | Today | New |
+|---|---|---|
+| L sofa on the floor or a plinth | 2 patches, 20 triangles | 1 patch, 16 |
+| L sofa on legs | 2, 20 | 7, 76 |
+| Table | 1, 10 | 5, 50 |
+| Oval table | 1, 10 | 5, 116 |
+| Oval rug | 1, 10 | 1, 76 |
+| 40 such items: triangles | 610 | 2 258 |
+| 40 such items: working them out (desktop, Node) | 0.08 ms | 0.8 ms |
+
+Still one mesh and one draw call. The lighting, sofa, style and scene tests (142) pass unchanged with it.
+
+### Issue text, ready to file first when a slot frees up
+
+Not filed: the cap of 3 is full (#155, #295, #311). This replaces item 1 of the list in the next section; the sun shadow's blur in cm stays second.
+
+```markdown
+**Research:** research/drawing/soft-shadows-and-ambient-occlusion.md
+**What:** Contact shadows follow an item's outline and what touches the floor, on rugs too.
+
+## Done when
+- an item whose floor parts cover at least 80 % of its footprint (united areas, so an L's overlap counts once) gets one full patch in the shape of its outline; an L-shaped sofa gets one patch, not two
+- any other item gets a spot with a 4 cm margin at each foot, placed by the leg's taper and splay, plus one faint patch in the shape of its outline, whose darkness follows the height of its underside (`hiddenSky` in the notes)
+- rounded and oval tabletops and rugs get rounded and oval patches; a rug's margin is 2 cm
+- items standing on a rug get their patches too; patches are at 0.3 cm, or 1.3 cm for an item on or near a rug
+- the rule is in `src/model/lighting.ts` with unit tests: modern corner sofa (1 patch), scandi chaise sofa (6 feet and 1 shade), table (4 and 1), oval rug (no point outside its margin), table on a rug
+- screenshots show a scandi L-shaped sofa from the front and from behind, an oval table, an oval rug, and a table on a rug
+```
+
+Not tried: a real tablet, and this version together with the two patch heights (tried apart, on 2026-12-26).
+
+### Sources (this round)
+
+- [ShapeUtils, three.js docs](https://threejs.org/docs/pages/ShapeUtils.html.md): what `triangulateShape` is for
+- [Polygon offset in u-geometry](https://docs.rs/u-geometry/0.1.1/src/u_geometry/offset.rs.html) (seen in search results only): moves each edge along its normal and joins them at the corners. The formula above is our own working, checked by the existing margin test on rectangles and by eye on L shapes and ovals
+
 ## Revisit 2026-12-26: patches under the new light, rug halos, thin boards
 
 The shadow code still hasn't changed, but #302 changed the light around it. This round rendered what earlier rounds left as reasoning (mixed patch heights, dark floors, thin boards), in the app (headless, software WebGL, high quality). The prototypes aren't in the repo.
