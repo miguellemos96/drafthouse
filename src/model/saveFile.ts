@@ -50,16 +50,19 @@ export const fileName = (home: Home): string => `${home.name?.trim() || 'home'}.
 
 /**
  * What an imported file may hold (#143). A home file can come from someone else, so it can't be big enough to
- * hang the tab. The browser's own saved home isn't checked, so a home already saved always opens.
+ * hang the tab. Some work grows with walls × items or walls × openings, so each count is kept low enough for the product (#333);
+ * `corners` bounds the walls. The browser's own saved home isn't checked, so a home already saved always opens.
  * The file size also lets the home and its backup fit in the browser's storage of about 5 MB.
  */
 export const IMPORT_LIMITS = {
   bytes: 2 * 1024 * 1024,
   rooms: 100,
   cornersPerRoom: 100,
-  openings: 500,
+  /** Across all rooms. */
+  corners: 1000,
+  openings: 200,
   versions: 50,
-  itemsPerVersion: 500,
+  itemsPerVersion: 300,
   /** Any one string: a name, a link, a colour. */
   textLength: 4096,
   /** Objects and lists inside each other. A home needs about 8. */
@@ -128,10 +131,12 @@ const hasLongTextOrDepth = (value: unknown, depth = 0): boolean => {
 const isOverLimits = (file: Data): boolean => {
   const plan = isObject(file.plan) ? file.plan : {}
   const rooms = Array.isArray(plan.rooms) ? plan.rooms : []
+  const corners = rooms.reduce((sum: number, room) => sum + (isObject(room) && Array.isArray(room.corners) ? room.corners.length : 0), 0)
   const versions = Array.isArray(file.versions) ? file.versions : []
   return (
     rooms.length > IMPORT_LIMITS.rooms ||
     rooms.some((room) => isObject(room) && isLongerThan(room.corners, IMPORT_LIMITS.cornersPerRoom)) ||
+    corners > IMPORT_LIMITS.corners ||
     isLongerThan(plan.openings, IMPORT_LIMITS.openings) ||
     versions.length > IMPORT_LIMITS.versions ||
     versions.some((version) => isObject(version) && isLongerThan(version.items, IMPORT_LIMITS.itemsPerVersion)) ||

@@ -32,13 +32,15 @@ const samePoint = (p: Point, q: Point) => p.x === q.x && p.y === q.y
 
 const edgesOf = (corners: Point[]): [Point, Point][] => corners.map((p, i) => [p, corners[(i + 1) % corners.length]])
 
+/** The key of the wall between `a` and `b`, whichever way round they are given. */
+export const wallKey = (a: Point, b: Point): string => [`${a.x},${a.y}`, `${b.x},${b.y}`].sort().join('|')
+
 export const wallsOf = (plan: Plan): Wall[] => {
   const byKey = new Map<string, Wall>()
   const walls: Wall[] = []
   for (const room of plan.rooms) {
     for (const [a, b] of edgesOf(room.corners)) {
-      const ends = [`${a.x},${a.y}`, `${b.x},${b.y}`].sort()
-      const key = ends.join('|')
+      const key = wallKey(a, b)
       const existing = byKey.get(key)
       if (existing) {
         if (!existing.rooms.includes(room.id)) existing.rooms.push(room.id)
