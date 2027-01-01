@@ -1,6 +1,6 @@
 # Hallway and storage
 
-Researched 2026-12-20 (two passes); third pass 2026-12-23 (benches, hall sets, laundry baskets); fourth pass 2026-12-23 (radiator covers, corner and floating shelves, ironing boards); fifth pass 2026-12-26 (drawing rules for the shoe cabinet and cube shelving). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin (Spain and Portugal), El Corte Inglés, Carrefour, MediaMarkt and Sklum (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-20 (two passes); third pass 2026-12-23 (benches, hall sets, laundry baskets); fourth pass 2026-12-23 (radiator covers, corner and floating shelves, ironing boards); fifth pass 2026-12-26 (drawing rules for the shoe cabinet and cube shelving); sixth pass 2027-01-01 (drawing rules for the hall console and the coat rack with bench). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin (Spain and Portugal), El Corte Inglés, Carrefour, MediaMarkt and Sklum (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -138,7 +138,7 @@ The kinds are covered; this pass works out how the first pieces in the queue spl
 **Hall console**
 
 - More sizes: 82 × 29 × 74 (console), 100 × 29 × 80 (two drawers and two doors, on black legs). Both fit the first table; the 90 × 30 × 80 default holds.
-- No page gave a console's drawer height. Check one before filing.
+- No page gave a console's drawer height. The sixth pass below has one.
 
 **What the app has now**
 
@@ -157,6 +157,68 @@ So a tall utility cabinet or shoe cupboard needs its own style with a door targe
 - Sizes: tilt-out 50–110 × 17–30 × 75–150, default 60 × 24 × 113 (three flaps); doors 60–90 × 30–37 × 55–180, default 60 × 35 × 90.
 - Tests: three flaps at 113 high, two at 76, four at 160; two columns at 105 wide; plinth, gaps and handles keep their size.
 - Option: mirror fronts, once a mirror surface exists.
+
+## Sixth pass (2027-01-01): drawing rules for the hall console and the coat rack with bench
+
+The app has no new hallway piece since the fifth pass. The Sklum and IKEA NIPÅSEN pages were opened. ManoMano and Leroy Merlin refused the fetch, so their sizes come from search summaries. Rules marked "worked out" are ours.
+
+**Hall console: sizes seen**
+
+| Seen W × D × H | Drawers | Other sizes | Page opened |
+|---|---|---|---|
+| 100 × 30 × 75 | 2 | drawer inside 42.5 × 23.8 × 6.5 | no |
+| 120 × 40 × 80 | 2, with knobs | one lower shelf, legs 13 | yes |
+| 120 × 30 × 82 | 2, no visible handles | hollow base, legs 3 | yes |
+| 105 × 36 × 80 | 2 | – | no |
+| 90 × 20 × 10, wall-hung | 1 | also sold 60 wide | yes |
+| 90 × 40 × 15, wall-hung | 1 | – | yes |
+| 80 × 15 × 12.5, wall-hung | 2 | drawer front 38.5 × 11 | no |
+
+- **Drawer height:** the one inner height seen is 6.5, the one front seen is 11, and a decorating guide suggests drawers 8–10 high. Worked out: a front 11 high, capped at a share of the height on very low pieces.
+- **Drawer count:** worked out as one front per 50 of width, 1 to 3 (`modules`). It gives two at 80, 90, 100 and 120, as most pages show; a 90 wide wall-hung one is sold with a single drawer, a difference we can accept.
+- **Lower shelf:** the 120 × 40 × 80 one lists legs of 13. Worked out: its shelf sits about 13 from the floor, if "legs" there means the part below the shelf.
+- **Legs:** no page gives a thickness. `TABLE_LEG` in `templates.ts` caps a leg at a tenth of the depth, so a 30 deep console gets legs 3 thick, which looks right for this piece.
+- **Wall-hung height:** no page gives one. Worked out: top at about 80, like the standing ones, so a 15 high console hangs with its bottom at 65.
+
+**Coat rack with bench: sizes seen**
+
+| Seen W × D × H | Hooks | Other sizes | Page opened |
+|---|---|---|---|
+| 79 × 35 × 190 | at two heights | 24 clear underneath; must be fixed to the wall | yes |
+| 80 × 32 × 180 | 8 | – | no |
+| 80.5 × 30 × 170 | – | shelf 80 × 28.5 | no |
+| 72 × 33.7 × 183 | 9 | hanging rod, shoe shelf | no |
+| 100 × 41.5 × 182 | 9 | – | no |
+
+- These fit the first table, except the 100 wide one: allow widths up to 100 and depths up to 42. The 80 × 32 × 185 default holds.
+- No page gives the seat height. Worked out: seat top at 46, from the hall benches above (40–52 high); one shoe shelf halfway below it.
+- Worked out: hook rail about 20 below the top shelf; one hook per 10 or so of width, which gives 8 at 80 wide.
+- Parts: four posts about 2.5 square (not stated on any page), seat board, shoe shelf, top shelf, hook rail, hooks. `legs` with no taper or splay draws the four posts at full height, and short cylinders can stand for hooks, so no new toolkit piece is needed.
+
+**What the app needs first**
+
+| Limit today | Where | What it blocks |
+|---|---|---|
+| a style's `start` must name a layout, which only measured templates have | `Style` in `src/model/templates.ts` | a style with its own default size on a plain template, such as the wall-hung console or the door shoe cabinet |
+| the mount belongs to the template, not the style | `defaultMount`, read by `newItem` | a wall-hung style of a standing piece |
+| a new item starts at elevation 0, wall items included | `newItem` in `src/model/newItem.ts` | the wall-hung console, as for the kitchen wall unit ([kitchen.md](kitchen.md)) |
+
+The wall-hung TV unit (#150) asks for a wall mount by default, so it meets the second limit, and the third for its gap underneath. Whichever issue comes first should let a style's `start` hold an optional layout, mount and elevation; the later ones then reuse it.
+
+**Ready to file: hall console**
+
+- Title: "Draw a hall console: on legs, with a lower shelf, and wall-hung styles".
+- Styles: on legs (thin legs, a row of drawers under the top); lower shelf (the same, plus a shelf near the floor); wall-hung (a shallow box of drawers, no legs).
+- Sizes: standing 80–120 × 25–40 × 75–90, default 90 × 30 × 80; wall-hung 60–100 × 15–40 × 10–20, default 90 × 30 × 15 with its bottom at 65.
+- Tests: one drawer at 60 wide, two at 90 and 120, three at 150; drawer fronts stay 11 high and legs keep their thickness when the height changes; the wall-hung style has no legs.
+
+**Ready to file after it: coat rack with bench**
+
+- Title: "Draw a coat rack with bench: metal frame and wood styles".
+- Styles: metal frame (dark thin posts, wood boards) and wood (thicker posts, all wood).
+- Sizes: 46–100 × 30–42 × 170–200, default 80 × 32 × 185.
+- Tests: seat stays at 46 at any height in the range; eight hooks at 80 wide; the hook rail follows the top shelf; posts keep their thickness.
+- A `part` can only be tinted from the item's one colour (`shade`), so the metal frame is a darker shade of it, not black.
 
 ## Gaps and what was filed
 
@@ -184,8 +246,12 @@ Fourth pass (2026-12-23): nothing filed, same five issues still open.
 
 Fifth pass (2026-12-26): nothing filed, same five issues still open. The shoe cabinet is ready to file as written above; cube shelving is close behind.
 
+Sixth pass (2027-01-01): nothing filed, same five issues still open. Order unchanged; the hall console and the coat rack with bench are now ready to file too.
+
 ## Sources
 
+- Sixth pass, consoles: [Sklum 120 × 40 × 80](https://www.sklum.com/es/comprar-recibidores-y-consolas/226070-consola-recibidor-120x40-cm-en-madera-de-mango-ardel.html), [Sklum 120 × 30 × 82](https://www.sklum.com/es/comprar-recibidores-y-consolas/203135-consola-rectangular-120x30-cm-en-madera-tinsley.html), [Sklum wall-hung 90 × 20 × 10](https://www.sklum.com/es/comprar-recibidores-y-consolas/223781-consola-recibidor-flotante-en-madera-carmen.html) and [90 × 40 × 15](https://www.sklum.com/es/comprar-recibidores-y-consolas/227085-consola-recibidor-de-pared-90x40-cm-en-madera-de-mango-y-piedra-natural-bytum.html) (all four opened), [ManoMano 100 × 30 × 75](https://www.manomano.es/p/consola-moderna-para-recibidor-y-salon-con-2-cajones-metalicos-100-x-30-x-75-cm-blanco-224173137), [ManoMano wall-hung 80 × 15 × 12.5](https://www.manomano.es/p/estanteria-de-pared-para-el-recibidor-juliette-con-2-cajones-efecto-listones-de-madera-color-roble-226019781), [El Corte Inglés 105 × 36 × 80](https://www.elcorteingles.es/hogar/A51430739-consola-de-madera-de-roble-helen-room-el-corte-ingles/), [Hola: console and drawer heights](https://www.hola.com/decoracion/20260601904670/consola-mueble-perfecto-recibidor-pequeno-lm/)
+- Sixth pass, coat racks: [IKEA NIPÅSEN 79 × 35 × 190](https://www.ikea.com/mx/es/p/nipasen-perchero-y-banco-con-zapatero-negro-50586145) (opened), [Compradiccion 80 × 32 × 180](https://www.compradiccion.com/decoracion-y-muebles/perchero-perfecto-para-recibidor-esta-cupon-descuento-que-deja-a-precio-irresistible), [ManoMano 80.5 × 30 × 170](https://www.manomano.es/p/perchero-3-en-1-con-banco-y-zapatero-estilo-industrial-mueble-de-recibidor-vintage-en-madera-y-acero-80-5-x-30-x-170-cm-negro-224172529), [Walmart Canada 72 × 33.7 × 183](https://www.walmart.ca/en/ip/VASAGLE-Coat-Rack-Hall-Tree-with-Shoe-Bench-for-Entryway-Entryway-Bench-with-Coat-Rack-4-in-1-Rustic-Brown-and-Black/2LX1JQWABL7C), [Best Buy 100 × 41.5 × 182](https://www.bestbuy.com/product/songmics-home-3-in-1-entryway-coat-rack-and-storage-bench-pipe-style-hall-tree-with-9-hooks-multifunctional-sturdy-steel-frame-rustic-brown-and-black/JJ847WF4PG)
 - Fifth pass, shoe cabinets: [IKEA BISSA 3](https://www.ikea.com/mx/es/p/bissa-zapatero-con-3-compartimentos-blanco-10530259) and [STÄLL 3](https://www.ikea.com/mx/es/p/staell-zapatero-con-3-compartimentos-blanco-50530262) (both opened), [IKEA BISSA 2](https://www.islas.ikea.es/elhierro/es/pd/bissa-zapatero-2-blanco-art-70530256), [Leroy Merlin 75 × 22 × 76](https://www.leroymerlin.es/productos/zapatero-con-2-compartimentos-para-16-pares-en-melamina-color-blanco-75x76x22-cm-84032335.html), [Leroy Merlin PT 73.5 × 23.5 × 81](https://www.leroymerlin.pt/produtos/sapateira-branca-e-carvalho-serrado-com-2-portas-basculantes-capacidade-16-20-pares-movel-para-calcado-moderno-73-5x23-5x81-cm-98269587.html), [Leroy Merlin PT 80 × 24 × 110](https://www.leroymerlin.pt/produtos/sapateira-estreita-com-2-portas-basculantes-80-x-24-x-110-cm-fsr87-sch-sobuy-pt-89810850.html), [Leroy Merlin PT 60 × 24 × 110](https://www.leroymerlin.pt/produtos/sapateira-com-2-portas-basculantes-sapateira-estreita-organizador-de-sapatos-branco-60-x-24-x-110-cm-fsr87-k-w-sobuy-pt-87693121.html)
 - Fifth pass, cube shelving: [IKEA KALLAX insert 33 × 33](https://www.islas.ikea.es/tenerife/es/pd/kallax-accesorio-con-puerta-blanco-art-20278167), [KALLAX with doors 76.5](https://www.islas.ikea.es/ibiza/en/pd/kallax-shelf-unit-with-doors-spr-59197453), [Spaceo Kub 70.4 × 31.7 × 70.5](https://www.leroymerlin.pt/produtos/estante-de-parede-4-cubos-branco-70-4-x-31-7-x-70-5-cm-spaceo-kub-82010840.html), [Spaceo Kub 36 × 31.7 × 139.3](https://www.leroymerlin.pt/produtos/estante-de-parede-4-cubos-bege-36-x-31-7-x-139-3-cm-spaceo-kub-82010822.html)
 - Fifth pass, consoles: [Leroy Merlin 82 × 29 × 74](https://www.leroymerlin.es/productos/consola-para-entrada-82-29-74-cm-75558218.html), [Leroy Merlin 100 × 29 × 80](https://www.leroymerlin.es/productos/aparador-aboot-roble-metal-negro-80x100x29-cm-alto-x-ancho-x-fondo-83559601.html)
