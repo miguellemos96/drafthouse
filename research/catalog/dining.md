@@ -1,6 +1,6 @@
 # Dining
 
-Researched 2026-12-19; second pass 2026-12-20 (folding and wall tables, high bar tables, bench sizes from Spain); third pass 2026-12-21 (pendants, rugs and carts around the table); fourth pass 2026-12-23 (round and oval tables, chairs with arms, high chairs, taller display cabinets, bar cabinets); fifth pass 2026-12-23 (square and narrow kitchen tables, extendable consoles, pedestal foot, arm height, folding chairs); sixth pass 2026-12-25 (corner benches, padded high chairs, metal-legged tables, tabletop thickness); seventh pass 2026-12-27 (benches with a back, corner bench proportions, cantilever chairs). Sizes are width × depth × height in cm, from product pages of IKEA, El Corte Inglés, Carrefour and Sklum (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (folding and wall tables, high bar tables, bench sizes from Spain); third pass 2026-12-21 (pendants, rugs and carts around the table); fourth pass 2026-12-23 (round and oval tables, chairs with arms, high chairs, taller display cabinets, bar cabinets); fifth pass 2026-12-23 (square and narrow kitchen tables, extendable consoles, pedestal foot, arm height, folding chairs); sixth pass 2026-12-25 (corner benches, padded high chairs, metal-legged tables, tabletop thickness); seventh pass 2026-12-27 (benches with a back, corner bench proportions, cantilever chairs); eighth pass 2027-01-01 (high chair and wall-mounted folding table, tried in the app's code). Sizes are width × depth × height in cm, from product pages of IKEA, El Corte Inglés, Carrefour and Sklum (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -144,7 +144,63 @@ Bench issue, ready to file when a slot opens:
 - **Measurements:** width, depth, height, seat height, seat depth, and corner length for the corner layouts.
 - **Sizes:** without a back 107–210 × 35–46 × 43–50, default 120 × 38 × 46; with a back 150–180 × 58–68 × 80–99, default 160 × 59 × 90; corner 150–210 × 120–155 × 80–94, default 180 × 140 × 90.
 - **Tests:** parts and footprint for each layout and style; the corner footprint leaves the inside of the L free.
-- **Blocked by:** #119 (styles).
+- **Blocked by:** nothing now: #119 (styles) is merged.
+
+### Eighth pass: high chair and wall-mounted folding table ready to file (2027-01-01)
+
+Sizes come from shop listings as search results show them. "Tried" means run through the app's own code in a throwaway script. "Worked out" and "our choice" are not from a shop.
+
+**High chair, sizes seen**
+
+| Style | W × D × H | Notes |
+|---|---|---|
+| Plastic, four thin legs | 56 × 60–62 × 90 | seat at 54, 25 wide and 22 deep; the seat shell alone is 39 × 37 × 35 |
+| Wooden, slanted rails | 49 × 53 × 87; 56 × 48 × 77; 46 × 49 × 79 | adjustable seat and foot plate; some have a tray |
+| Moulded, splayed legs | 66 × 56 × 83 | wider feet |
+| Padded, folding | 57 × 78 × 106; 55 × 74 × 106 | height adjusts 85–106; folded 57 × 27 × 98 |
+
+- No listing gives the tray height. Worked out: about 18 above the seat, so 72 on the plastic one.
+
+**High chair, how to draw it**
+
+- **Don't use the `legs` helper for the plastic style.** It limits the lean to a tenth of the leg's height. Tried: 52 tall legs asked to lean 10 lean only 2.5. This style needs about 12, from under a 39 wide shell to feet 56 apart.
+- Four cylinders with their own `Part.splay` do it. The wooden style's two slanted rails work the same way, as leaning blocks.
+- **Parts, plastic:** shell (low seat, back and two sides), tray, four legs. **Wooden:** two leaning rails, two floor runners, seat, foot plate, back. **Padded:** padded seat and back, two crossed leg frames, tray, foot rest.
+
+**Wall-mounted folding table, sizes seen**
+
+| Measurement | Seen | Use |
+|---|---|---|
+| Top, open | 74 × 60 (IKEA); 64 × 60 with storage; 80 × 60; 100 × 60; 140 × 80 | 74 × 60 |
+| Top height | 74 (IKEA's fitting advice), 75 | 74 |
+| Depth, closed | 15 with storage (IKEA Chile); 18 (Colombia); 5–6 (two Brazilian listings) | 10 |
+| Top thickness | 1.5 (one listing) | 2 |
+
+- Closed depths come from shops outside Spain and Portugal; none was found here.
+
+**Wall-mounted folding table, how to draw it**
+
+- **Make the item 74 high, down to the floor, though only its top part is drawn.** New wall items start on the floor, so this one is at the right height at once, with no start height to add. Tried: a wall item 74 × 60 × 74 sits flush to the wall, and a small item dropped on it lands at 74.
+- Tried closed, at 10 deep: it stays flush to the wall, and a chair that clashed with the open table no longer does.
+- **Open and closed are layouts, not styles.** A style keeps the item's size, while a layout of a measured template can change its depth. The same two layouts would serve the other folding tables, the extendable console and the sofa bed.
+- No measured template hangs on a wall yet. Changing the layout must place the item on its wall again, or a closed table floats 25 away from it.
+- **Parts, open:** wall rail, top, two folding brackets (leaning bars). **Closed:** rail, and the top hanging down in front of the wall from 74 to 14 (worked out).
+- A chair pushed under the open table shows as a clash, as with every table. The rule proposed in the sixth pass of [outdoor.md](outdoor.md) would fix it.
+
+High chair issue, ready to file when a slot opens:
+
+- **Title:** Draw a high chair: plastic, wooden and padded styles
+- **Sizes:** plastic 56 × 60 × 90; wooden 46–56 × 48–53 × 77–87, default 49 × 53 × 82; padded 53–57 × 59–78 × 100–111, default 55 × 75 × 105. Each style has its own start size.
+- **Tests:** parts stay inside the box; seat at 54 in the plastic style; the feet reach the corners of the footprint; legs and tray keep their thickness at every size.
+- **Blocked by:** nothing.
+
+Wall table issue, ready to file when a slot opens:
+
+- **Title:** Draw a wall-mounted folding table: open and closed
+- **Measurements:** width, open depth, height, closed depth.
+- **Sizes:** 64–140 × 60–80 × 74–75, default 74 × 60 × 74; closed 5–18 deep, default 10.
+- **Tests:** the footprint is the open or the closed depth; the back stays on the wall when the layout changes; the top keeps its thickness; small items stand at 74 when it is open.
+- **Blocked by:** nothing.
 
 ## Gaps and what was filed
 
@@ -170,10 +226,12 @@ Bench issue, ready to file when a slot opens:
 | Cantilever chair | common in shops, and its tube frame can't be made by resizing `chair` | not filed: a chair style in #120 |
 | Metal-legged tables, tabletop thickness | crossed, W and U legs, and tops from 2.5 to 5.5 | not filed: table styles in #120 |
 
-Order to file when slots open (cap still reached on 2026-12-27: #147, #148, #149, #150, #153): dining bench (straight and corner layouts in one issue, drafted in the seventh pass), high chair, wall-mounted folding table (one open and closed state for all the folding tables), then the serving cart.
+Order to file when slots open (cap still reached on 2026-12-27: #147, #148, #149, #150, #153): dining bench (straight and corner layouts in one issue, drafted in the seventh pass), high chair, wall-mounted folding table (one open and closed state for all the folding tables), then the serving cart. Checked again on 2027-01-01: still at the cap, same order, and the first three are all drafted.
 
 ## Sources
 
+- Eighth pass, high chairs: [IKEA ANTILOP](https://www.ikea.com/es/ca/p/antilop-trona-amb-cinturo-seguretat-blanc-blanc-s49597512), [IKEA ANTILOP seat shell](https://www.islas.ikea.es/mallorca/es/pd/antilop-asiento-silla-alta-art-70279942), [El Corte Inglés wooden 49 × 53 × 87](https://www.elcorteingles.es/bebes/A53357891-beige-pr-trona-de-madera-jane-noah/), [El Corte Inglés wooden 56 × 48 × 77](https://www.elcorteingles.es/bebes/A200848757-marron-pr-trona-evolutiva-hauck-alpha/), [El Corte Inglés moulded 66 × 56 × 83](https://www.elcorteingles.es/bebes/A31690499-azul-pr-trona-evolutiva-stokke-clikk/), [El Corte Inglés padded 57 × 77.5 × 106](https://www.elcorteingles.es/bebes/A200505126-azul-pr-trona-plegable-inglesina-my-time/), [Carrefour padded 55 × 74 × 106](https://www.carrefour.es/trona-de-bebe-bueno-moni/VC4A-24415058/p)
+- Eighth pass, wall tables: [IKEA NORBERG](https://www.islas.ikea.es/lanzarote/es/pd/norberg-mesa-plegable-de-pared-blanco-art-30180504), [IKEA Chile NORBERG with storage](https://www.ikea.com/cl/es/p/norberg-mesa-mural-abatible-con-almacenaje-blanco-20497928), [ManoMano 100 × 60](https://www.manomano.es/p/mesa-montada-en-la-pared-abatible-plegable-mesa-de-cocina-escritorio-100-x-60-x-58-cm-color-efecto-de-madera-de-haya-11608976), [ManoMano 140 × 80](https://www.manomano.es/p/mesa-abatible-escritorio-de-pared-plegable-140x80-cm-jeremy-xl-86265336), [Homecenter Colombia 80 × 60](https://www.homecenter.com.co/homecenter-co/product/3097432/barra-plegable-de-pared-para-cocina-vatta-rta-8060179-cm-cafe/3097432/), closed depths of 5–6 from [Extra](https://www.extra.com.br/mesa-dobravel-parede-retratil-mdf-120x75cm-branco/p/1582569016) and other Brazilian listings in the same search
 - IKEA extendable tables: [NÄSINGE](https://www.islas.ikea.es/ibiza/es/pd/nasinge-mesa-extensible-blanco-art-00587492), [TONSTAD](https://www.islas.ikea.es/lanzarote/es/pd/tonstad-mesa-extensible-hueso-art-40600731), [ÅLHULT](https://www.islas.ikea.es/mallorca/es/pd/alhult-mesa-extensible-negro-marron-art-20600789), [NORDVIKEN](https://www.islas.ikea.es/elhierro/es/pd/nordviken-nordviken-mesa-extensible-con-4-sillas-maxima-extension-223cm-blanco-blanco-spr-49305165)
 - Chairs: [El Corte Inglés oak chair](https://www.elcorteingles.es/hogar/A20596629-silla-de-comedor-de-madera-de-roble-aspa-el-corte-ingles), [Carrefour nordic chair](https://www.carrefour.es/silla-de-comedor-nordica-negro/8472302793157/p), [hola.com guide](https://www.hola.com/decoracion/20190729750218/elegir-silla-de-comedor-ideal/)
 - Stools: [Sklum Nordic](https://www.sklum.com/es/comprar-taburetes-altos/4431-taburete-nordic.html), [Sklum with back](https://www.sklum.com/es/comprar-taburetes-altos/211744-taburete-alto-con-respaldo-en-acero-renee.html), [Carrefour adjustable](https://www.carrefour.es/taburete-elevable-spazio-con-asiento-tapizado-comodo/8445113803612/p), [stool height guide](https://www.mercadolibre.cl/blog/encontrar-el-taburete-ideal-para-tu-cocina)
