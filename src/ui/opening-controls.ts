@@ -37,6 +37,8 @@ export type OpeningControls = {
   selectedId: () => string | null
   /** Clears the selection and stops placing. */
   deselect: () => void
+  /** Starts placing a door or window: the next click on a wall puts one there. Only in the top view. */
+  place: (kind: OpeningKind) => void
   /** Call after the home view is rebuilt, so the highlight lands on the new meshes. */
   refresh: () => void
   /** Call when the view switches: the buttons only show in the top view. */
@@ -236,6 +238,12 @@ export const mountOpeningControls = (options: OpeningControlsOptions): OpeningCo
     render()
   }
 
+  const place = (kind: OpeningKind) => {
+    placing = kind
+    refused = false
+    render()
+  }
+
   render()
-  return { selectedId: () => selected, deselect, refresh, render }
+  return { selectedId: () => selected, deselect, place, refresh, render }
 }

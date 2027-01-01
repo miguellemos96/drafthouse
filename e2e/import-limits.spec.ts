@@ -15,9 +15,15 @@ const getHome = (page: Page): Promise<Home> => page.evaluate(() => window.drafth
 const frames = (page: Page) =>
   page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done()))))
 
+/** Picks a command in the top bar's File menu. */
+const fileCommand = async (page: Page, command: string, menu = 'File') => {
+  await page.getByRole('button', { name: menu, exact: true }).click()
+  await page.getByRole('menuitem', { name: command }).click()
+}
+
 const importFile = async (page: Page, buffer: Buffer) => {
   const choosing = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Import' }).click()
+  await fileCommand(page, 'Import')
   await (await choosing).setFiles({ name: 'shared.drafthouse.json', mimeType: 'application/json', buffer })
 }
 

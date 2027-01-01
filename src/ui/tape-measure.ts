@@ -27,6 +27,8 @@ export type TapeMeasureOptions = {
 export type TapeMeasure = {
   /** True while the tool is on. */
   active: () => boolean
+  /** Ends measuring. */
+  stop: () => void
   render: () => void
 }
 
@@ -103,5 +105,5 @@ export const mountTapeMeasure = ({ parent, surface, canvas, camera, view, measur
   button.addEventListener('click', () => setOn(!on))
 
   render()
-  return { active: () => on, render }
+  return { active: () => on, stop: () => setOn(false), render }
 }

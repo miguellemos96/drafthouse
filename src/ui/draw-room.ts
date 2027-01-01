@@ -39,6 +39,10 @@ export type DrawRoomOptions = {
 export type DrawRoom = {
   /** True while a room is being drawn. */
   active: () => boolean
+  /** Turns the tool on, in the top view. */
+  start: () => void
+  /** Cancels the drawing, if there is one. */
+  stop: () => void
   /** Redraws the text; also ends drawing if the view left the top view. */
   render: () => void
 }
@@ -185,5 +189,5 @@ export const mountDrawRoom = (options: DrawRoomOptions): DrawRoom => {
   button.addEventListener('click', () => (on ? stop() : start()))
 
   render()
-  return { active: () => on, render }
+  return { active: () => on, start, stop, render }
 }

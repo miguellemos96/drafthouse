@@ -23,9 +23,15 @@ const changes = (page: Page) => page.evaluate(() => (window as unknown as { chan
 const target = (page: Page) => page.evaluate(() => window.drafthouse.rig.controls.target.toArray())
 const shownItems = (page: Page) => page.evaluate(() => window.drafthouse.shownItemIds())
 
+/** Picks a command in the top bar's File menu. */
+const fileCommand = async (page: Page, command: string, menu = 'File') => {
+  await page.getByRole('button', { name: menu, exact: true }).click()
+  await page.getByRole('menuitem', { name: command }).click()
+}
+
 const exportFile = async (page: Page) => {
   const downloading = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export' }).click()
+  await fileCommand(page, 'Export')
   return readFile((await (await downloading).path())!, 'utf8')
 }
 

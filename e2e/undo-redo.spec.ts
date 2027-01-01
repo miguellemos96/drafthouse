@@ -9,6 +9,12 @@ const items = async (page: Page) => {
 }
 const savedHome = (page: Page): Promise<Home> => page.evaluate(() => JSON.parse(localStorage.getItem('drafthouse.home')!))
 
+/** Picks a command in the top bar's File menu. */
+const fileCommand = async (page: Page, command: string, menu = 'File') => {
+  await page.getByRole('button', { name: menu, exact: true }).click()
+  await page.getByRole('menuitem', { name: command }).click()
+}
+
 /** Adds a copy of the first item of the current version, as one change. */
 const addItem = (page: Page, id: string) =>
   page.evaluate((newId) => {
@@ -83,7 +89,7 @@ test('undoing an Import brings back the previous home', async ({ page }) => {
   const imported = { ...previous, name: 'Imported', plan: { rooms: [] } }
 
   const choosing = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Import' }).click()
+  await fileCommand(page, 'Import')
   await (await choosing).setFiles({ name: 'other.drafthouse.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(imported)) })
   await expect.poll(() => getHome(page)).toEqual(imported)
 

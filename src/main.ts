@@ -9,7 +9,9 @@
 // the rooms list shows or hides each room, as a view setting that isn't saved. Clashing items and blocked doors turn red,
 // live while dragging, and the item panel says what the selected item clashes with.
 // On a phone it is view only: look, orbit, measure, switch the view, the version and the language, Export, and tap an item to see it.
-// A dark or light theme from the View menu or Settings, remembered in the browser.
+// On a computer or tablet, the top bar has the menus, the home, its versions, undo and redo, the view toggles, the total and Settings,
+// and the status bar shows snap, the grid, the pointer's place on the floor, the selection, and the item count and total.
+// A dark or light theme from the View menu or Settings, remembered in the browser. The grid is off until turned on.
 // Rooms, items and panels are added issue by issue (see docs/spec.md).
 import * as THREE from 'three'
 import { loadLanguage, t } from './i18n/index.ts'
@@ -20,10 +22,11 @@ import { frameRoom } from './model/focus.ts'
 import { currentVersion } from './model/home.ts'
 import { QUALITY, nextQuality, startQuality, type Quality } from './model/lighting.ts'
 import type { Item } from './model/item.ts'
-import { openingDistances, wallOf } from './model/openings.ts'
+import { openingDistances, wallOf, type Opening } from './model/openings.ts'
 import { wallsOf, type Plan, type Point, type Room, type Wall } from './model/plan.ts'
 import { newSampleHome } from './model/sample.ts'
 import { createStore, type Store } from './model/store.ts'
+import { loadViewSetting, saveViewSetting } from './model/viewSettings.ts'
 import type { HiddenRooms } from './model/visibility.ts'
 import { createCameraRig, type CameraRig } from './scene/camera.ts'
 import { buildHome, type HomeView } from './scene/home.ts'
@@ -35,12 +38,11 @@ import { createSelectionView } from './scene/selection.ts'
 import { createSnapGuides } from './scene/snap-guides.ts'
 import { useToneCurve } from './scene/tone-mapping.ts'
 import { mountAddItem } from './ui/add-item.ts'
-import { mountAppMenus } from './ui/app-menus.ts'
 import { mountAddRoom } from './ui/add-room.ts'
 import { mountCornerControls } from './ui/corner-controls.ts'
 import { mountDrawRoom } from './ui/draw-room.ts'
 import { currentDevice, isViewOnly } from './ui/device.ts'
-import { mountFileButtons } from './ui/file-buttons.ts'
+import { exportHome, mountExportButton, mountImporter } from './ui/files.ts'
 import { mountItemControls, type ItemControls } from './ui/item-controls.ts'
 import { mountItemPanel } from './ui/item-panel.ts'
 import { mountSnapToggle } from './ui/snap-toggle.ts'
@@ -49,8 +51,9 @@ import { mountOpeningControls, type OpeningControls } from './ui/opening-control
 import { mountOpeningPanel } from './ui/opening-panel.ts'
 import { mountRoomPanel } from './ui/room-panel.ts'
 import { mountRoomsList } from './ui/rooms-list.ts'
+import { mountStatusBar } from './ui/status-bar.ts'
 import { mountTapeMeasure } from './ui/tape-measure.ts'
-import { mountUndoRedo } from './ui/undo-redo.ts'
+import { mountTopBar } from './ui/top-bar.ts'
 import { mountVersionBar } from './ui/version-bar.ts'
 import { mountViewToggle } from './ui/view-toggle.ts'
 import { loadTheme } from './ui/theme/theme.ts'
@@ -93,6 +96,8 @@ declare global {
       selectedRoomId: () => string | null
       /** The selected wall's ends, or `null`. */
       selectedWall: () => Wall | null
+      /** Whether the floor grid shows, and whether walls in front of the camera fade. */
+      viewSettings: () => { grid: boolean; seeThroughWalls: boolean }
       /** The ids of the hidden rooms (a view setting, not part of the home). */
       hiddenRoomIds: () => string[]
       /** The ids of the items drawn and not hidden. */
@@ -130,6 +135,7 @@ container.appendChild(renderer.domElement)
 const scene = new THREE.Scene()
 const grid = new THREE.GridHelper(2000, 40) // 20 m, 50 cm squares; 1 unit = 1 cm
 grid.position.y = -1 // just under the floors, so they don't flicker against it
+grid.visible = loadViewSetting('grid')
 scene.add(grid)
 const lights = createLights(scene, quality)
 /** The times between the frames of a moving view, newest last, to step the quality down on a slow device. */
@@ -166,8 +172,7 @@ const disposeHome = (group: THREE.Group) => {
 const frame = () => {
   const focusing = rig.update()
   const damping = controls.update()
-  // Looking straight down, every room is already open to view: nothing fades.
-  if (home.applyFade(rig.isTopView() ? null : camera.position)) lights.redrawShadow()
+  if (home.applyFade(fadeFrom())) lights.redrawShadow()
   home.showArcs(rig.isTopView())
   renderer.render(scene, camera)
   for (const old of retired.splice(0)) disposeHome(old)
@@ -178,6 +183,11 @@ const frame = () => {
 // The view draws only when the picture can have changed, not 60 times a second.
 const frames = createFrameScheduler(frame, (callback) => requestAnimationFrame(callback))
 const { requestRender } = frames
+
+/** Whether walls between the camera and the rooms fade: the see-through walls toggle. */
+let seeThroughWalls = loadViewSetting('seeThroughWalls')
+/** Where the camera fades walls from, or null to fade none. Looking straight down, every room is already open to view. */
+const fadeFrom = () => (rig.isTopView() || !seeThroughWalls ? null : camera.position)
 
 let home: HomeView = opened.built
 scene.add(home.group)
@@ -220,7 +230,7 @@ const draw = (plan: Plan) => {
   lights.place(plan)
   // Make the new home match the screen now, not at the next frame: a click before that frame
   // would otherwise hit solid, unfaded walls, or items whose world positions aren't computed yet.
-  home.applyFade(rig.isTopView() ? null : camera.position)
+  home.applyFade(fadeFrom())
   home.group.updateMatrixWorld(true)
   itemControls.refresh()
   showClashes(plan, currentVersion(store.get()).items)
@@ -245,6 +255,17 @@ const focusRoom = (room: Room) => {
   requestRender()
 }
 
+/** What is selected, for the status bar. An item, a door or window, and a room are never selected together. */
+const selectedNow: { item: Item | null; opening: Opening | null; room: Room | null; wall: Wall | null } = { item: null, opening: null, room: null, wall: null }
+const selectionText = (): string | null => {
+  const { item, opening, room, wall } = selectedNow
+  if (item) return item.name
+  if (opening) return t(`opening.${opening.kind}`)
+  if (!room) return null
+  return wall ? t('status.wall', { room: room.name }) : room.name
+}
+const statusBar = viewOnly ? null : mountStatusBar(document.body, { store, gridOn: () => grid.visible, selection: selectionText })
+
 const itemPanel = mountItemPanel(document.body, store, {
   duplicate: () => itemControls.duplicateSelected(),
   remove: () => itemControls.deleteSelected(),
@@ -261,7 +282,7 @@ const setTopView = (on: boolean) => {
   // Doors and windows are placed in the top view only, and rooms drawn there; they're selected and dragged in either.
   openingControls.render()
   drawRoom?.render()
-  toggle.render()
+  topBar.render()
 }
 // View only (phones): like Add room and Add item, these editing controls aren't created at all.
 // Mounted first, so while a room is being drawn its clicks reach no other tool.
@@ -302,7 +323,7 @@ const cornerControls = viewOnly
 const openingPanel = viewOnly ? null : mountOpeningPanel(document.body, store, () => openingControls.deselect())
 // Mounted before the item controls, so a press on a door or window in the top view reaches it first.
 const openingControls: OpeningControls = viewOnly
-  ? { selectedId: () => null, deselect: () => {}, refresh: () => {}, render: () => {} }
+  ? { selectedId: () => null, deselect: () => {}, place: () => {}, refresh: () => {}, render: () => {} }
   : mountOpeningControls({
       parent: document.body,
       surface: container,
@@ -317,13 +338,15 @@ const openingControls: OpeningControls = viewOnly
       onSelect: (opening) => {
         if (opening) itemControls.deselect()
         openingPanel?.show(opening)
+        selectedNow.opening = opening
+        statusBar?.render()
       },
       onDrag: (opening, plan) => {
         const wall = opening && wallOf(plan, opening.wall)
         measures.showDrag(opening && wall ? openingDistances(opening, wall).map((line) => floorLine(line, 'opening')) : [])
       },
     })
-const snapToggle = viewOnly ? null : mountSnapToggle(document.body)
+const snapToggle = statusBar && mountSnapToggle(statusBar.element)
 const roomPanel = viewOnly ? null : mountRoomPanel(document.body, store, focusRoom, highlightWall)
 const itemControls: ItemControls = mountItemControls({
   surface: container,
@@ -339,6 +362,8 @@ const itemControls: ItemControls = mountItemControls({
   onSelect: (item) => {
     if (item) openingControls.deselect()
     itemPanel.show(item)
+    selectedNow.item = item
+    statusBar?.render()
     itemPanel.showClashes(item ? clashesOf(clashes, clashItems, item.id) : [])
   },
   onSelectRoom: (room, wall) => {
@@ -347,6 +372,9 @@ const itemControls: ItemControls = mountItemControls({
     cornerControls?.show(room)
     selectedWall = wall
     showWall()
+    selectedNow.room = room
+    selectedNow.wall = wall
+    statusBar?.render()
   },
   onFocusRoom: focusRoom,
   paused: () => tapeMeasure.active() || drawing(),
@@ -373,6 +401,7 @@ window.drafthouse = {
   selectedOpeningId: openingControls.selectedId,
   selectedRoomId: itemControls.selectedRoomId,
   selectedWall: itemControls.selectedWall,
+  viewSettings: () => ({ grid: grid.visible, seeThroughWalls }),
   hiddenRoomIds: () => [...hiddenRooms],
   shownItemIds: () => home.items.filter((group) => group.visible).map((group) => group.name),
   clashing: () => ({ items: [...clashingItemIds(clashes)], doors: [...blockedDoorIds(clashes)] }),
@@ -398,25 +427,84 @@ window.drafthouse = {
 // The home as it opens may already have clashes.
 showClashes(store.get().plan, currentVersion(store.get()).items)
 
-const toggle = mountViewToggle(document.body, rig.isTopView, setTopView)
-const fileButtons = mountFileButtons(document.body, store, {
-  canImport: !viewOnly,
+/** What the top of the window shows: on a phone the view switch, the version and Export; elsewhere the top bar. */
+const mountPhoneControls = () => {
+  const parts = [
+    mountViewToggle(document.body, rig.isTopView, setTopView, { words: true }),
+    mountExportButton(document.body, store),
+    // On a phone, versions can be switched but not duplicated, renamed or deleted.
+    mountVersionBar(document.body, store),
+  ]
+  return { element: document.body, render: () => parts.forEach((part) => part.render()) }
+}
+const mountEditingControls = () => {
+  const addItem = mountAddItem(document.body, store, rig.lookPoint)
   // An imported item with the selected item's id isn't open until the user selects it, so its photo doesn't load (#143).
-  onImport: () => itemControls.deselect(),
-})
-// On a phone, versions can be switched but not duplicated, renamed or deleted.
-const versionBar = mountVersionBar(document.body, store, { canEdit: !viewOnly })
+  const importer = mountImporter(document.body, store, () => itemControls.deselect())
+  panels.push(mountAddRoom(document.body, store), addItem, importer)
+  /** Ends the tool in use, so an Insert command starts clean. */
+  const stopTools = () => {
+    tapeMeasure.stop()
+    drawRoom?.stop()
+  }
+  const placeOpening = (kind: Opening['kind']) => {
+    stopTools()
+    setTopView(true)
+    openingControls.place(kind)
+  }
+  const showSetting = () => {
+    topBar.render()
+    statusBar?.render()
+    requestRender()
+  }
+  const bar = mountTopBar(document.body, {
+    store,
+    exportHome: () => exportHome(store),
+    importHome: importer.choose,
+    item: { selected: () => itemControls.selectedId() !== null, duplicate: itemControls.duplicateSelected, remove: itemControls.deleteSelected },
+    topView: { isOn: rig.isTopView, set: setTopView },
+    grid: {
+      isOn: () => grid.visible,
+      toggle: () => {
+        grid.visible = !grid.visible
+        saveViewSetting('grid', grid.visible)
+        showSetting()
+      },
+    },
+    seeThroughWalls: {
+      isOn: () => seeThroughWalls,
+      toggle: () => {
+        seeThroughWalls = !seeThroughWalls
+        saveViewSetting('seeThroughWalls', seeThroughWalls)
+        showSetting()
+      },
+    },
+    snap: { isOn: () => snapToggle?.isOn() ?? false, toggle: () => snapToggle?.toggle() },
+    insert: {
+      room: () => {
+        stopTools()
+        drawRoom?.start()
+      },
+      door: () => placeOpening('door'),
+      window: () => placeOpening('window'),
+      furniture: () => {
+        if (!addItem.form.isOpen()) addItem.form.open()
+      },
+    },
+  })
+  return bar
+}
 // Each panel has a `render` that redraws its text in the current language.
-const panels: { render: () => void }[] = [toggle, fileButtons, versionBar, itemPanel, tapeMeasure, openingControls]
-for (const panel of [openingPanel, snapToggle, roomPanel, drawRoom]) if (panel) panels.push(panel)
+const panels: { render: () => void }[] = [itemPanel, tapeMeasure, openingControls]
+for (const panel of [openingPanel, snapToggle, roomPanel, drawRoom, statusBar]) if (panel) panels.push(panel)
+const topBar = viewOnly ? mountPhoneControls() : mountEditingControls()
+panels.push(topBar)
 if (viewOnly) {
   const note = document.createElement('p')
   note.id = 'view-only-note'
   note.setAttribute('role', 'note')
   document.body.appendChild(note)
   panels.push({ render: () => (note.textContent = t('viewOnly.note')) })
-} else {
-  panels.push(mountAddRoom(document.body, store), mountUndoRedo(document.body, store), mountAddItem(document.body, store, rig.lookPoint))
 }
 // After the view-only note, so on a phone the list sits above it.
 const roomsList = mountRoomsList({
@@ -443,21 +531,27 @@ const roomsList = mountRoomsList({
 })
 panels.push(roomsList)
 for (const panel of panels) panel.render()
-// View menu and Settings, with the language next to them. A phone's top row has no room for them, so a phone
-// keeps the dark default and only the language.
-const appMenus = viewOnly ? null : mountAppMenus(document.body)
 /** Names the 3D view, which takes the focus so Tab can move between its items. */
 const labelView = () => {
   if (!viewOnly) container.setAttribute('aria-label', t('view.label'))
 }
 labelView()
-mountLanguageSwitcher(appMenus?.element ?? document.body, () => {
+mountLanguageSwitcher(topBar.element, () => {
   labelView()
-  appMenus?.render()
   applyLanguage()
   for (const panel of panels) panel.render()
   requestRender()
 })
+
+// The pointer's place on the floor, in the status bar.
+const cursorFloor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
+const cursorRay = new THREE.Raycaster()
+container.addEventListener('pointermove', (event) => {
+  const rect = renderer.domElement.getBoundingClientRect()
+  cursorRay.setFromCamera(new THREE.Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1, 1 - ((event.clientY - rect.top) / rect.height) * 2), camera)
+  statusBar?.showCursor(cursorRay.ray.intersectPlane(cursorFloor, new THREE.Vector3()))
+})
+container.addEventListener('pointerleave', () => statusBar?.showCursor(null))
 
 const resize = () => {
   const { clientWidth: w, clientHeight: h } = container

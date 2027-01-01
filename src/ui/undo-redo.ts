@@ -1,8 +1,9 @@
-// Undo and Redo buttons, and their keyboard shortcuts. The buttons are disabled when there is
+// Undo and Redo icon buttons, and their keyboard shortcuts. The buttons are disabled when there is
 // nothing to undo or redo. Shortcuts are ignored while typing in a field, so the browser's own
 // text undo still works there.
 import { t } from '../i18n/index.ts'
 import type { Store } from '../model/store.ts'
+import { icon } from './icons.ts'
 import { historyShortcut, isMacPlatform, isTypingTarget } from './shortcuts.ts'
 
 export type UndoRedo = { render: () => void }
@@ -11,10 +12,12 @@ export function mountUndoRedo(parent: HTMLElement, store: Store, mac = isMacPlat
   const bar = document.createElement('div')
   bar.id = 'history'
 
-  const button = (id: string, onClick: () => void) => {
+  const button = (id: 'undo' | 'redo', onClick: () => void) => {
     const b = document.createElement('button')
     b.type = 'button'
     b.id = id
+    b.className = 'icon-button'
+    b.append(icon(id))
     b.addEventListener('click', onClick)
     return b
   }
@@ -22,8 +25,8 @@ export function mountUndoRedo(parent: HTMLElement, store: Store, mac = isMacPlat
   const redo = button('redo', () => store.redo())
 
   const render = () => {
-    undo.textContent = t('history.undo')
-    redo.textContent = t('history.redo')
+    undo.setAttribute('aria-label', t('history.undo'))
+    redo.setAttribute('aria-label', t('history.redo'))
     undo.title = t('history.undo.title', { keys: mac ? '⌘Z' : 'Ctrl+Z' })
     redo.title = t('history.redo.title', { keys: mac ? '⌘⇧Z' : 'Ctrl+Y' })
     undo.disabled = !store.canUndo()

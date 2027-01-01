@@ -32,3 +32,23 @@ export function itemShortcut(event: KeyPress, mac: boolean): 'duplicate' | 'dele
   if (plain && (event.key === 'Delete' || event.key === 'Backspace')) return 'delete'
   return null
 }
+
+/** Which keys export and import the home. Export: Ctrl+S (⌘S on Mac). Import: Ctrl+O (⌘O on Mac). */
+export function fileShortcut(event: KeyPress, mac: boolean): 'export' | 'import' | null {
+  const command = mac ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
+  if (!command || event.altKey || event.shiftKey) return null
+  const key = event.key.toLowerCase()
+  return key === 's' ? 'export' : key === 'o' ? 'import' : null
+}
+
+/** Which keys switch what the view shows, or list the shortcuts. Grid: G. See-through walls: W. Shortcuts: ?. */
+export function viewShortcut(event: KeyPress): 'grid' | 'walls' | 'shortcuts' | null {
+  if (event.ctrlKey || event.metaKey || event.altKey) return null
+  if (event.key === '?') return 'shortcuts'
+  if (event.shiftKey) return null
+  const key = event.key.toLowerCase()
+  return key === 'g' ? 'grid' : key === 'w' ? 'walls' : null
+}
+
+/** How a command's key is written: `Ctrl+Z`, or `⌘Z` on a Mac. */
+export const commandKey = (key: string, mac: boolean): string => (mac ? `⌘${key}` : `Ctrl+${key}`)

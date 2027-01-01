@@ -28,19 +28,27 @@ const currentName = async (page: Page) => {
   return home.versions.find((v) => v.id === home.currentVersionId)!.name
 }
 
+/** Opens the version switcher's list, if it's closed. */
+const openVersions = async (page: Page) => {
+  if (!(await page.locator('#versions').isVisible())) await page.locator('#version-switcher').click()
+  await expect(page.locator('#versions')).toBeVisible()
+}
+
 test('duplicating "As it is", moving the sofa in the copy and switching back leaves the sofa where it was', async ({ page }, testInfo) => {
   test.slow()
   await ready(page)
   const bar = page.locator('#versions')
-  const select = bar.getByLabel('Version', { exact: true })
-  await expect(select).toHaveValue(await page.evaluate(() => window.drafthouse.store.get().currentVersionId))
-  await expect(select.locator('option')).toHaveText(['As it is'])
+  const names = bar.locator('li .name')
+  const current = bar.locator('li [aria-current="true"]')
+  await openVersions(page)
+  await expect(current).toHaveAttribute('data-version', await page.evaluate(() => window.drafthouse.store.get().currentVersionId))
+  await expect(names).toHaveText(['As it is'])
   // The only version can't be deleted.
   await expect(bar.getByRole('button', { name: 'Delete', exact: true })).toBeDisabled()
 
   await bar.getByRole('button', { name: 'Duplicate' }).click()
   expect(await changes(page)).toBe(1)
-  await expect(select.locator('option')).toHaveText(['As it is', 'As it is (copy)'])
+  await expect(names).toHaveText(['As it is', 'As it is (copy)'])
   expect(await currentName(page)).toBe('As it is (copy)')
   const original = await savedVersion(page, 'As it is')
   let copy = await savedVersion(page, 'As it is (copy)')
@@ -67,7 +75,8 @@ test('duplicating "As it is", moving the sofa in the copy and switching back lea
 
   // Switch back: one change, the selection is cleared, and the sofa in "As it is" never moved.
   const beforeSwitch = await changes(page)
-  await select.selectOption({ label: 'As it is' })
+  await openVersions(page)
+  await bar.getByRole('button', { name: /^As it is (?!\(copy\))/ }).click()
   expect(await changes(page)).toBe(beforeSwitch + 1)
   expect(await currentName(page)).toBe('As it is')
   expect(await page.evaluate(() => window.drafthouse.selectedItemId())).toBeNull()
@@ -79,13 +88,14 @@ test('duplicating "As it is", moving the sofa in the copy and switching back lea
   // Undoing the switch switches back to the copy.
   await page.locator('#undo').click()
   expect(await currentName(page)).toBe('As it is (copy)')
-  await expect(select).toHaveValue(copy.id)
+  await openVersions(page)
+  await expect(current).toHaveAttribute('data-version', copy.id)
 })
 
 test('rename, and delete with confirmation; undo brings the deleted version back as the current one', async ({ page }, testInfo) => {
   await ready(page)
   const bar = page.locator('#versions')
-  const select = bar.getByLabel('Version', { exact: true })
+  await openVersions(page)
   await bar.getByRole('button', { name: 'Duplicate' }).click()
 
   // Rename: Escape cancels, Enter saves as one change.
@@ -102,7 +112,7 @@ test('rename, and delete with confirmation; undo brings the deleted version back
   await name.press('Enter')
   expect(await changes(page)).toBe(2)
   expect(await currentName(page)).toBe('New kitchen')
-  await expect(select.locator('option')).toHaveText(['As it is', 'New kitchen'])
+  await expect(bar.locator('li .name')).toHaveText(['As it is', 'New kitchen'])
 
   // Delete asks first; Cancel keeps the version.
   await bar.getByRole('button', { name: 'Delete', exact: true }).click()
@@ -128,18 +138,21 @@ test('rename, and delete with confirmation; undo brings the deleted version back
   await page.locator('#undo').click()
   expect((await saved(page)).versions.map((v) => v.name)).toEqual(['As it is', 'New kitchen'])
   expect(await currentName(page)).toBe('New kitchen')
-  await expect(select.locator('option:checked')).toHaveText('New kitchen')
+  await openVersions(page)
+  await expect(bar.locator('li [aria-current="true"] .name')).toHaveText('New kitchen')
 })
 
 test('the version bar shows in Spanish and Portuguese', async ({ page }) => {
   await ready(page)
   const bar = page.locator('#versions')
   await page.getByLabel('Language').selectOption('es')
-  await expect(bar.getByLabel('Versión', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Versión: As it is', exact: true })).toBeVisible()
+  await openVersions(page)
   await expect(bar.getByRole('button', { name: 'Duplicar' })).toBeVisible()
   await expect(bar.getByRole('button', { name: 'Renombrar' })).toBeVisible()
   await page.getByLabel('Idioma').selectOption('pt')
-  await expect(bar.getByLabel('Versão', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Versão: As it is', exact: true })).toBeVisible()
+  await openVersions(page)
   await bar.getByRole('button', { name: 'Duplicar' }).click()
-  await expect(bar.locator('option:checked')).toHaveText('As it is (cópia)')
+  await expect(bar.locator('li [aria-current="true"] .name')).toHaveText('As it is (cópia)')
 })
