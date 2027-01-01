@@ -47,7 +47,13 @@ input[aria-invalid="true"] { border-color: var(--color-danger); }
 #top-bar button, #top-bar select { font: inherit; }
 #top-bar .app-name { font-weight: 600; }
 #top-bar .group, #menus, #history { display: flex; align-items: center; gap: var(--space-2); }
-#top-bar .group.end { margin-left: auto; gap: var(--space-4); min-width: 0; }
+/* When the bar is full the names give way first, then the total: text is wider in some fonts and languages. */
+#top-bar > * { flex: none; }
+#top-bar .group.home { flex: 0 1000 auto; min-width: 0; }
+.group.home .menu { flex: 0 1 auto; min-width: var(--touch-target); }
+.group.home .menu > button { max-width: 100%; box-sizing: border-box; }
+.group.home .menu > button .name { min-width: 0; }
+#top-bar .group.end { flex: 0 1 auto; margin-left: auto; gap: var(--space-4); min-width: 0; }
 .menu { position: relative; }
 .icon { display: block; flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 #menus button[aria-haspopup], #top-bar .icon-button, #version-switcher { background: transparent; border-color: transparent; }
@@ -64,6 +70,7 @@ input[aria-invalid="true"] { border-color: var(--color-danger); }
 #view-toggle span { padding: var(--space-1) var(--space-3); border-radius: var(--radius-sm); font-size: 0.85rem; }
 #view-toggle .on { background: var(--color-accent); color: var(--color-on-accent); }
 #home-total { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+#language, .group.end .menu { flex: none; }
 #language { font: inherit; padding: var(--space-2) var(--space-3); }
 body > #language { position: fixed; top: var(--space-6); right: var(--space-6); z-index: 1; }
 
@@ -133,7 +140,8 @@ kbd { font: inherit; font-size: 0.85rem; color: var(--color-text-muted); }
 @media (max-width: 900px) {
   #top-bar { gap: var(--space-1); }
   #top-bar .group.end, #top-bar .group, #menus { gap: 0; }
-  #menus button[aria-haspopup] { padding: var(--space-2); }
+  #menus button[aria-haspopup] { padding: var(--space-2) var(--space-1); }
+  #top-bar #home-switcher-button { padding: var(--space-2); }
   #top-bar .menu > button .icon:not(:only-child) { display: none; }
   #home-switcher-button .name, #version-switcher .name { max-width: 64px; }
   #top-bar #language { width: 60px; }
