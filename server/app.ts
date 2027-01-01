@@ -19,7 +19,7 @@ export interface AppOptions {
 
 /**
  * How long a client may take to send a request, so a slow client can't hold connections open (#141).
- * They count only while the request arrives: the link read (up to 10 s, see LIMITS in reader/safety.ts)
+ * They count only while the request arrives: the link read (up to 10 s, see READ_DEADLINE_MS in readLink.ts)
  * starts after that and is never cut short by them.
  * - `headersMs`: all the headers.
  * - `requestMs`: the whole request, headers and body.

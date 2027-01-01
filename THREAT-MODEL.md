@@ -104,9 +104,10 @@ Deployment facts:
     `resolveHost`, `isPublicAddress`, `V4_BLOCKED`, `V6_BLOCKED`, `V6_EMBEDS_V4`.
   - I3 The connection goes to the address that was checked, not a new DNS answer; TLS still verifies the host name.
     Enforced: `server/reader/http.ts` `fetchOnce` (`pinned` lookup).
-  - I4 At most 3 redirects, 10 seconds in all, 5 MB per response counted after decompression; a compressed
-    `Content-Length` is ignored. Enforced: `server/reader/safety.ts` `LIMITS`, `follow`, `readBody`,
-    `safeFetchBytes`; `server/reader/http.ts` `fetchOnce` (`contentLength`).
+  - I4 At most 3 redirects, 5 MB per response counted after decompression, and one 10-second deadline for the page, its
+    extraction and the photo download; a compressed `Content-Length` is ignored. Enforced: `server/reader/safety.ts`
+    `LIMITS`, `follow`, `readBody`, `safeFetchBytes`; `server/readLink.ts` `read` (`READ_DEADLINE_MS`);
+    `server/reader/http.ts` `fetchOnce` (`contentLength`).
   - I5 The response holds only the extracted product fields and the photo's hex colour, or an error code; never the
     page or the image. Enforced: `server/readLink.ts` `readLink`, `STATUS`; `server/reader/extract.ts`
     `extractProduct`, `Product`.
@@ -114,7 +115,8 @@ Deployment facts:
     200 px, and dropped after the call. Enforced: `server/reader/photo.ts` `sharp.block` and `sharp.unblock` (every
     other loader is blocked), `photoColour` (`FORMATS`, `MAX_INPUT_PIXELS`).
   - I7 Each visitor IP gets 20 reads per 10 minutes, counted before any parsing or fetching; refused requests are not
-    stored. Enforced: `server/reader/safety.ts` `createRateLimiter`; `server/readLink.ts` `readLink` (`deps.allow`).
+    stored. At most 4 reads run at once, one per visitor. Enforced: `server/reader/safety.ts` `createRateLimiter`,
+    `createInFlightLimit`; `server/readLink.ts` `readLink` (`deps.allow`, `READS_IN_FLIGHT`).
 - sinks: outbound DNS and HTTP(S) connections (`http.ts` `fetchOnce`), zlib/brotli decompression, `node-html-parser`
   `parse` and the regular expressions in `extract.ts` and `dimensions.ts`, `sharp` decoding, `TextDecoder` with a
   page-chosen charset.
