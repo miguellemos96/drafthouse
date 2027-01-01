@@ -110,9 +110,10 @@ Deployment facts:
   - I5 The response holds only the extracted product fields and the photo's hex colour, or an error code; never the
     page or the image. Enforced: `server/readLink.ts` `readLink`, `STATUS`; `server/reader/extract.ts`
     `extractProduct`, `Product`.
-  - I6 A photo is decoded only as JPEG, PNG or WebP, refused above 4096 × 4096 input pixels or 64 MB of
+  - I6 A photo is opened and decoded only as JPEG, PNG or WebP, refused above 4096 × 4096 input pixels or 64 MB of
     decoded pixels (32 MB if interlaced or progressive), decoded one at a time, shrunk to 200 px, and dropped after the
-    call. Enforced: `server/reader/photo.ts` `photoColour` (`FORMATS`, `MAX_INPUT_PIXELS`, `fitsInMemory`).
+    call. Enforced: `server/reader/photo.ts` `sharp.block` and `sharp.unblock` (every other loader is blocked),
+    `photoColour` (`FORMATS`, `MAX_INPUT_PIXELS`, `fitsInMemory`).
   - I7 Each visitor IP gets 20 reads per 10 minutes, counted before any parsing or fetching; refused requests are not
     stored. Enforced: `server/reader/safety.ts` `createRateLimiter`; `server/readLink.ts` `readLink` (`deps.allow`).
 - sinks: outbound DNS and HTTP(S) connections (`http.ts` `fetchOnce`), zlib/brotli decompression, `node-html-parser`
@@ -159,38 +160,47 @@ Deployment facts:
 
 ### S4 Factory, CI, merge and deploy pipeline
 - paths: `.github/**`, `.claude/**`, `scripts/factory/**`, `CLAUDE.md`, `package.json`, `package-lock.json`,
-  `render.yaml`, `.node-version`
+  `render.yaml`, `.node-version`, `vite.config.ts`, `playwright.config.ts`
 - reached by: P5, P6, P7, P8
 - input: issue and PR titles, bodies and comments; fork PR branches and commits; labels; commit statuses; web pages
   read by factory sessions; the dependency tree in `package-lock.json`.
 - invariants:
   - I17 Factory sessions run with `GITHUB_TOKEN` and `GH_TOKEN` cleared, and are denied `gh pr merge`, force push,
     `gh secret`, `gh repo`, `gh api graphql`, `gh api` merge or DELETE calls, closing or deleting issues, setting
-    `tests-change-approved`, reading `.env` files, and editing `.claude/`, `scripts/factory/` or `.git/`. Enforced:
-    `.claude/settings.json` `env`, `permissions.deny`.
-  - I18 Every Bash or PowerShell call is checked first. Refused: a push without an explicit `factory/*` or
-    `research/*` destination on `origin`, force pushes, git aliases, config changes and unknown git subcommands,
-    `gh pr merge`, `gh secret`/`gh auth`, approval labels and `reviewed`, commands that name a `.env` file, and
-    `verifier` statuses outside a verify step. The guard and `next-step.mjs` are read from `origin/main`, so an
-    edited copy in the clone changes nothing; if they can't be read, the command is refused. Enforced:
-    `.claude/hooks/guard-bash.mjs` (`gitReason`, `pushReason`, `currentStep`); wired in `.claude/settings.json`
+    `tests-change-approved`, reading `.env` files or the sign-in and personal folders in the home folder, and editing
+    `.claude/`, `scripts/factory/` or `.git/`. WebFetch opens only listed sites. Enforced: `.claude/settings.json`
+    `env`, `permissions`; `guard-bash.mjs` `SITES`, `HOME_PRIVATE`. Accepted: a script the session writes can still
+    read or send anything (#178, #180).
+  - I18 Every Bash, PowerShell or WebFetch call is checked first. Refused: a push without an explicit `factory/*` or
+    `research/*` destination on `origin`, a push that changes `.github/` (a pushed workflow runs at once), force
+    pushes, git aliases, config changes and unknown git subcommands, tags, branches and fetches that could hide or
+    move `origin/main`, `gh pr merge`, `gh secret`/`gh auth`, approval labels and `reviewed`, commands that name a
+    `.env` file, and a commit status on anything but the head of a PR that waits for a verdict, or from a session
+    that pushed to that PR. The guard and `next-step.mjs` are read from `refs/remotes/origin/main`, so an edited copy
+    in the clone changes nothing; if they can't be read, the command is refused. Enforced:
+    `.claude/hooks/guard-bash.mjs` (`gitReason`, `pushReason`, `awaitingVerdict`); wired in `.claude/settings.json`
     `hooks.PreToolUse`. Accepted for now: it checks the command's text, not what a script or test it starts does
     (#171, #178, #180, #181). The ruleset on `main` (PR and `check` required, no bypass) still stops direct pushes.
-  - I19 The factory works only open issues labelled `ready-for-agent` (owner only, `docs/labels.md`) without a hold
-    label, and only PRs its own account opened from `factory/*` branches that are not drafts. Only that account's
+  - I19 The factory works only open issues that the owner's account opened, labelled `ready-for-agent` (owner only,
+    `docs/labels.md`) without a hold label, and only PRs into `main` its own account opened from `factory/*` branches
+    that are not drafts. Only that account's
     comments count as verifier or worker outcomes. Enforced: `scripts/factory/next-step.mjs` `orderQueue`, `pickStep`,
     `ownComments`, `main` (`--author @me`). The owner's decision review reads PRs under the same limits:
     `scripts/factory/decisions.mjs` `collect`.
-  - I20 `merge.yml` merges only an open PR whose head branch starts `factory/`, at the exact commit that has a green
-    `check` and a green `verifier` status. Enforced: `.github/workflows/merge.yml` job `merge`
-    (`--match-head-commit "$SHA"`).
-  - I21 `merge.yml` holds for the owner, with one comment and an assignment, any PR that changes `.claude/`,
-    `.github/`, `scripts/factory/`, the package files, `CLAUDE.md`, `render.yaml` or `.node-version` (under either
-    name of a rename), or that renames or removes an existing test or removes a non-import line from one, without
+  - I20 `merge.yml` merges only an open PR into `main` that the owner's account opened from a `factory/*` or
+    `research/*` branch, at the exact commit that has a green `check` and, for `factory/*`, a green `verifier` status
+    posted by the owner's account. It decides again right before merging. Enforced: `scripts/factory/merge-check.mjs`
+    `checkCommit`; `.github/workflows/merge.yml` jobs `decide` and `merge` (`--match-head-commit "$SHA"`).
+  - I21 `merge.yml` holds for the owner, with one comment and an assignment, any PR that changes `.claude/`
+    or `CLAUDE.md` in any folder, `.github/`, `scripts/factory/`, the package files, `render.yaml`, `.node-version` or
+    the Vite, Vitest or Playwright settings (under either name of a rename), a research PR with anything but notes,
+    or a PR that renames or removes an existing test, removes a non-import line from one, or adds a line that can
+    switch tests off, without
     the `tests-change-approved` label on the PR, or on the issue named in its branch that it also closes. With the
-    label on the issue only, the verifier is the last check on the test changes. A PR whose file list is incomplete
-    (GitHub lists at most 3,000) is held too. Enforced: `scripts/factory/holds.mjs`, run by `.github/workflows/merge.yml`
-    job `merge` from the default branch, never from the PR.
+    label on the issue only, the verifier is the last check on the test changes. A PR whose file list may be
+    incomplete (300 files or more) is held too. The rules read the comparison of `main` with the exact commit, not the
+    PR's own file list. Enforced: `scripts/factory/holds.mjs`, called by `merge-check.mjs` from the default branch,
+    never from the PR.
   - I22 CI runs on pull requests with a read-only token. Enforced: `.github/workflows/ci.yml` `permissions`.
   - I23 A factory PR merges only after its checks pass merged into the latest main, and only if main hasn't changed
     outside `research/` since. The PR's code runs in that test with a read-only token, no saved credentials and no

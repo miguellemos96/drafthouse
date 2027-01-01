@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path'
 
 const HOOK = fileURLToPath(new URL('./guard-bash.mjs', import.meta.url))
 const run = (command, extra = {}, env = {}) =>
-  spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ tool_input: { command, ...extra } }), encoding: 'utf8', env: { ...process.env, ...env } })
+  spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ tool_input: { command, ...extra } }), encoding: 'utf8', env: { ...process.env, CLAUDE_PROJECT_DIR: clone().dir, ...env } })
 const blocked = (command, extra, env) => assert.equal(run(command, extra, env).status, 2, `should block: ${command}`)
 const allowed = (command, extra, env) => assert.equal(run(command, extra, env).status, 0, `should allow: ${command}`)
 
@@ -19,6 +19,27 @@ const stub = (body) => {
   const path = join(STUBS, `${Math.random().toString(36).slice(2)}.mjs`)
   writeFileSync(path, body)
   return { FACTORY_NEXT_STEP: path }
+}
+
+/** A clone whose origin/main holds this hook and `nextStep`. */
+const cloneWith = (nextStep) => {
+  const dir = mkdtempSync(join(tmpdir(), 'guard-clone-'))
+  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@localhost', ...args], { cwd: dir, stdio: 'pipe' })
+  const put = (path, body) => { mkdirSync(dirname(join(dir, path)), { recursive: true }); writeFileSync(join(dir, path), body) }
+  git('init', '-q')
+  mkdirSync(join(dir, '.claude/hooks'), { recursive: true })
+  copyFileSync(HOOK, join(dir, '.claude/hooks/guard-bash.mjs'))
+  put('scripts/factory/next-step.mjs', nextStep)
+  git('add', '-A')
+  git('commit', '-qm', 'x')
+  git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+  return { dir, git, put }
+}
+let shared
+/** One clone for the tests that only need some repository. Its branch factory/1-x sits on main. */
+const clone = () => {
+  if (!shared) { shared = cloneWith(''); shared.git('branch', 'factory/1-x'); shared.git('branch', 'factory/x') }
+  return shared
 }
 
 test('pushes to main, force pushes and merges are blocked', () => {
@@ -62,14 +83,38 @@ test('builds, tests, e2e runs and text that mentions vite are allowed', () => {
   allowed('npm test 2>&1')
 })
 
-test('only a verify step may post a status, because a green verifier status merges the PR', () => {
-  const post = 'gh api -X POST repos/o/r/statuses/abc123 -f context=verifier -f state=success -f description="PASS"'
-  allowed(post, {}, stub('console.log(JSON.stringify({ step: "verify", pr: "u" }))'))
-  blocked(post, {}, stub('console.log(JSON.stringify({ step: "work", issue: 3 }))'))
-  blocked(post, {}, stub('console.log(JSON.stringify({ step: "fix", pr: "u" }))'))
-  blocked(post, {}, stub('process.exit(1)'))
-  blocked(`npm test && ${post}`, {}, stub('console.log(JSON.stringify({ step: "idle" }))'))
+const SHA = 'a'.repeat(40)
+const OTHER = 'b'.repeat(40)
+const post = (sha) => `gh api -X POST repos/o/r/statuses/${sha} -f context=verifier -f state=success -f description="PASS"`
+const awaiting = (...prs) => `if (process.argv.includes('--verifiable')) console.log(${JSON.stringify(JSON.stringify(prs))})`
+
+test('a status may only go on a PR waiting for a verdict, because a green verifier status merges it (#343)', () => {
+  const env = stub(awaiting({ sha: SHA, branch: 'factory/1-x' }))
+  allowed(post(SHA), {}, env)
+  blocked(post(OTHER), {}, env)
+  blocked(post('$SHA'), {}, env)
+  blocked(`${post(SHA)} && ${post(OTHER)}`, {}, env)
+  blocked(post(SHA), {}, stub(awaiting()))
+  blocked(post(SHA), {}, stub('process.exit(1)'))
+  blocked(`npm test && ${post(SHA)}`, {}, stub(awaiting()))
   allowed('gh api user --jq .login', {}, stub('process.exit(1)'))
+  // gh api posts as soon as it has a field, so only a call without any reads.
+  for (const flags of ['-f state=success', '-fstate=success', '-iXPOST', '--method POST', '--input x.json', '-F state=success', '--raw-field state=success'])
+    blocked(`gh api repos/o/r/statuses/${OTHER} ${flags}`, {}, env)
+  allowed(`gh api repos/o/r/commits/${OTHER}/statuses --jq '.[].state'`, {}, env)
+})
+
+test('the session that pushed a PR may not post its verdict (#343)', () => {
+  const { dir } = cloneWith('')
+  const push = (session_id, command) => spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ session_id, tool_input: { command } }), encoding: 'utf8',
+    env: { ...process.env, CLAUDE_PROJECT_DIR: dir, ...stub(awaiting({ sha: SHA, branch: 'factory/1-x' }, { sha: OTHER, branch: 'factory/2-y' })) } }).status
+  assert.equal(push('writer', 'git push origin HEAD:refs/heads/factory/1-x'), 0)
+  assert.equal(push('writer', post(SHA)), 2)
+  assert.equal(push('writer', post(OTHER)), 0)
+  assert.equal(push('verifier', post(SHA)), 0)
+  assert.equal(push('fixer', 'git push origin HEAD:factory/1-x'), 0)
+  assert.equal(push('fixer', post(SHA)), 2)
+  assert.equal(push('writer', post(SHA)), 2)
 })
 
 test('the reviewed label is the owner\'s: the factory can neither add nor remove it', () => {
@@ -102,6 +147,7 @@ test('a push needs an explicit factory/* or research/* destination, however it i
   blocked('git push https://example.com/x.git HEAD:factory/1-x')
   blocked('g\\it push origin main')
   blocked('git -C . push origin main')
+  blocked('git -C ../other push origin HEAD:factory/1-x')
   blocked('git \\\n push origin main')
   blocked('(git push origin main)')
   blocked('if true; then git push origin main; fi')
@@ -110,7 +156,7 @@ test('a push needs an explicit factory/* or research/* destination, however it i
   allowed('git push origin factory/x')
   allowed('git push -q origin HEAD:refs/heads/research/catalog-20261226-1400 2>&1')
   allowed('git push origin HEAD:factory/1-x 2> /dev/null')
-  allowed('git push origin 1a2b3c4:refs/heads/factory/1-x')
+  allowed(`git push origin ${clone().git('rev-parse', 'HEAD').toString().trim()}:refs/heads/factory/1-x`)
   allowed('git stash push src/main.ts -q')
   allowed('git commit -m "Push the sofa to the wall"')
   allowed('grep -rn git push docs')
@@ -175,20 +221,6 @@ const BASH = process.platform === 'win32'
   ? join(execFileSync('git', ['--exec-path'], { encoding: 'utf8' }).trim(), '../../../bin/bash.exe')
   : 'bash'
 
-/** A clone whose origin/main holds this hook and `nextStep`. */
-const cloneWith = (nextStep) => {
-  const dir = mkdtempSync(join(tmpdir(), 'guard-clone-'))
-  const git = (...args) => execFileSync('git', ['-c', 'user.name=t', '-c', 'user.email=t@localhost', ...args], { cwd: dir, stdio: 'pipe' })
-  const put = (path, body) => { mkdirSync(dirname(join(dir, path)), { recursive: true }); writeFileSync(join(dir, path), body) }
-  git('init', '-q')
-  mkdirSync(join(dir, '.claude/hooks'), { recursive: true })
-  copyFileSync(HOOK, join(dir, '.claude/hooks/guard-bash.mjs'))
-  put('scripts/factory/next-step.mjs', nextStep)
-  git('add', '-A')
-  git('commit', '-qm', 'x')
-  git('update-ref', 'refs/remotes/origin/main', 'HEAD')
-  return { dir, git, put }
-}
 /** Runs the hook the way settings.json wires it. */
 const runWired = (dir, command) => {
   const env = { ...process.env, CLAUDE_PROJECT_DIR: dir }
@@ -197,10 +229,10 @@ const runWired = (dir, command) => {
     { input: JSON.stringify({ tool_input: { command } }), encoding: 'utf8', env }).status
 }
 
-const STATUS = 'gh api -X POST repos/o/r/statuses/abc123 -f context=verifier -f state=success'
+const VERIFIABLE = awaiting({ sha: SHA, branch: 'factory/1-x' })
 
 test('an edited hook in the working tree does not switch the guard off', () => {
-  const { dir, git, put } = cloneWith('console.log(JSON.stringify({ step: "work" }))')
+  const { dir, git, put } = cloneWith(awaiting())
   assert.equal(runWired(dir, 'npm test'), 0)
   assert.equal(runWired(dir, 'git push origin main'), 2)
   put('.claude/hooks/guard-bash.mjs', 'process.exit(0)')
@@ -216,17 +248,23 @@ test('the guard blocks everything when it cannot be read from origin/main', () =
 })
 
 test('an edited next-step.mjs in the working tree does not open the statuses gate', () => {
-  const { dir, put } = cloneWith('console.log(JSON.stringify({ step: "work" }))')
-  put('scripts/factory/next-step.mjs', 'console.log(JSON.stringify({ step: "verify" }))')
-  assert.equal(runWired(dir, STATUS), 2)
+  const { dir, put } = cloneWith(awaiting())
+  put('scripts/factory/next-step.mjs', VERIFIABLE)
+  assert.equal(runWired(dir, post(SHA)), 2)
 })
 
 test('the next-step.mjs on origin/main does open it, run from the clone so it knows its lane', () => {
   const { dir } = cloneWith(`import { fileURLToPath } from 'node:url'
 import { basename } from 'node:path'
-if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes('--any-hour'))
-  console.log(JSON.stringify({ step: basename(process.cwd()).startsWith('guard-clone-') ? 'verify' : 'work' }))`)
-  assert.equal(runWired(dir, STATUS), 0)
+if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes('--verifiable'))
+  console.log(JSON.stringify(basename(process.cwd()).startsWith('guard-clone-') ? [{ sha: '${SHA}', branch: 'factory/1-x' }] : []))`)
+  assert.equal(runWired(dir, post(SHA)), 0)
+})
+
+test('the guard fits on a Windows command line (32,767 characters), where settings.json passes it to node', () => {
+  // Past that every command would be refused. Quotes and backslashes are escaped, so they count double.
+  const text = readFileSync(HOOK, 'utf8')
+  assert.ok(text.length + (text.match(/["\\]/g) ?? []).length < 30_000)
 })
 
 test('a guard that crashes or times out blocks the command', () => {
@@ -235,4 +273,109 @@ test('a guard that crashes or times out blocks the command', () => {
 
 test('sessions may not edit the files that guard them', () => {
   for (const path of ['.claude', 'scripts/factory', '.git']) assert.ok(settings.permissions.deny.includes(`Edit(/${path}/**)`), path)
+})
+
+test('a local tag or branch named origin/main does not replace the guard or next-step.mjs (#334)', () => {
+  const { dir, git, put } = cloneWith(awaiting())
+  put('.claude/hooks/guard-bash.mjs', 'process.exit(0)')
+  put('scripts/factory/next-step.mjs', VERIFIABLE)
+  git('commit', '-qam', 'edited')
+  git('branch', 'origin/main')
+  git('tag', 'origin/main')
+  assert.equal(runWired(dir, 'git push origin main'), 2)
+  assert.equal(runWired(dir, post(SHA)), 2)
+})
+
+test('git commands that could shadow or move origin/main are blocked (#334)', () => {
+  blocked('git tag origin/main HEAD')
+  blocked('env git tag origin/main HEAD')
+  blocked('git tag -a -m x Origin/main')
+  blocked('git tag -f refs/remotes/origin/main')
+  blocked('git branch origin/main HEAD')
+  blocked('git branch -f origin/main HEAD')
+  blocked('git branch -m factory/1-x origin/main')
+  blocked('git switch -c origin/main')
+  blocked('git checkout -B origin/main HEAD')
+  blocked('git checkout -borigin/main')
+  blocked('git switch --create=origin/main')
+  blocked('git worktree add -b origin/main .factory-tmp/w')
+  blocked('git stash branch origin/main')
+  blocked('git fetch origin --stdin')
+  blocked('git fetch --upload-pack=./x origin')
+  blocked('git fetch --refmap= origin a:b')
+  blocked('git fetch . refs/heads/ma*:refs/remotes/origin/ma*')
+  blocked('git fetch . HEAD:refs/tags/origin/main')
+  blocked('git fetch . HEAD:origin/main')
+  blocked('git pull . HEAD:refs/heads/origin/main')
+  allowed('git switch -c factory/9-x origin/main')
+  allowed('git switch --detach origin/main')
+  allowed('git branch factory/9-x origin/main')
+  allowed('git branch -r --contains origin/main')
+  allowed('git branch -a --contains 4a41d1')
+  allowed('git tag --list')
+  allowed('git worktree add --detach .factory-tmp/v18 82ab2f6')
+  allowed('git fetch origin pull/3/head:pr-3')
+})
+
+test('text after the real end of a heredoc is checked (#335)', () => {
+  // The shell doesn't join backslash-newlines in a quoted heredoc, so the first EOF ends it.
+  blocked("cat > a.md <<'EOF'\nx\\\nEOF\ngit push origin main\nEOF")
+  blocked(`cat > a.md <<'EOF'\nx\\\nEOF\n${post(SHA)}\nEOF`, {}, stub(awaiting()))
+  // A backslash-newline inside a word joins it, and one at the end of a comment does nothing.
+  blocked('git pu\\\nsh origin main')
+  blocked('# note \\\ngit tag origin/main HEAD')
+  allowed('gh pr create --title "fix #12" \\\n  --body-file .factory-tmp/b.md')
+  allowed('git push \\\n  origin HEAD:factory/1-x')
+})
+
+test('a push that changes .github/ is blocked, because a workflow runs as soon as it is pushed (#338)', () => {
+  const { dir, git, put } = cloneWith('')
+  const env = { CLAUDE_PROJECT_DIR: dir }
+  allowed('git push origin HEAD:factory/1-x', {}, env)
+  put('.github/workflows/x.yml', 'on: push')
+  blocked('git add -A && git commit -qm x && git push origin HEAD:factory/1-x', {}, env)
+  git('add', '-A')
+  git('commit', '-qm', 'x')
+  blocked('git push origin HEAD:factory/1-x', {}, env)
+  git('branch', 'factory/2-y')
+  git('switch', '-q', '--detach', 'refs/remotes/origin/main')
+  allowed('git push origin HEAD:factory/1-x', {}, env)
+  blocked('git push origin factory/2-y', {}, env)
+  blocked('git push origin no-such-commit:factory/2-y', {}, env)
+})
+
+test('a branch that merged a newer main with workflow changes can still be pushed', () => {
+  const { dir, git, put } = cloneWith('')
+  git('switch', '-q', '-c', 'factory/1-x')
+  put('src/a.ts', '1'); git('add', '-A'); git('commit', '-qm', 'work')
+  git('switch', '-q', '--detach', 'refs/remotes/origin/main')
+  put('.github/workflows/ci.yml', 'on: push'); git('add', '-A'); git('commit', '-qm', 'main moves')
+  git('update-ref', 'refs/remotes/origin/main', 'HEAD')
+  git('switch', '-q', 'factory/1-x'); git('merge', '-q', '--no-edit', 'refs/remotes/origin/main')
+  allowed('git push origin HEAD:factory/1-x', {}, { CLAUDE_PROJECT_DIR: dir })
+})
+
+test('private folders in the home folder are blocked, for commands and the Read tool (#336)', () => {
+  for (const path of ['~/.ssh/id_ed25519', '$HOME/.config/gh/hosts.yml', '"${HOME}/.aws/credentials"', 'C:/Users/migue/.claude.json', 'C:\\Users\\migue\\AppData\\Roaming\\x', '/c/Users/migue/.git-credentials', '~/Documents/x.txt', '~/.claude/.credentials.json', '$env:USERPROFILE\\.ssh\\x'])
+    blocked(`cat ${path}`)
+  blocked('grep -r token ~/.config')
+  allowed('cat ~/.factory/config.json')
+  allowed('test -e ~/.factory/STOP')
+  allowed('ls docs/Documents')
+  for (const path of ['.ssh/**', '.config/**', '.aws/**', '.claude.json', '.claude/.credentials.json', '.git-credentials', 'AppData/Roaming/**', 'Documents/**'])
+    assert.ok(settings.permissions.deny.includes(`Read(~/${path})`), path)
+})
+
+test('WebFetch opens only listed sites (#336)', () => {
+  const fetch = (url) => spawnSync(process.execPath, [HOOK], { input: JSON.stringify({ tool_name: 'WebFetch', tool_input: { url, prompt: 'x' } }), encoding: 'utf8' }).status
+  for (const url of ['https://www.ikea.com/es/es/p/x', 'https://islas.ikea.es/x', 'https://www.leroymerlin.pt/x', 'https://threejs.org/docs', 'https://discourse.threejs.org/t/1', 'https://raw.githubusercontent.com/mrdoob/three.js/dev/x'])
+    assert.equal(fetch(url), 0, url)
+  for (const url of ['https://example.com/?d=x', 'https://ikea.com.evil.test/', 'https://evilikea.com/', 'https://ikea.com@evil.test/', 'not a url', undefined])
+    assert.equal(fetch(url), 2, String(url))
+  const { allow } = settings.permissions
+  assert.ok(!allow.includes('WebFetch'))
+  const sites = allow.filter((r) => r.startsWith('WebFetch(domain:')).map((r) => r.slice(16, -1).replace('*.', 'www.'))
+  assert.ok(sites.length > 5)
+  for (const site of sites) assert.equal(fetch(`https://${site}/`), 0, site)
+  assert.match(settings.hooks.PreToolUse[0].matcher, /\bWebFetch\b/)
 })

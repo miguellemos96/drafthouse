@@ -1,6 +1,6 @@
 # Soft cushions and upholstery
 
-Researched 2026-12-19, revisited 2026-12-20, twice on 2026-12-21 twice on 2026-12-23 and on 2026-12-26. **Building #155? Read "Revisit, 2026-12-23", the "Evening check" and the "Layout check" first: they correct parts of the sketch.** Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md).
+Researched 2026-12-19, revisited 2026-12-20, twice on 2026-12-21, twice on 2026-12-23, on 2026-12-26 and on 2027-01-01. **Building #155? Start with "Styles check, 2027-01-01": #119 changed what is left to do. Then read "Revisit, 2026-12-23" for the crown's shape and normals.** Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md).
 
 ## How the app draws today
 
@@ -224,6 +224,71 @@ Not tried: piping, low quality, or a real tablet.
 #### Issues
 
 None filed: the `drawing` label is at its cap (#155, #295, #311), and all of this belongs in #155.
+
+### Styles check, 2027-01-01: crowns on the new sofa styles
+
+#119 landed after the last check: classic, scandi and chaise sofas already have a base with separate seat cushions, and scandi and chaise have loose back cushions. The modern sofa is still blocks. A prototype on `main` (`e64b59a`) added crowns to every style, in straight, chaise and corner layouts. Judged from screenshots on a desktop PC with software rendering; no new web reading.
+
+#### What is left of #155
+
+| Step | Existing tests that fail (905 in `src/model` and `src/scene`) |
+|---|---|
+| 1. Crowned cushions on classic, scandi and chaise, with seats running under loose backs | **0** |
+| 2. Split the modern sofa too | 11, in `items`, `edges`, `placement`, `sofas`, `styles`, `templates` and `toolkit` tests. #155 has `tests-change-approved` |
+
+- **The modern split is now one entry in `LOOKS`** (`src/model/sofas.ts`), plus a `'none'` stand. `sofaPlan` already handles the chaise, the corner and the cushion counts, so the layout rules in the last check need no code of their own.
+- Values tried, and they look right: lift 0, module 65, seat cushion 14 thick with radius 4, arm radius 5, loose back with a 6 cm board, drop 3, radius 6.
+- The armchair uses the same function as the sofa, so it changes too. It wasn't drawn this time.
+
+#### A hollow that is in the app today
+
+Scandi and chaise seat cushions stop at the front of the back cushions. Nothing fills the space behind them, so a dark slot shows under the back cushions. It is clearest on scandi, in every layout. A crown makes it worse, because it lowers the seat cushion's rear edge.
+
+Fix: run the seat cushions under the back cushions, up to the board. Only looks with `looseBack` need it; classic has a full back.
+
+| Run in `sofaPlan` | Change |
+|---|---|
+| Any seat that starts at `seatBack` | `z0` becomes `rear + board` |
+| Corner: the corner seat and the second side's seats | `x0` also becomes `left + board` |
+
+Seat tops stay at the seat height, and the slot is gone in all three layouts.
+
+#### What was tried
+
+| Question | Seen | Do |
+|---|---|---|
+| Crown 2 on seats, 3 on backs? | Backs get a soft change of shade. Seats change little | Keep both |
+| Which way do backs crown? | +Z on the main back, +X on a corner's side. `mirrorX` must turn +X into −X | Store the face on the part |
+| Piping (0.5 cm cord, top seam, classic seats) | A thin line close up; not noticeable across a room | Leave it out of the first version |
+| Low quality (1 024 shadow map)? | No stripes on crowned faces | No light change needed |
+
+#### Cost
+
+Default measurements; straight is 210 cm wide, the others 250. Crowned parts are indexed, so vertices drop even though triangles rise.
+
+| Sofa | Parts | Triangles | Vertices |
+|---|---|---|---|
+| Classic, straight | 13 → 13 | 3 540 → 4 656 | 9 780 → 6 270 |
+| Scandi, straight | 14 → 14 | 5 112 → 7 344 | 14 776 → 7 756 |
+| Scandi, corner | 22 → 22 | 8 256 → 11 976 | 23 928 → 12 228 |
+| Chaise, chaise layout | 13 → 13 | 5 052 → 7 284 | 15 132 → 8 112 |
+| Modern, straight (split) | 4 → 10 | 1 488 → 6 960 | 4 464 → 7 164 |
+| Modern, corner (split) | 6 → 16 | 2 376 → 11 400 | 7 128 → 11 340 |
+
+- Crowns add no draw calls. Only the modern split does.
+- Piping adds 240 triangles per cushion.
+
+#### Building it
+
+- `Part` needs the crown's size and its face. The prototype builds the cushion with the crown up, then turns it, so there is one shape to test.
+- `writeSurfaceUvs` reads a rounded part's vertices three at a time, which is wrong for an indexed shape. The prototype wrote its own, from the uncrowned box. #295 has to solve the same thing, so build on it if it has landed.
+- Checked in Node: 148 crowned parts are exactly their part's size and centred, and no triangle faces inward. In 2 880 combinations of style, layout and size, every part stays inside the sofa's box. Loose backs get as thin as 9 cm there, so the cap of a quarter of the thickness matters.
+
+Not tried: armchairs, a real tablet, and frame times.
+
+#### Issues
+
+None filed: the `drawing` label is at its cap (#155, #295, #311). The hollow belongs in #155. If #155 is closed without it, file it on its own.
 
 ## What makes upholstery read as soft
 

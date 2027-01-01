@@ -8,6 +8,11 @@ import { mainColour } from './colour.ts'
 sharp.concurrency(1)
 sharp.cache(false)
 
+// libvips picks a loader from the bytes, before the format can be checked. Block every loader but these three, so a
+// page can't feed an SVG, TIFF, GIF or AVIF to a native parser (#329). This holds for the whole process.
+sharp.block({ operation: ['VipsForeignLoad'] })
+sharp.unblock({ operation: ['VipsForeignLoadJpegBuffer', 'VipsForeignLoadPngBuffer', 'VipsForeignLoadWebpBuffer'] })
+
 const FORMATS = new Set(['jpeg', 'png', 'webp'])
 /**
  * Refuse images that would decode to more pixels than this (decompression bombs). 4096 × 4096 is above any

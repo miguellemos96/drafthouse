@@ -282,6 +282,58 @@ Steps by radius plus exact normals (see "Revisit 4" in drawing-at-any-size.md) w
 2. **Window light as a floor patch** (see warm-interior-lighting.md) takes the next free slot. It removes `windowLights` and its tests, so it needs the owner's approval to change tests, as #295 did. Say so in the issue.
 3. Merge parts by shade and surface once #295 lands, with texture coordinates on every part.
 
+## Check 2026-12-29: sofa styles measured, and rolled arms with rounded ends
+
+#119 landed (sofas in modern, classic, scandi and chaise styles). Counted and timed in Node 26 on a desktop PC, and drawn in the app with software rendering. Nothing was timed on a tablet.
+
+### The new styles make #295 worth more
+
+Default measurements, straight 210 cm wide, the others 250. "With #295" is `main` merged with its branch, which still merges cleanly. Times are the median for all the sofa's geometry, with cm texture coordinates.
+
+| Sofa | Parts (draw calls today) | After merging by shade and surface | Triangles | Vertices, `main` | Vertices, with #295 | Build, `main` | Build, with #295 |
+|---|---|---|---|---|---|---|---|
+| Modern, straight | 4 | 1 | 1 488 | 4 464 | 1 032 | 1.5 ms | 0.2 ms |
+| Classic, straight | 13 | 3 | 3 540 | 9 780 | 2 904 | 3.3 ms | 0.5 ms |
+| Scandi, straight | 14 | 3 | 5 112 | 14 776 | 3 760 | 4.8 ms | 0.7 ms |
+| Chaise, chaise layout | 13 | 3 | 5 052 | 15 132 | 3 432 | 5.2 ms | 0.4 ms |
+| Scandi, corner | 22 | 3 | 8 256 | 23 928 | 6 024 | 8.3 ms | 0.7 ms |
+
+- One scandi corner sofa now has almost as many vertices as one of each of the 23 templates together (25 468).
+- **Merging needs #295 here.** On `main` the classic style can't merge its fabric parts, because the rolls are indexed and the rounded boxes aren't. With #295 every style merges down to 1–3 meshes.
+- On the merged copy, 916 scene and model tests pass and 11 fail: the same class checks in `edges.test.ts` (9) and `items.test.ts` (2) that #295 is already allowed to replace.
+
+### Rolled arms end in a sharp disc
+
+The roll on a classic arm is a plain cylinder, the only upholstery left with a sharp edge. From the front it looks like a sawn-off pipe. Tried with the ends rounded:
+
+| Edge radius | Look |
+|---|---|
+| 0 (today) | Flat disc with a hard rim |
+| 2 cm | Reads as padding, close up and across a room. **Use this** |
+| 3 cm | Softer, but close to 2 cm |
+
+| | Today | Rounded |
+|---|---|---|
+| Triangles | 96 | 384 |
+| Vertices | 148 | 250 |
+| Build, one roll with texture | 26–43 µs | 18–37 µs |
+| Draw calls | 1 | 1 |
+
+How to build it:
+
+- `roll` in the toolkit sets `radius: 2`, capped at half its diameter and half its length. The scene rounds a lying cylinder only when it has a radius, so a washing machine's door stays a plain cylinder.
+- Turn a profile around the roll's axis: the middle of the end, 3 steps of quarter circle, then the same mirrored. Work out the normals from the profile (outward by `sin`, along by `cos`) instead of using `LatheGeometry`'s averaged ones, which would tilt the flat end's rim.
+- **Mind the direction.** Swapping axes to turn an X roll into a Z roll mirrors it, and every triangle faces inwards. Use `(-r·sin, r·cos, along)` for Z. A unit test should check each triangle against its normals, for both axes; the bounding box alone doesn't catch it.
+- `writeSurfaceUvs` treats any part with a radius as a rounded box, so a roll needs its own branch: distance along the profile and distance around, both in cm.
+- The block under the roll can stay 1 cm behind its ends, as now. Moving it back 2 cm made no visible difference.
+- With rounding on for every lying cylinder, 156 of 157 scene and sofa tests passed. The one that failed expects the washing machine's door to be a `CylinderGeometry`, which the radius rule above keeps.
+
+### Next
+
+1. #295 first: more useful than when it was filed.
+2. File "Round the ends of rolled arms" when a slot frees up. It is small, and it also suits rolled headboards and bolsters. Nothing was filed today: #155, #295 and #311 fill the cap.
+3. #155 is partly done: classic, scandi and chaise already have a base with separate seat cushions. The crown is left for them; the modern sofa still needs the split too.
+
 ## Sources
 
 - [RoundedBoxGeometry docs, threejs.org](https://threejs.org/docs/pages/RoundedBoxGeometry.html)

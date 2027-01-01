@@ -145,8 +145,63 @@ Checked heights:
 - **Basin:** set into the top, or an oval bowl on it (48 × 35 × 13). Two basins are an option from 120 wide, never automatic.
 - **Tests:** parts stay inside the size at 40 × 22 and at 120 × 49; front heights add up to the carcass; two basins don't overlap; the default hangs with its top at 85.
 
+## Sixth pass (2026-12-29)
+
+Collected what the glass screen and the shower column need, so both are ready to file, and checked how a screen behaves on a tray and a tub in the app. Bathroom templates are unchanged. Sizes come from search summaries of the shops' pages, not from opening each page. Nothing filed (catalog issues at the cap of 5: #147, #148, #149, #150, #153).
+
+| Kind | Range W × D × H | Suggested default | What sets it apart, and the parts |
+|---|---|---|---|
+| Fixed screen (walk-in) | 78–120 × 195–200 high, glass 0.8 | 90 × 2 × 195 | one pane, a profile on the wall side only, a bar at the top (90–140 long) back to the wall |
+| Sliding front | 68–180 × 185–200 high, glass 0.5–0.6 | 120 × 2 × 195 | a fixed pane and a sliding one, profiles on both sides, a rail along the top; the gap to step through is about 40 on a 120 one |
+| Side panel | 70–87 × 195–200 high | 78 × 2 × 195 | one pane; closes the short side of a corner shower |
+| Bath screen | see the fourth pass | 90 × 2 × 140 | one or two panes on the tub's rim |
+| Shower column | head 20–30 across, round or square; bar 80–131 high | 25 × 40 × 110 | bar, arm, head, hand shower, mixer |
+
+Profiles are chrome or matt black; glass is clear or printed with a pattern.
+
+### How it behaves in the app
+
+Checked by running `src/model/stacking.ts` and `src/model/clashes.ts`:
+
+| Case | Result |
+|---|---|
+| 120 screen on a 120 × 80 tray | works: stands on the tray and can sit right at its edge |
+| 125 screen on a 120 tray | drops to the floor: it must not be wider than the tray |
+| 90 × 140 bath screen on the `bathtub` | works: stands on the rim, at 55 |
+| 120 front and an 80 side panel on a 120 × 80 tray | they clash where they meet in the corner |
+| 120 front and a 78 side panel | no clash: the side is the tray's depth minus the front's thickness |
+
+### What this changes for the plan
+
+- **Glass is the one new thing needed.** Windows already draw it in `src/scene/home.ts` (35% opacity, no depth writing), but a furniture part can only be wood, fabric or plain. A `glass` surface on parts would serve the screens here, glass doors on kitchen wall units and wine coolers ([kitchen.md](kitchen.md)), and glass tabletops.
+- **Glass colour:** an item has one colour. Use it for the profiles, and draw the glass in the fixed tint windows use.
+- **Corner shower:** two items, a front and a side panel. No L-shaped template needed.
+- **Mount:** a screen stands on the tray or on the floor, so its default mount is the floor; dropping it on a tray or tub lifts it.
+- **Shower column height:** one product sheet puts the water connection 80–110 from the floor. Hung with its bottom at 95, a 110 high column has its head at about 205. Like the vanity unit, it needs a start height of its own.
+- **Order to file when slots open** is unchanged: vanity unit, glass screen, shower column, tall cabinet, wall-hung toilet, freestanding bathtub, shower tray default.
+
+### Glass screen, ready to file
+
+- **Title:** Draw a glass shower screen: fixed, sliding and bath styles
+- **Sizes:** 65–180 × 2–4 × 135–200; default 120 × 2 × 195 (sliding), 90 × 2 × 195 (fixed), 90 × 2 × 140 (bath).
+- **Parts:** panes 0.6 thick in the new `glass` surface; profiles about 2 wide (a drawing choice, not a shop size): on one side for fixed and bath, on both sides plus a top rail for sliding.
+- **Sliding:** two panes, one just in front of the other, overlapping by about 5 in the middle, drawn closed.
+- **Leave out:** the bar back to the wall. It would make the footprint as deep as the shower, and clash with whatever stands in it.
+- **Tests:** pane count per style; every part stays inside the size; glass parts are see-through and wood ones aren't; the default sliding screen fits on a 120 × 80 tray.
+
+### Shower column, ready to file
+
+- **Title:** Draw a shower column: round and square heads
+- **Sizes:** 20–30 × 35–50 × 80–135; default 25 × 40 × 110, on the wall with its bottom at 95.
+- **Parts:** an upright bar about 2 across near the wall; an arm at the top; a flat head about 1 thick, as wide as the item; a hand shower on the bar; a mixer across the bottom.
+- **Fixed sizes:** bar, arm and mixer keep their thickness; only the bar's length and the arm's reach follow the size.
+- **Tests:** parts of each style; every part stays inside the size at 20 × 35 × 80; a new one starts at 95.
+
 ## Sources
 
+- Sixth pass, fixed screens: [Leroy Merlin Fix 98–100 × 195](https://www.leroymerlin.es/productos/mampara-de-ducha-fija-fix-perfil-aluminio-negro-98-100-x195-cm-cristal-templado-8mm-transparente-antical-reversible-barra-fijacion-a-muro-recortable-incluida-gme-87690714.html), [Leroy Merlin Studio 77–78.6 × 200](https://www.leroymerlin.es/productos/mampara-de-ducha-fija-studio-perfil-aluminio-negro-77-78-6-x200-cm-cristal-templado-8mm-transparente-antical-reversible-barra-fijacion-mural-recortable-incluida-sensea-89805286.html), [Leroy Merlin 120 × 200](https://www.leroymerlin.es/productos/mampara-de-ducha-fija-120x200-cm-negro-mate-con-cristal-templado-8-mm-y-tratamiento-antical-para-banos-modernos-92915885.html), [Leroy Merlin 120 × 200 with a 140 bar](https://www.leroymerlin.es/productos/ducha-casa-120x200cm-panel-de-ducha-frontal-1-hoja-perfil-negro-8mm-cristal-templado-antical-serigrafia-rodeada-barra1-140cm-89637542.html), [Obramat 100 × 200](https://www.obramat.es/productos/mampara-de-ducha-frontal-fija-duscholux-d0-pro-walkin-100x200cm-negra-25144651.html), [Leroy Merlin PT 100 × 195](https://www.leroymerlin.pt/produtos/painel-de-duche-fixo-100x195-cm-preto-transparente-aqua-87425942.html)
+- Sixth pass, sliding fronts and side panels: [Obramat Lexie 120, black](https://www.obramat.es/productos/mampara-de-ducha-frontal-corredera-lexie-120cm-negro-10774141.html), [Leroy Merlin Espaze 68–69.5 × 195](https://www.leroymerlin.es/productos/mampara-de-ducha-corredera-1-puerta-corredera-espaze-perfil-aluminio-cromo-ancho-adaptable-68-69-5-x195-cm-cristal-templado-de-seguridad-transparente-6mm-cierre-magnetico-con-guia-inferior-gme-92739987.html), [Leroy Merlin Remix 176–180 × 195](https://www.leroymerlin.es/productos/mampara-de-ducha-frontal-corredera-serigrafiada-remix2-perfil-cromo-180-5-176-5-x195-cm-94809444.html), [Leroy Merlin Prisma with a 70.5 side panel](https://www.leroymerlin.es/productos/mampara-de-ducha-frontal-corredera-y-panel-fijo-lateral-prisma-perfil-aluminio-negro-ancho-adaptable-115-120-70-5-x200-cm-cristal-templado-de-seguridad-transparente-6mm-sin-guia-inferior-tratamiento-antical-y-cierre-magnetico-duscholux-97126971.html), [Leroy Merlin Prisma with an 86.5 side panel](https://www.leroymerlin.es/productos/mampara-de-ducha-frontal-corredera-y-panel-fijo-lateral-prisma-perfil-aluminio-negro-ancho-adaptable-115-120-86-5-x200-cm-cristal-templado-de-seguridad-transparente-6mm-sin-guia-inferior-tratamiento-antical-y-cierre-magnetico-duscholux-71715390.html), [Leroy Merlin PT 120 × 185](https://www.leroymerlin.pt/produtos/porta-de-duche-de-correr-1-frontal-1-painel-120x185-cm-vidro-transparente-perfil-cromado-sensea-essential-82204632.html), [Leroy Merlin PT 120 × 195](https://www.leroymerlin.pt/produtos/porta-de-duche-de-correr-1-frontal-1-painel-120x195-cm-transparente-cromado-aqua-90806128.html)
+- Sixth pass, shower columns: [Roca Round spec](https://www.roca.es/roca-web/mobile/getProductPdf/product/5A9780C00/market/33/lang/es_ES), [Obramat Roca Victoria](https://www.obramat.es/productos/columna-de-ducha-monomando-roca-victoria-25061336.html), [Obramat Roca Victoria Plus](https://www.obramat.es/productos/columna-de-ducha-termostatica-victoria-plus-25135589.html), [Leroy Merlin Ethika, 25 head](https://www.leroymerlin.es/productos/columna-de-ducha-con-grifo-monomando-strohm-teka-ethika-cromo-brillo-rociador-25-cm-redondo-extraplano-barra-extensible-sistema-antical-con-ahorro-de-agua-90779916.html), [Leroy Merlin Stockholm, 30 head](https://www.leroymerlin.es/productos/columna-de-ducha-con-grifo-monomando-industrias-ramon-soler-stockholm-cromo-brillo-rociador-30-cm-redondo-extraplano-barra-extensible-sistema-antical-87554196.html), [Leroy Merlin Rubi, 20 square head](https://www.leroymerlin.es/productos/columna-de-ducha-con-grifo-monomando-rubi-cromo-mate-rociador-20-cm-cuadrado-extraplano-barra-extensible-con-ahorro-de-agua-cuerpo-frio-antiquemaduras-92391244.html)
 - Fifth pass, vanity units: [Leroy Merlin Bora 80 × 45](https://www.leroymerlin.es/productos/mueble-de-bano-con-lavabo-bora-blanco-mate-80x45-cm-con-2-cajones-83513840.html), [Leroy Merlin Espacio 80 × 46](https://www.leroymerlin.es/productos/mueble-de-bano-espacio-marron-80x46-cm-lavabo-no-incluido-93184519.html), [Leroy Merlin Lignes 80 × 45](https://www.leroymerlin.es/productos/mueble-de-bano-lignes-beige-80x45-4-cm-lavabo-no-incluido-92101157.html), [Roca The Gap 80.5 × 46 × 53.7](https://www.manomano.es/p/pack-unik-mueble-base-de-2-cajones-lavabo-the-gap-roca-color-roble-city-texturizado-medidas-805-x-460-x-537-mm-posicion-del-lavabo-izquierda-75807999), [IKEA 82 × 49 × 69](https://www.ikea.com/es/es/p/havback-orrsjon-mueble-cajones-lavabo-grifo-blanco-s99521096/), [Leroy Merlin PT 80 × 46 × 50](https://www.leroymerlin.pt/produtos/movel-de-casa-de-banho-suspenso-80-cm-com-gavetas-e-lavatorio-em-ceramica-branco-efeito-madeira-berlin-89846732.html), [Leroy Merlin PT 80 × 45 × 53](https://www.leroymerlin.pt/produtos/movel-de-casa-de-banho-suspenso-2-gavetas-80x45x53-cm-branco-sensea-essential-93963388.html), [Leroy Merlin PT 60, drawer over a shelf](https://www.leroymerlin.pt/produtos/movel-de-casa-de-banho-suspenso-60-cm-em-contraplacado-carvalho-castanho-ripado-armario-mural-com-gaveta-e-nicho-aberto-para-lavatorio-76606938.html)
 - Fifth pass, heights: [ManoMano on bathroom furniture](https://www.manomano.es/consejos/como-elegir-los-muebles-de-bano-3620), [Planner 5D on bathroom furniture](https://planner5d.com/blog/es/muebles-de-bano/)
 - Fifth pass, taps: [Leroy Merlin Icone, low](https://www.leroymerlin.es/productos/grifo-de-lavabo-sensea-icone-monomando-cromo-satinado-apertura-en-frio-laton-97158392.html), [Mexen Zero, low](https://www.manomano.es/p/mexen-zero-grifo-de-lavabo-blanco-71100-20-86809384), [Rea Dart, tall](https://www.manomano.es/p/grifo-de-lavabo-rea-dart-chrome-high-77910403), [Obramat Alaior, tall](https://www.obramat.es/productos/grifo-de-lavabo-monomando-cano-alto-alaior-10670226.html), [Obramat Atlantis, tall](https://www.obramat.es/productos/grifo-lavabo-monomando-cano-alto-atlantis-inox-25053041.html)

@@ -107,6 +107,8 @@ Everything that can be selected or edited in the top view can be selected and ed
 - **Styles:**
   - Each kind of furniture comes in several styles, for example a modern, classic, scandi or chaise sofa.
   - Every style can be drawn at any size, without stretching: arms, legs and cushions keep their real sizes.
+  - Changing an item's style changes only its look, never its size, layout or footprint. A new chaise sofa starts with a chaise longue.
+  - Styles move the save file to format version 3. The migration gives the sofas of older files the modern style, the look they had.
   - Living room, dining and bedroom furniture comes first: sofas, armchairs, chairs, tables, beds, wardrobes, storage, rugs and lamps.
   - The catalog grows from the catalog research (see `research/catalog/`).
 - **The gallery:** a page in the app (Help, then Gallery) that shows every template in every style from a few fixed angles, in both themes. The owner reviews it before every release. New styles land in the catalog straight away, without waiting for review.

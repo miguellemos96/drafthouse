@@ -29,6 +29,8 @@ export type ItemFormValues = {
   measurements?: Record<string, number>
   /** A table's or a rug's outline. Square, the default, is not stored. */
   outline?: Outline
+  /** One of the template's styles. */
+  style?: string
 }
 
 const inRange = (n: number) => Number.isFinite(n) && n >= ITEM_SIZE_LIMITS.min && n <= ITEM_SIZE_LIMITS.max
@@ -106,6 +108,7 @@ export const newItem = (plan: Plan, point: FloorPoint | null, values: ItemFormVa
   if (values.layout !== undefined) item.layout = values.layout
   if (values.measurements !== undefined) item.measurements = { ...values.measurements }
   if (values.outline && values.outline !== 'square' && templateFor(values.templateId).outlines) item.outline = values.outline
+  if (values.style && templateFor(values.templateId).styles?.some((style) => style.id === values.style)) item.style = values.style
   const product: Product = {}
   if (values.url) product.url = values.url
   if (values.price !== undefined) {

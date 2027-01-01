@@ -113,3 +113,25 @@ describe('photoColour memory (#328)', () => {
     expect(most).toBe(1)
   })
 })
+
+describe('photoColour formats (#329)', () => {
+  const red = () => sharp({ create: { width: 10, height: 10, channels: 3, background: '#cc0000' } })
+  const svg = async () =>
+    Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="#cc0000"/></svg>')
+
+  // Real images that libvips can open, so only a blocked loader makes metadata() itself fail.
+  it.each([
+    ['SVG', svg],
+    ['GIF', () => red().gif().toBuffer()],
+    ['TIFF', () => red().tiff().toBuffer()],
+    ['AVIF', () => red().avif().toBuffer()],
+  ])('never opens a valid %s, not even to read its size', async (_name, make) => {
+    const bytes = await make()
+    await expect(sharp(bytes).metadata()).rejects.toThrow('unsupported image format')
+    expect(await photoColour(bytes)).toBeUndefined()
+  })
+
+  it.each(['jpeg', 'png', 'webp'] as const)('still opens a %s', async (format) => {
+    expect((await sharp(await solid(format, '#336699')).metadata()).format).toBe(format)
+  })
+})

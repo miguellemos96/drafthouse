@@ -193,6 +193,11 @@ export const en = {
   'item.outline.square': 'Square',
   'item.outline.rounded': 'Rounded',
   'item.outline.oval': 'Oval',
+  'item.form.style': 'Style',
+  'item.style.modern': 'Modern',
+  'item.style.classic': 'Classic',
+  'item.style.scandi': 'Scandi',
+  'item.style.chaise': 'Chaise',
 }
 
 export type StringKey = keyof typeof en

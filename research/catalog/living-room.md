@@ -1,6 +1,6 @@
 # Living room
 
-Researched 2026-12-19; second pass 2026-12-20 (TVs, recliners, display cabinets, wall shelves); third pass 2026-12-21 (decor, heating, storage); fourth pass 2026-12-23 (radiators, air conditioning, blinds, dividers, piano); fifth pass 2026-12-23 (chaise, corner and modular sofas, wall units, pictures); sixth pass 2026-12-25 (TV sizes by inch, electric and vertical radiators, curtain poles, wingbacks); seventh pass 2026-12-26 (lamp styles, open sofa beds, display cabinets, stove clearances). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour and Sklum in Spain (see Sources). They are typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (TVs, recliners, display cabinets, wall shelves); third pass 2026-12-21 (decor, heating, storage); fourth pass 2026-12-23 (radiators, air conditioning, blinds, dividers, piano); fifth pass 2026-12-23 (chaise, corner and modular sofas, wall units, pictures); sixth pass 2026-12-25 (TV sizes by inch, electric and vertical radiators, curtain poles, wingbacks); seventh pass 2026-12-26 (lamp styles, open sofa beds, display cabinets, stove clearances); eighth pass 2026-12-28 (TV feet, soundbars, radiator clearances, curtain poles). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour and Sklum in Spain (see Sources). They are typical market ranges, not a standard.
 
 ## What the app has
 
@@ -222,6 +222,34 @@ Compared with `lampParts` in `src/model/templates.ts`:
 
 **Not found:** roller-blind tube sizes, and how far blinds stand off the wall. Widths follow the window plus 10 a side, or minus 1 when fitted inside the recess.
 
+### Eighth pass (2026-12-28): small corrections to the pieces ready to file
+
+Templates are unchanged since the seventh pass. The first three issues in line stay the same; these details belong in them. Sizes come from search summaries of the listings; the pages were not opened.
+
+**TV.**
+
+- **Feet spread, 43":** 84–89 on two more models, so the range is 76–89 (was 76–85). Two side feet can stand at about 90% of the width.
+- **Feet spread, 65":** some models have two foot positions, about 105 or 120 apart. The 120–125 from the sixth pass is the wide position. Draw the wide one: it is the one that decides whether the TV fits its unit.
+
+**Soundbar.** Still no template: a `box` does it. Sizes, for anyone placing one:
+
+| Piece | W × D × H |
+|---|---|
+| Bar | 65–88 × 5–10 × 3.5–6 |
+| Wireless subwoofer | 12–35 × 12–39 × 30–41 |
+
+A TV's lower edge sits only 3–7 above the furniture, so a bar in front of it can cover a little of the screen.
+
+**Radiators.**
+
+- **Clearances:** about 3 behind and 10–12 under. A 10-deep radiator therefore reaches about 13 from the wall.
+- **In the app:** `flushToWall` puts a wall item's back right on the wall. The template should include the 3 gap in its depth (80 × 13 × 56, with the sections in the front 10), so the plan shows the real reach.
+- **Starting height:** 10–12 off the floor, inside the 10–15 noted before.
+
+**Curtains.** Past each side of the window: 15–25 (was 15–20), so the drawn-back fabric clears the glass. Fabric width is at least 1.5 × the window, 2 × for full folds. The pole stays about 15 above.
+
+Nothing filed: still at the cap of 5 (#147, #148, #149, #150, #153). The order below is unchanged.
+
 ## Style cues (to make a style recognisable)
 
 - **Scandi / mid-century:** thin tapered wooden legs splayed slightly, rounded edges, light wood.
@@ -269,6 +297,10 @@ Compared with `lampParts` in `src/model/templates.ts`:
 Order to file when slots open: TV, radiator (with the air conditioner), curtains with blinds, glass for furniture parts, display cabinet, then the sofa options above.
 
 ## Sources
+
+- Eighth pass, TVs: [ielectro 43" with feet spread](https://www.ielectro.es/blog/cuanto-mide-un-televisor-de-43-pulgadas-en-centimetros), [PcComponentes Xiaomi 65"](https://www.pccomponentes.com/xiaomi-a-pro-2025-65-qled-ultrahd-4k-dolby-atmos-google-tv)
+- Eighth pass, soundbars: [Philips TAB6405](https://www.documents.philips.com/assets/20250630/0c0226c59424441ca5ecb30c00db51a8.pdf), [TCL A65K](https://www.powerplanetonline.com/es/tcl-3-1-2-canales-a65k-titanio), [LG SQC4R](https://www.lg.com/es/altavoces/barras-de-sonido/sqc4r/), [Panasonic SC-HTB600](https://www.panasonic.com/es/consumer/audio-y-video/barras-de-sonido/sc-htb600.html)
+- Eighth pass, radiators and curtains: [Autosolar 10 sections](https://autosolar.es/radiadores-de-agua/radiador-10-elementos-de-aluminio-910w), [Autosolar vertical radiator sheet](https://cdn.autosolar.es/pdf/fichas-tecnicas/ficha-tecnica-radiador-vertical-aluminio-210w-blanco-1-elemento.pdf), [Omni curtain size calculator](https://www.omnicalculator.com/es/vida-cotidiana/calculadora-de-tamano-de-cortinas), [Hacé Cuentas curtain calculator](https://hacecuentas.com/calculadora-cortina-medida-ventana-tamano)
 
 - IKEA coffee tables: [LACK](https://www.islas.ikea.es/mallorca/es/pd/lack-mesa-de-centro-blanco-art-80449901), [VITTSJÖ](https://www.islas.ikea.es/lagomera/es/pd/vittsjo-mesa-de-centro-beige-claro-art-30604348), [STOCKHOLM](https://www.islas.ikea.es/lagomera/es/pd/stockholm-mesa-de-centro-art-70239710)
 - Leroy Merlin TV units: [160 × 55 × 40](https://www.leroymerlin.es/productos/mueble-de-tv-oslo-color-roble-gold-de-160x55x40-cm-85174089.html), [200 wide](https://www.leroymerlin.es/productos/mueble-de-salon-tv-belus-blanco-brillo-roble-46x200x41-cm-altox-anchoxfondo-83403731.html), [130 wide](https://www.leroymerlin.es/productos/mueble-de-television-con-2-puertas-madera-y-blanco-36x130x40-cm-83960363.html), [layout ideas](https://www.leroymerlin.es/ideas-y-consejos/estancias/inspiracion-para-salon/ordena-tu-salon-a-tu-gusto.html)
