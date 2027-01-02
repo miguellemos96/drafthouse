@@ -1,6 +1,6 @@
 # Outdoor
 
-Researched 2026-12-20; second pass 2026-12-21; third pass 2026-12-23 (laundry, heating, water, cooking, growing); fourth pass 2026-12-23 (play, bikes, pets, upright shade); fifth pass 2026-12-26 (inside measurements of the lounge sofa, bistro set and lounger); sixth pass 2027-01-01 (sun lounger and parasol, tried in the app's code). Sizes are width × depth × height in cm, from product pages of Leroy Merlin, IKEA, Keter, Decathlon and MediaMarkt (see Sources). Typical market ranges, not a standard. Leroy Merlin pages mix the order of dimensions (some give height first); the ranges below are normalised to W × D × H.
+Researched 2026-12-20; second pass 2026-12-21; third pass 2026-12-23 (laundry, heating, water, cooking, growing); fourth pass 2026-12-23 (play, bikes, pets, upright shade); fifth pass 2026-12-26 (inside measurements of the lounge sofa, bistro set and lounger); sixth pass 2027-01-01 (sun lounger and parasol, tried in the app's code); seventh pass 2027-01-02 (clothes airer and planters). Sizes are width × depth × height in cm, from product pages of Leroy Merlin, IKEA, Keter, Decathlon and MediaMarkt (see Sources). Typical market ranges, not a standard. Leroy Merlin pages mix the order of dimensions (some give height first); the ranges below are normalised to W × D × H.
 
 In Spain and Portugal "outdoor" mostly means a balcony or terrace of a flat (terraza, varanda), less often a garden. Small folding pieces dominate; terraces get a lounge set; gardens add a dining set, a parasol and storage.
 
@@ -258,7 +258,74 @@ Since the fifth pass, sofa styles (#119) are merged, so the lounge sofa is no lo
 - Tests: the canopy reaches the item's width and depth at every size; the pole and the base keep their size; the canopy edge is 50 below the top.
 - Blocked by the issue above.
 
+## Seventh pass (2027-01-02): clothes airer and planters
+
+Readies the two everyday balcony pieces that come after the sun lounger. Sizes come from search summaries, no product page was opened. "Tried" means built with the toolkit's pieces in a throwaway script that checked every part against the item's box; nothing was rendered. "Worked out" and "our choice" are not from a shop.
+
+**Clothes airer, sizes seen**
+
+| Kind | Open W × D × H | Folded |
+|---|---|---|
+| Winged, small | 157 × 55 × 105 | 55 × 7 × 94.5 |
+| Winged, usual | 168 × 55 × 95; 180 × 55 × 93; 180 × 55 × 112; 181 × 55 × 109 | 129–130 × 55 × 3.5–8 |
+| Winged, deep | 157 × 66 × 105; 176 × 61 × 104; 180 × 60 × 104 | 60–61 × 9–12 × 99–102 |
+| Tower, 3 levels | 70 × 60 × 137 (few) | not given |
+| Tower, large | 126 × 63.5 × 168 (few) | not given |
+
+- Tubes are 16.5 and 19 mm thick, rods 6 mm (one listing each).
+- No listing gives the rod spacing. Worked out: line length ÷ open width is 10 to 12 on the usual ones (18 m and 19 m at 180, 20 m at 168). So the rods fit 10 to 12 rows along the width, about 5 apart across a depth of 55.
+
+**Winged airer, how to draw it**
+
+- **Rods:** cylinders with `axis: 'x'`, placed by `modules(depth, 5, …, 0)`. A deeper airer gets more rods.
+- **Frame:** two long tubes, two end tubes, and two cross tubes where the wings fold. Tubes 2 thick, rods 1 thick: thicker than real, so they don't vanish from across a room (our choice).
+- **Legs:** an X at the front and one at the back, from two bars with opposite `splay`, like the bistro table.
+- Worked out: with legs 130 long, as the folded length suggests, the feet stand `√(130² − height²)` apart, 77 at 105 high. The wing folds go at the same distance apart, which leaves wings of about 52.
+- Cap the spread at 0.6 of the width, for small items. Above 130 high the formula gives upright legs: cap the height at 120 or let the legs grow.
+- Tried at six sizes from 60 × 20 × 30 to 181 × 55 × 112, and at 1 and 1000 a side: every part stays inside the box. 20 parts at the default size.
+- **Tower:** a second style later, with three levels of the same rods between two upright frames. It starts at a different size, so it waits for the small change that [dining.md](dining.md) describes (a style of a plain template with its own start size).
+
+**Planters, sizes seen**
+
+| Kind | W × D × H |
+|---|---|
+| Wooden trough | 80 × 40 × 27; 40 × 27 × 27 |
+| Plastic trough | 80 × 40 × 40; 39–99 × 14 × 17 (railing size) |
+| Square cube | 30, 39 and 39.5 a side |
+| Tall square | 25, 40, 65 and 78 high (base not clear) |
+| Trough on legs | 79 × 29 × 76; 82 × 28 × 86 (order of sizes worked out) |
+| With a trellis | 80 × 40 × 121.5 and 136; 40 × 40 × 121.5, 136 and 142 |
+| Round pot | Ø38–40 × 33–57; Ø50 × 36; Ø60 × 43 |
+
+**Planters, how to draw them**
+
+- **Trough, cube and tall:** one shape. `frame` with walls 2 thick, and a dark `panel` inside for the soil, a little below the rim. 5 parts.
+- **On legs:** the same trough, 28 deep, raised on `legs`. A taller item gets longer legs, not a deeper trough. Below 28 high it has no legs.
+- **Trellis:** the trough stays at most 40 high. Thin upright and level slats stand at the back (-Z), placed by `modules` about 12 apart (our choice). 20 parts at 80 × 40 × 136.
+- **Round pot:** belongs to the potted plant in [living-room.md](living-room.md): a cylinder with `taper`.
+- **Soil colour:** `shade: -0.6` darkens the item's own colour, so a white planter gets grey soil. That is enough to read as an open box; no blocker. Plants in it do need fixed colours, like the potted plant, so this draft leaves them out.
+- Tried at six real sizes, and at 1 and 1000 a side: every part stays inside the box, except the trellis at 1 a side, whose slats need a cap by the item's width and depth.
+- Something dropped on a planter stands at rim height, as on every hollow template. Fine here.
+
+**Ready to file: clothes airer**
+
+- Title: "Draw a winged clothes airer".
+- One new template, `clothes-airer`. Useful in every flat, not only on balconies.
+- Sizes: 157–181 × 55–66 × 93–112, default 180 × 55 × 105.
+- Tests: every part stays inside the item's box at any size; rods are added as the depth grows and keep their thickness; the feet stay inside the width.
+- Blocked by nothing.
+
+**Ready to file: planter**
+
+- Title: "Draw a planter: trough, raised and trellis styles".
+- One new template, `planter`.
+- Sizes: 40–100 × 14–40 × 17–142, default 80 × 40 × 40. The raised style is best at 80 × 30 × 80 and the trellis at 80 × 40 × 136.
+- Tests: every part stays inside the item's box at any size; walls keep their thickness; the legs grow with the height and the trough doesn't; slats are added, never widened.
+- Blocked by a start size per style, for the raised and trellis styles. The trough alone is blocked by nothing.
+
 ## Gaps and what was filed
+
+Seventh pass (2027-01-02): nothing filed, still at the cap of 5 (#147, #148, #149, #150, #153). Order: lounge sofa, bistro set, sun lounger, clothes airer, planter, then the rule for the space under items, then the parasol.
 
 Sixth pass (2027-01-01): nothing filed, still at the cap of 5 (#147, #148, #149, #150, #153). New order: lounge sofa, bistro set, sun lounger, then the rule for the space under items, then the parasol.
 
@@ -304,6 +371,8 @@ Nothing filed in the first pass: catalog issues are at the cap of 5 (#147, #148,
 
 ## Sources
 
+- Seventh pass, clothes airers: [Leroy Merlin 168 × 95 × 55](https://www.leroymerlin.es/productos/tendedero-plegable-con-alas-aluminio-20-metros-de-tendido-168-x-95-x-55-cm-14608132.html), [Carrefour Pegasus 150](https://www.carrefour.es/tendedero-con-alas-leifheit-pegasus-150/VC4A-13464345/p), [El Corte Inglés Solid 180](https://www.elcorteingles.es/hogar/A43225256-tendedero-con-alas-solid-180-pegasus-leifheit/), [Continente Vileda 18 m](https://www.continente.pt/produto/estendal-chao-aco-18m-universal-vileda-4723486.html), [MediaMarkt Stand V20](https://www.mediamarkt.es/es/product/_tendedero-plegable-newlux-stand-v20-blanco-163973269.html), [MediaMarkt Bold V22](https://www.mediamarkt.es/es/product/_tendedero-plegable-newlux-bold-v22-blanco-163973272.html), [MediaMarkt Wood V35](https://www.mediamarkt.es/es/product/_tendedero-plegable-newlux-wood-v35-blanco-163973271.html), [MediaMarkt tower 126 × 63.5 × 168](https://www.mediamarkt.es/es/product/_tendedero-newlux-bastion-v40-126x635x168cm-151986139.html), [Cofan tower 70 × 60 × 137](https://www.cofan.es/images/content/FichasTecnicas/ftpFichaTecnica5303.pdf)
+- Seventh pass, planters: [Leroy Merlin PT wood 80 × 40 × 28](https://www.leroymerlin.pt/produtos/floreira-de-madeira-retangular-80x40x28cm-14098553.html), [Leroy Merlin PT plastic 80 × 40](https://www.leroymerlin.pt/produtos/floreira-de-plastico-capri-xl-80x40cm-taupe-17818346.html), [El Corte Inglés wood 80 × 40 × 27](https://www.elcorteingles.es/bricor/A47279536-jardinera-madera-rectangular-rustica-80-x-40-x-27-cm-62-l/), [Leroy Merlin Sylva 79 × 29 × 76](https://www.leroymerlin.es/productos/jardinera-rectangular-de-madera-naterial-sylva-79-x-28-75-x-76-25-cm-marron-96033640.html), [Leroy Merlin planter with stand 82 × 28 × 86](https://www.leroymerlin.es/productos/juego-de-jardinera-y-soporte-de-madera-balcon-beige-82x28x86-cm-85852898.html), [Leroy Merlin railing size](https://www.leroymerlin.es/productos/jardinera-rectangular-de-polipropileno-artevasi-madagascar-59-x-14-1-x-17-cm-gris-83397777.html), [Leroy Merlin cube 39.5](https://www.leroymerlin.es/productos/maceta-cuadrada-de-polipropileno-keter-imitacion-39-5-x-39-5-x-39-5-cm-marron-17782450.html), [Leroy Merlin Pisa, tall](https://www.leroymerlin.es/productos/maceta-cuadrada-de-polipropileno-artevasi-pisa-14-x-26-x-14-cm-gris-82392622.html), [Leroy Merlin PT trellis 80 × 40 × 136](https://www.leroymerlin.pt/produtos/vaso-de-jardim-com-trelica-azul-acinzentado-80x40x136-cm-pp-vidaxl-85332664.html), [Leroy Merlin PT trellis 40 × 40 × 142](https://www.leroymerlin.pt/produtos/maison-exclusive-vaso-floreira-jardim-c-trelica-40x40x142-cm-pp-cinzento-claro-92814799.html), [Leroy Merlin round Ø60 × 43](https://www.leroymerlin.es/productos/maceta-redonda-de-polipropileno-artevasi-venezia-60-cm-y-43-cm-altura-gris-17519292.html)
 - Sixth pass, loungers: [Leroy Merlin Lyra II 63 × 95 × 207](https://www.leroymerlin.es/productos/tumbona-de-jardin-de-aluminio-naterial-lyra-ii-antracita-de-63x95x207-cm-84494096.html), [Leroy Merlin Medena 69 × 94 × 200](https://www.leroymerlin.es/productos/tumbona-de-jardin-naterial-medena-de-aluminio-de-69x94x200-cm-82510038.html), [Leroy Merlin Lyra 75 × 103 × 200](https://www.leroymerlin.es/productos/tumbona-sin-cojin-de-jardin-lyra-de-aluminio-blanco-75x103x200-cm-90339843.html), [Leroy Merlin Clara 195 × 36 × 74](https://www.leroymerlin.es/productos/tumbona-sin-cojin-de-jardin-clara-de-aluminio-beige-195x36x74-cm-91233379.html), [Leroy Merlin Sunset, wood](https://www.leroymerlin.es/productos/tumbona-de-madera-sunset-70-5x36x195-cm-91709844.html), [Leroy Merlin Sirolo, resin](https://www.leroymerlin.es/productos/tumbona-de-jardin-sirolo-de-resina-antracita-de-60x29x186-cm-83739525.html), [Leroy Merlin Dream, resin](https://www.leroymerlin.es/productos/tumbona-sin-cojin-dream-de-polipropileno-marron-58x42x199-cm-16153221.html), [Leroy Merlin Antibes, resin](https://www.leroymerlin.es/productos/tumbona-de-jardin-sin-cojin-de-polipropileno-antibes-marron-80x74x190-cm-81927635.html), [IKEA NÄMMARÖ](https://www.islas.ikea.es/lagomera/es/pd/nammaro-tumbona-tinte-marron-claro-art-30503354), [Decathlon folding 190 × 56 × 28](https://www.decathlon.es/es/p/mp/tumbona-plegable-outsunny-190x56x28-cm-verde/835223ca-0351-4a38-ada5-a85f4408763f/c37), [Decathlon folding 187 × 58 × 28](https://www.decathlon.es/es/p/mp/tumbona-plegable-outsunny-187x58x28-cm-verde/d1784688-0a31-449e-a606-06eff0291818/c9), [Decathlon folding 190 × 60 × 31](https://www.decathlon.es/es/p/mp/tumbona-plegable-outsunny-190x60x31-cm-gris/0d74bf72-7486-423e-af42-302293cb3a15/c251)
 - Sixth pass, parasols: [Leroy Merlin offset 300 × 295](https://www.leroymerlin.es/productos/parasol-cuadrado-excentrico-3x3m-beige-300x295x250-cm-82666871.html), [Leroy Merlin Aura 286](https://www.leroymerlin.es/productos/parasol-excentrico-de-aluminio-acero-naterial-aura-blanco-286x286-cm-82232810.html), [Leroy Merlin Aura 293 × 386](https://www.leroymerlin.es/productos/parasol-excentrico-rectangular-de-aluminio-acero-naterial-aura-sage-293x386-cm-83719273.html), [Decathlon offset 296 × 296 × 265](https://www.decathlon.es/es/p/mp/sombrilla-inclinable-con-manivela-outsunny-296x296x265-cm-beige/13a12cd5-b065-465d-9ade-1132d834aab3/c30), [Decathlon offset 294 × 294 × 270](https://www.decathlon.es/es/p/mp/sombrilla-outsunny-294x294x270-cm-caqui/f28153a8-7567-4bd2-91be-4b147731aa3b/c27), [Decathlon offset 290 × 290 × 243](https://www.decathlon.es/es/p/mp/parasol-excentrico-outsunny-290x290x243-cm-caqui/a9120b51-0011-48c2-83b7-360d87883a35/c9), [Decathlon centre pole Ø300 × 252](https://www.decathlon.es/es/p/mp/sombrilla-outsunny-300x300x252-cm-marron/6dd75139-f707-4554-a338-cf7aa47e9923/c27), [MediaMarkt offset 290](https://www.mediamarkt.es/es/product/_parasol-monstershop-excentrico-180275751.html), [El Corte Inglés concrete base](https://www.elcorteingles.es/hogar/A25701922-base-de-parasol-de-hormigon-s-jorge-movelar/), [Decathlon base 60 × 60](https://www.decathlon.es/es/p/mp/base-de-sombrilla-outsunny-60x60x36-cm-negro/16f4f513-3ba6-4321-8ac7-bfedc93d063c/c1), [Decathlon base 78 × 78](https://www.decathlon.es/es/p/mp/base-para-sombrilla-outsunny-78x78x40-cm-negro/10a4e136-baf3-4aeb-b425-4d31112ca318/c1)
 - Fifth pass, lounge sofas: [IKEA NÄMMARÖ corner, 4 seats](https://www.islas.ikea.es/elhierro/es/pd/nammaro-sofa-de-esquina-modular-de-4-plazas-tinte-marron-claro-spr-09607594), [IKEA NÄMMARÖ corner with cushions](https://www.islas.ikea.es/mallorca/es/pd/nammaro-sofa-modular-esquinero-de-3-plazas-tinte-marron-claro-spr-59607520), [IKEA NÄMMARÖ corner without cushions](https://www.islas.ikea.es/menorca/es/pd/nammaro-sofa-de-esquina-modular-de-3-plazas-tinte-marron-claro-spr-49610293), [Leroy Merlin Tectake set](https://www.leroymerlin.es/productos/tectake-conjunto-de-asientos-de-aluminio-resistente-a-intemperie-92235551.html), [Carrefour acacia corner](https://www.carrefour.es/sofa-de-esquina-para-exteriores-natural-vidaxl/8721359488913/p), [Worten woven set](https://www.worten.pt/produtos/conjunto-de-11-sofas-de-jardim-com-almofadoes-vime-pe-preto-maison-exclusive-mrkean-8721535567913), [Vetonek woven set](https://vetonek.com/en/products/set-muebles-de-jardin-4-piezas-y-cojines-ratan-sintetico-marron-46), [vidaXL corner 73 × 73 × 65](https://www.vidaxl.com.au/e/vidaxl-garden-sofa-corner-with-cushions-73x73x65-cm-solid-wood-acacia/8721012467347.html), [IKEA DUVHOLMEN back cushion](https://www.ikea.com/es/gl/p/duvholmen-coxin-interior-respaldo-exterior-gris-10391833). The search summary did not always say which page a figure came from; check before filing.
