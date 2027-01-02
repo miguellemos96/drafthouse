@@ -83,6 +83,38 @@ describe('import limits (#143)', () => {
   })
 })
 
+describe('repeated ids (#385)', () => {
+  const NOT_A_HOME = { ok: false, error: 'not-a-home' }
+  const withPlan = (ids: { rooms?: string[]; openings?: string[] }) => ({
+    ...home(),
+    plan: { rooms: (ids.rooms ?? []).map((id, i) => ({ ...room(i), id })), openings: (ids.openings ?? []).map((id, i) => ({ ...opening(i), id })) },
+  })
+  const withVersions = (...versions: string[][]) => ({
+    ...home(),
+    currentVersionId: 'v0',
+    versions: versions.map((ids, i) => ({ id: `v${i}`, name: 'Plan', items: ids.map((id) => ({ ...chair, id })) })),
+  })
+  const repeated: [string, unknown][] = [
+    ['rooms', withPlan({ rooms: ['a', 'b', 'a'] })],
+    ['doors or windows', withPlan({ openings: ['a', 'b', 'a'] })],
+    ['items in the current version', withVersions(['a', 'b', 'a'])],
+    ['items in another version', withVersions(['a'], ['b', 'b'])],
+  ]
+
+  it.each(repeated)('refuses a file where two %s share an id', async (_, file) => {
+    expect(await importFile(asFile(file))).toEqual(NOT_A_HOME)
+  })
+
+  it.each(repeated)("still opens the browser's own saved home where two %s share an id", (_, file) => {
+    expect(fromFile(JSON.stringify(file))).toEqual({ ok: true, home: file })
+  })
+
+  it('opens a file where a room, a window and items in two versions share an id', async () => {
+    const file = { ...withVersions(['a', 'b'], ['a', 'b']), plan: withPlan({ rooms: ['a', 'b'], openings: ['a', 'b'] }).plan }
+    expect(await importFile(asFile(file))).toEqual({ ok: true, home: file })
+  })
+})
+
 describe('safePhotoUrl', () => {
   it.each(['https://shop.example/a.jpg', 'https://www.ikea.com/a.jpg', 'https://shop.example:8443/a.jpg', 'https://10.shop.example/a.jpg', 'https://mylocal.example/a.jpg'])('loads %s', (url) => {
     expect(safePhotoUrl(url)).toBe(url)

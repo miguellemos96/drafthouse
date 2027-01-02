@@ -31,14 +31,15 @@ export const outwardNormal = (room: Room, wall: Wall): Point => {
   return { x: normal.x + 0, y: normal.y + 0 } // drop -0
 }
 
-/** True when `wall` should fade for a camera at `camera` (plan coordinates, cm). */
+/**
+ * True when `wall` should fade for a camera at `camera` (plan coordinates, cm). Every room of the wall is checked
+ * before the answer, so a plan it throws on throws wherever the camera is (#385).
+ */
 export const wallFades = (plan: Plan, wall: Wall, camera: Point): boolean => {
   const mid = { x: (wall.a.x + wall.b.x) / 2, y: (wall.a.y + wall.b.y) / 2 }
   const toCamera = { x: camera.x - mid.x, y: camera.y - mid.y }
   return plan.rooms
     .filter((room) => wall.rooms.includes(room.id))
-    .some((room) => {
-      const n = outwardNormal(room, wall)
-      return n.x * toCamera.x + n.y * toCamera.y > 0
-    })
+    .map((room) => outwardNormal(room, wall))
+    .some((n) => n.x * toCamera.x + n.y * toCamera.y > 0)
 }

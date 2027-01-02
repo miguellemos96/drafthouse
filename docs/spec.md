@@ -272,6 +272,7 @@ A measured item is built from its real measurements, so it stands in the plan at
 - **Undo and redo** cover every change in the current session.
 - **Export** downloads the home as a `.drafthouse.json` file, and **Import** opens one. The file has a `formatVersion` number, so older files can be migrated later.
   - Import refuses a home that's too large, with a short error: a file over 2 MB, more than 100 rooms, 100 corners in a room, 1,000 corners across all rooms, 200 doors and windows, 50 versions or 300 items in a version, or any text over 4,096 characters. The file size limit goes up when exported files include the user's own models.
+  - Import also refuses a home where two rooms, two doors or windows, or two items in one version have the same id.
   - A product photo loads only when you open its item, and only over `https` from a public host name.
 
 ### Languages and units

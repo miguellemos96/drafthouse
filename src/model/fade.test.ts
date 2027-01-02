@@ -65,4 +65,16 @@ describe('wallFades', () => {
     const plan = sideBySide()
     expect(wallFades(plan, wallAt(plan, { x: 0, y: 0 }, { x: 300, y: 0 }), { x: -500, y: 0 })).toBe(false)
   })
+
+  // Otherwise a home checked from one side would open, and go blank once the camera moved (#385).
+  it('throws wherever the camera is when two rooms share an id', () => {
+    const { rooms: [a, b] } = sideBySide()
+    const plan: Plan = { rooms: [a, { ...b, id: a.id }] }
+    // Every wall but the one between them, which is an edge of both.
+    const walls = wallsOf(plan).filter(({ a: p, b: q }) => !(p.x === 300 && q.x === 300))
+    expect(walls).toHaveLength(6)
+    for (const camera of [{ x: -500, y: 150 }, { x: 1200, y: 150 }, { x: 300, y: 2000 }, { x: 300, y: -2000 }]) {
+      for (const wall of walls) expect(() => wallFades(plan, wall, camera)).toThrow('not an edge')
+    }
+  })
 })
