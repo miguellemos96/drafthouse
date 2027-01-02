@@ -2,6 +2,63 @@
 
 Researched 2026-12-19. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [legs-and-frames.md](legs-and-frames.md).
 
+## Revisit 2027-01-02: fabric on pale, mid and dark sofas
+
+The 2027-01-01 round left three things untried: other colours, long sofas, and wrapped arm rolls on screen. This round drew them in today's app: three classic sofas (210 wide), a modern sofa 360 wide and a bed, 1280 × 720, Chromium on a PC, software rendering.
+
+### Strength 50 works on all three colours
+
+Brightness and contrast are for the fabric only, close up (about 2 m), against the same fabric with no texture. Brightness 1 = exactly the colour picked.
+
+| Version | Brightness: pale, mid, dark | Contrast: pale, mid, dark | How it looks |
+|---|---|---|---|
+| Today (bump map) | 1.00, 1.00, 1.00 | 0, 0, 0 | no weave at all, on any colour |
+| Strength 30 | 0.94, 0.95, 0.95 | 0.023, 0.023, 0.024 | faint; almost gone across the room |
+| **Strength 50** | 0.91, 0.91, 0.91 | 0.038, 0.037, 0.036 | reads as cloth on pale and mid; subtle on dark |
+| Strength 90 | 0.83, 0.83, 0.84 | 0.069, 0.064, 0.055 | coarse tweed; the pale sofa looks grubby |
+
+- **Keep 50, lifted by 0.28, for every colour.** No rule by colour is needed.
+- **Long sofa (360) and mattress:** the 32 cm repeat doesn't stand out at 50. At 90 a regular mottle starts to show along the sofa.
+- A dark sofa gains least: at most 13 colour levels change. That is fine, since dark cloth shows little weave in a real room too.
+
+### Three extras that aren't worth doing
+
+Share of all colour values in the picture that change by more than 2 levels, and by more than 10:
+
+| Extra | Close up, worst colour | Across the room | Verdict |
+|---|---|---|---|
+| Wrap the texture around the arm rolls | 1.2 %, 0.005 % | 0.09 %, 0 % | can't be told apart, even zoomed in 3×: **skip** (corrects our advice) |
+| Offset per part, so cushions differ | 15 %, 0.3 % | 1.9 %, 0.002 % | moves the weave about, but the cushions didn't look like copies without it: **skip** for fabric, keep it for wood |
+| Anisotropy 4 | 0.8 %, 0 % | 0.06 %, 0 % | **skip** for fabric, keep it for floors |
+
+So fabric needs no change to the texture coordinates. The whole job is in `surface-textures.ts`, the fabric repeat in `surfaces.ts` (2 → 32 cm), and one branch in `partMaterial`.
+
+Not tried: the light theme's background, low quality, a real tablet, and crowned cushions (#155).
+
+### Issue text, ready for the next free slot
+
+Replaces the 2027-01-01 text below.
+
+> **Title:** Sofas and beds look like woven fabric
+>
+> **What:** fabric shows a soft woven tone at room distance, instead of a weave too fine to see.
+>
+> **Done when**
+> - Fabric parts take a code-made grey woven map that covers 32 × 32 cm, tinted by the item's colour; the fabric bump map is gone.
+> - The grey formula is a pure function with unit tests: it averages at least 0.9 in linear light, tiles both ways, and gives the same grey every time.
+> - Texture coordinates don't change: no wrapping of arm rolls, no offset per part.
+> - The PR shows a pale, a mid and a dark sofa before and after, for a human to judge.
+
+Not filed: the drawing cap of 3 is full (#155, #295, #311).
+
+The order of work is unchanged: woven fabric, then floors, then truer wood.
+
+### Trying textures without a copy of the app
+
+A scratch spec can try a texture in the unmodified app with `npm run e2e:scratch`. three.js hands every scene it makes to a `__THREE_DEVTOOLS__` event target if the page has one. Set one in `addInitScript`, keep the scene, then swap `material.map` on its meshes. Changing the home redraws the items, so swap again after each change.
+
+Sources this round: our own renders, and [the three.js `Texture` docs](https://threejs.org/docs/pages/Texture.html) on anisotropy (from a search summary, not read in full).
+
 ## Revisit 2027-01-01: fabric, tried in the app
 
 Sofas now come in four styles (#119), and fabric covers most of each one. This round checked what the fabric texture adds, on a green classic sofa (210 wide) in a scratch copy of the app, 1280 × 720 in Chromium on a PC. The camera stood about 1.3, 3.6 and 7.5 m away.
