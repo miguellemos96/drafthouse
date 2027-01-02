@@ -385,3 +385,78 @@ This also settles a doubt about the **window patch**: at 0.3 it will wash out on
 Not filed: the cap of 3 is full (#155, #295, #311).
 
 Source: three.js 0.187 as installed, and our own `src/scene/selection.ts`, `home.ts` and `opening-controls.ts`.
+
+## Revisit 2027-01-01: window light in L-shaped rooms and on pale floors
+
+The lighting code hasn't changed since #302. This round tried the two things left open about the window patch, which is the next lighting issue: L-shaped rooms, and how strong the patch can be (headless, software WebGL, high quality, spot lights off). The prototype isn't in the repo.
+
+### Corrects our advice: cutting the patch to the room isn't enough
+
+In an L-shaped room with a window near the inner corner, light passes through the wall and shows on the floor behind it, because that floor belongs to the same room. Seen in the render for a normal window and for one down to the floor.
+
+**Stop the light at the first wall it meets.** All the light is thrown the same way, `D = 0.35 × along + 0.9 × inward`, so this takes little code:
+
+1. Slide each corner of the room back along `D` to the window's wall. Those landing inside the window split it into strips.
+2. In each strip, every ray meets the same wall first. Find it with one ray from the strip's middle.
+3. Cut each triangle of the patch by three lines: the strip's two sides and that wall.
+
+```ts
+// cross(p, q) = p.x * q.y - p.y * q.x; a is the wall's start, u its direction
+const marks = corners
+  .map((c) => cross({ x: c.x - a.x, y: c.y - a.y }, D) / cross(u, D)) // cm along the wall
+  .filter((s) => s > from && s < to)
+  .sort((p, q) => p - q)
+```
+
+- It replaces cutting to the room's outline: the first wall met is always the room's own, so the light also stays inside.
+- Each cut is by a straight line, so the triangles stay convex. Clipping a whole L-shaped outline isn't needed.
+- Cost is the same: 22 triangles against 21 for the normal window, 29 against 29 for the tall one.
+- The edge at the wall's shadow is sharp, while the patch's other edges are soft. It looks natural, since it starts at the corner.
+- `from` and `to` include half the soft edge (7 cm) at each side.
+
+Lamp pools spread in every direction, so this doesn't fit them. They need the same care in L-shaped rooms; not tried.
+
+### Strength depends on the floor
+
+Floor colour drawn in the middle of the patch:
+
+| Floor | No patch | 0.05 | 0.1 | 0.15 | 0.2 | 0.3 |
+|---|---|---|---|---|---|---|
+| White tile | `#eee4e2` | `#faefec` | `#fffaf6` | `#fffffe` | `#ffffff` | `#ffffff` |
+| Off-white `#f2efe9` | `#e9dcd5` | `#f5e7de` | `#fff1e8` | `#fffcf1` | `#fffffa` | `#ffffff` |
+| Light oak `#d9c6a5` | `#d2b797` | `#ddc09e` | `#e7c8a4` | `#f2d1ab` | `#fcdab2` | `#ffecbf` |
+| Grey `#808080` | `#7e7776` | `#847d7b` | `#8a8380` | `#908886` | `#968e8b` | `#a39a95` |
+| Dark wood `#4a3527` | `#4a3327` | `#4e3629` | `#51382b` | `#553b2c` | `#593d2e` | `#614232` |
+
+- **Corrects "about 0.15–0.2":** that still turns white and off-white floors pure white, and the tile joints vanish. Light oak takes 0.2.
+- **Use the floor's own limit:** `strength = min(0.2, 1 / (0.96 × c) - 1)`, where `c` is the floor colour's brightest channel (0–1).
+
+| Floor | Strength from the rule |
+|---|---|
+| White | 0.04 |
+| Off-white | 0.10 |
+| Light oak, grey, dark wood | 0.2 |
+
+- The rule is worked out from the table, not rendered by itself. 0.96 is how bright a pale floor is drawn compared with the colour picked (0.93 to 0.97 here).
+- A pale rug on a darker floor gets the floor's strength, so it may still turn white. Not tried.
+
+### Issue text, ready to file when a slot frees up
+
+Not filed: the cap of 3 is full (#155, #295, #311). File it after the contact shadow issue in [soft-shadows-and-ambient-occlusion.md](soft-shadows-and-ambient-occlusion.md).
+
+```markdown
+**Research:** research/drawing/warm-interior-lighting.md
+**What:** Daylight from each window falls on the floor as a soft patch, in place of the spot lights that shine through walls.
+
+## Done when
+- a pure function in `src/model/lighting.ts` returns each outside window's patch in cm; windows between two rooms give none, and every window gets one, also past the fourth
+- the light stops at the first wall it meets, with unit tests for a rectangular room, a window next to an inside wall, and a window by the inner corner of an L-shaped room
+- the patch brightens the floor by at most 20 %, and less on pale floors, so no floor in it turns pure white; unit tests for white, off-white, oak and dark wood
+- it shows on rugs too, hides with its room, and contact shadows still darken it
+- the spot lights and the `windowLights` quality setting are gone
+- screenshots show a patch on a wood floor, on a white tile floor, across a rug, and in an L-shaped room
+```
+
+**Lamps that glow** stay after this one, and still need the owner's answer on whether lamps are always on.
+
+Source: our own renders, and three.js 0.187 as installed. A web search for the limits of this blend found nothing useful.
