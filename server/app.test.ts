@@ -229,3 +229,39 @@ describe('timeouts (#141)', () => {
     expect(response.status).toBe(200)
   })
 })
+
+describe('link reads from other sites (#388)', () => {
+  /** Sends a link read with these headers. `used` lists what it took: a place among the running reads, and one of the visitor's reads. */
+  const readWith = async (headers: Record<string, string>) => {
+    const used: string[] = []
+    const base = await start({
+      ...deps,
+      allow: () => (used.push('read'), true),
+      inFlight: { enter: () => (used.push('slot'), true), leave: () => {}, size: () => 0 },
+    })
+    // Bytes, so that fetch adds no content type of its own.
+    const payload = new TextEncoder().encode(JSON.stringify({ url: 'https://shop.example/cama' }))
+    const response = await fetch(`${base}/api/read-link`, { method: 'POST', headers, body: payload })
+    return { status: response.status, used }
+  }
+
+  it.each(['text/plain', 'text/plain; x=application/json', 'application/x-www-form-urlencoded', 'application/jsonp'])('refuses the content type %s', async (type) => {
+    expect(await readWith({ 'content-type': type })).toEqual({ status: 415, used: [] })
+  })
+
+  it('refuses a request without a content type', async () => {
+    expect(await readWith({})).toEqual({ status: 415, used: [] })
+  })
+
+  it('refuses a cross-site request, even with JSON', async () => {
+    expect(await readWith({ 'content-type': 'application/json', 'sec-fetch-site': 'cross-site' })).toEqual({ status: 403, used: [] })
+  })
+
+  it.each([
+    ['from the app', { 'content-type': 'application/json', 'sec-fetch-site': 'same-origin' }],
+    ['without Sec-Fetch-Site', { 'content-type': 'application/json' }],
+    ['with a charset', { 'content-type': 'Application/JSON; charset=utf-8' }],
+  ])('reads a link %s', async (_, headers) => {
+    expect(await readWith(headers)).toEqual({ status: 200, used: ['slot', 'read'] })
+  })
+})

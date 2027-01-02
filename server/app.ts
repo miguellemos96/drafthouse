@@ -19,17 +19,19 @@ export interface AppOptions {
 }
 
 /**
- * How long a client may take to send a request, so a slow client can't hold connections open (#141).
- * They count only while the request arrives: the link read (up to 10 s, see READ_DEADLINE_MS in readLink.ts)
- * starts after that and is never cut short by them.
+ * How long a client may take, so a slow client can't hold connections open (#141, #388).
+ * The first three count only while the request arrives: the link read (up to 10 s, see READ_DEADLINE_MS in
+ * readLink.ts) starts after that and is never cut short by them.
  * - `headersMs`: all the headers.
  * - `requestMs`: the whole request, headers and body.
  * - `bodyMs`: the body of an API call, from when its headers arrived.
  * - `checkEveryMs`: how often Node checks the first two.
+ * - `idleMs`: a connection with no traffic either way, such as a download the client stopped reading. Longer
+ *   than a link read, which sends nothing until it is done.
  */
-export type Timeouts = { headersMs: number; requestMs: number; bodyMs: number; checkEveryMs: number }
+export type Timeouts = { headersMs: number; requestMs: number; bodyMs: number; checkEveryMs: number; idleMs: number }
 
-export const TIMEOUTS: Timeouts = { headersMs: 10_000, requestMs: 15_000, bodyMs: 5_000, checkEveryMs: 1_000 }
+export const TIMEOUTS: Timeouts = { headersMs: 10_000, requestMs: 15_000, bodyMs: 5_000, checkEveryMs: 1_000, idleMs: 30_000 }
 
 const MAX_REQUEST_BYTES = 16 * 1024
 
@@ -53,6 +55,17 @@ const sendJson = (res: ServerResponse, status: number, json: unknown) => {
   const body = JSON.stringify(json)
   res.writeHead(status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' })
   res.end(body)
+}
+
+/**
+ * The status that refuses a link read another site made its visitor's browser send, or undefined to go on (#388).
+ * A browser sends JSON to another site only after asking, and this server never agrees. Older browsers don't send
+ * `Sec-Fetch-Site`, so a request without it is fine.
+ */
+const refusal = ({ headers }: IncomingMessage): number | undefined => {
+  if (headers['sec-fetch-site'] === 'cross-site') return 403
+  const type = headers['content-type']?.split(';')[0].trim().toLowerCase()
+  return type === 'application/json' ? undefined : 415
 }
 
 const TIMED_OUT = Symbol('timed out')
@@ -133,7 +146,7 @@ const serveStatic = async (req: IncomingMessage, res: ServerResponse, distDir: s
 export const createApp = (options: AppOptions) => {
   const timeouts = { ...TIMEOUTS, ...options.timeouts }
   const limits = { headersTimeout: timeouts.headersMs, requestTimeout: timeouts.requestMs, connectionsCheckingInterval: timeouts.checkEveryMs }
-  return http.createServer(limits, (req, res) => {
+  const server = http.createServer(limits, (req, res) => {
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(name, value)
     const handle = async () => {
       const pathname = (req.url ?? '/').split('?')[0]
@@ -144,6 +157,11 @@ export const createApp = (options: AppOptions) => {
       if (pathname === '/api/read-link') {
         if (req.method !== 'POST') {
           res.writeHead(405, { allow: 'POST' }).end()
+          return
+        }
+        const refused = refusal(req)
+        if (refused) {
+          res.writeHead(refused).end()
           return
         }
         const body = await readJson(req, timeouts.bodyMs)
@@ -165,4 +183,6 @@ export const createApp = (options: AppOptions) => {
       else res.destroy()
     })
   })
+  server.timeout = timeouts.idleMs
+  return server
 }
