@@ -1,6 +1,6 @@
 # Living room
 
-Researched 2026-12-19; second pass 2026-12-20 (TVs, recliners, display cabinets, wall shelves); third pass 2026-12-21 (decor, heating, storage); fourth pass 2026-12-23 (radiators, air conditioning, blinds, dividers, piano); fifth pass 2026-12-23 (chaise, corner and modular sofas, wall units, pictures); sixth pass 2026-12-25 (TV sizes by inch, electric and vertical radiators, curtain poles, wingbacks); seventh pass 2026-12-26 (lamp styles, open sofa beds, display cabinets, stove clearances); eighth pass 2026-12-28 (TV feet, soundbars, radiator clearances, curtain poles); ninth pass 2027-01-01 (issue drafts for the TV, heating and cooling, and a potted plant). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour and Sklum in Spain (see Sources). They are typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (TVs, recliners, display cabinets, wall shelves); third pass 2026-12-21 (decor, heating, storage); fourth pass 2026-12-23 (radiators, air conditioning, blinds, dividers, piano); fifth pass 2026-12-23 (chaise, corner and modular sofas, wall units, pictures); sixth pass 2026-12-25 (TV sizes by inch, electric and vertical radiators, curtain poles, wingbacks); seventh pass 2026-12-26 (lamp styles, open sofa beds, display cabinets, stove clearances); eighth pass 2026-12-28 (TV feet, soundbars, radiator clearances, curtain poles); ninth pass 2027-01-01 (issue drafts for the TV, heating and cooling, and a potted plant); tenth pass 2027-01-02 (curtains and roller blinds). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour and Sklum in Spain (see Sources). They are typical market ranges, not a standard.
 
 ## What the app has
 
@@ -305,6 +305,57 @@ How to draw it (worked out):
 
 Nothing filed: still at the cap of 5 (#147, #148, #149, #150, #153).
 
+### Tenth pass (2027-01-02): curtains and roller blinds, ready to file
+
+Fills in the sizes the seventh pass couldn't find, and tries a curtain in the app as a plain wall item. Sizes come from search summaries; no page was opened. "Our choice" is not from a shop.
+
+| Part | Size |
+|---|---|
+| Pole bracket, single | fixed 9; extendable 11–16 from the wall |
+| Pole bracket, double (sheer behind curtain) | 13.5–27 from the wall, the two poles 7 apart |
+| Roller-blind tube | Ø 2.5 on small blinds, 3.8 on sturdier ones |
+| Curtain drawn back | about 38 of fabric per 100 of rail (one maker, wave heading) |
+| Pole past each side of the window | one shop says 30; keep 20 as the default |
+
+**Still not found:** how far a roller blind stands off the wall. Use 6 deep (our choice).
+
+**In the app** (run with `findClashes` and `placeOnMount`, with plain boxes, 120 × 120 window, 250 high room):
+
+| Case | Result |
+|---|---|
+| Floor-length curtain, 160 × 12 × 225, over a window | no clash |
+| The same over a radiator (80 × 13 × 56 at 12) | clash, and rightly: the curtain covers the radiator |
+| Two drawn-back panels, 25 wide, beside that radiator | no clash |
+| Sill-length curtain (bottom at 85), or a blind, above the radiator | no clash |
+| Floor-length curtain behind a sofa against the wall | clash; none with the sofa 12 off the wall |
+| Curtain across a door that opens inward | clash; none when drawn back, or when the door opens outward |
+
+What this changes:
+
+- **No attachment to the window is needed to start.** A wall item over the window already works, and the clashes it reports are useful ones. Following a moved window can come later. This replaces the idea of designing the attachment first.
+- **A floor-length curtain needs no starting height:** it starts at 0, where new items already go. A roller blind does need one, so it waits for the radiator issue.
+- **Drawn back must free the middle.** One item's footprint is its whole width, so an open curtain would still clash with the radiator. Only measured templates have a footprint in several rectangles. Make the curtain one, with `drawn` and `open` as layouts.
+
+**Ready to file: curtains**
+
+- **Title:** Draw curtains: drawn and open, on a pole
+- **Sizes:** 100–400 × 12–25 × 140–280, on the wall. Default 160 × 14 × 225: a 120 window plus 20 a side, pole 15 above its top.
+- **Parts:** a pole Ø 2.8 with two ends and brackets (a third one past 200); fabric as a row of upright `cylinder` folds in the `fabric` surface, about 8 across and overlapping, hanging from the pole to the bottom.
+- **Folds:** the count follows the width; folds never stretch. Cap the count, as `shelfCount` does.
+- **Layouts:** drawn (folds across the whole width); open (a bunch at each end, 0.38 of its half of the pole).
+- **Tests:** parts stay inside the size; fold width is about the same at 100 and at 400; the open footprint is two rectangles; an open curtain doesn't clash with a radiator between its bunches, a drawn one does.
+- **Blocked by:** nothing.
+
+**Ready to file after the starting height: roller blind**
+
+- **Title:** Draw a roller blind
+- **Sizes:** 45–200 × 6 × 100–250. Default 140 × 6 × 150, bottom at 75, so its top is 15 above the window.
+- **Parts:** tube Ø 3.8 with the fabric round it, a flat fabric panel 0.3 thick, a bottom bar, a side chain. Day-and-night is a second style: bands in two shades.
+- **Tests:** tube and bar keep their thickness; a new one starts at 75.
+- **Blocked by:** a starting height per template (the radiator issue).
+
+Nothing filed: still at the cap of 5 (#147, #148, #149, #150, #153).
+
 ## Style cues (to make a style recognisable)
 
 - **Scandi / mid-century:** thin tapered wooden legs splayed slightly, rounded edges, light wood.
@@ -326,7 +377,7 @@ Nothing filed: still at the cap of 5 (#147, #148, #149, #150, #153).
 | Display cabinet | common in Spanish and Portuguese living and dining rooms; also listed in dining.md | not filed (cap reached) |
 | Recliner armchair | very common "sillón relax"; could be an armchair style once #120 lands | not filed (cap reached) |
 | Wall shelf | needs a wall mount like the lamp's; check how mounts work before filing | not filed (cap reached) |
-| Curtains | on almost every living-room window; attach to a window opening | not filed (cap reached, 2026-12-21); file after the TV |
+| Curtains | on almost every living-room window; a wall item over the window is enough to start | not filed (cap reached, 2026-12-21); drafted 2027-01-02; file after the TV |
 | Large potted plant | very common; cheap to draw as a pot and a rough crown | not filed (cap reached) |
 | Console table | behind sofas and in halls; also fits hallway-and-storage.md | not filed (cap reached) |
 | Cube shelving | very common open storage; a grid style of `shelf` | not filed (cap reached); best as a style once #121 lands |
@@ -334,7 +385,7 @@ Nothing filed: still at the cap of 5 (#147, #148, #149, #150, #153).
 | Wall mirror | common decor; same wall mount as the wall shelf | not filed (cap reached) |
 | Radiator | in most heated homes; blocks the wall under a window | not filed (cap reached, 2026-12-23); file after the TV, before curtains |
 | Air conditioner, indoor unit | very common in Spain and Portugal; needs free wall above furniture | not filed (cap reached); same issue as the radiator or right after |
-| Roller blind | as common as curtains; same window attachment | not filed (cap reached); with curtains |
+| Roller blind | as common as curtains; also a wall item | not filed (cap reached); drafted 2027-01-02; after the radiator, which brings the starting height |
 | Pellet stove, electric fireplace | heating pieces; pellet as a wood stove style | not filed (cap reached); with the wood stove |
 | Folding screen, rocking chair, piano, cat tree | less common; the piano has the largest footprint | not filed (cap reached); low priority |
 | Corner and chaise starting sizes | the L layouts exist but start smaller than what shops sell | chaise done with #119; the corner layout still starts at 210 × 200: not filed (cap reached), small change |
@@ -353,6 +404,9 @@ Order to file when slots open: TV, radiator (with the air conditioner), curtains
 
 ## Sources
 
+- Tenth pass, curtain brackets: [Leroy Merlin fixed 9.2](https://www.leroymerlin.es/productos/1-soporte-a-pared-para-barra-diametro-28-mm-design-inspire-aluminio-cromo-mate-niquelado-fijo-9-2-cm-82549732.html), [Leroy Merlin extendable 11.5–16](https://www.leroymerlin.es/productos/1-soporte-a-pared-para-barra-diametro-28-mm-design-inspire-aluminio-cromo-mate-niquelado-extensible-11-5-16-cm-82549634.html), [Leroy Merlin double 13.5–27](https://www.leroymerlin.es/productos/decoracion/barras-de-cortina-rieles-y-portavisillos/soporte-de-barra/soporte-doble-extensible-135-270-d28-cromo-mate-inspire-82550641.html), [Leroy Merlin double for two 2 cm poles](https://www.leroymerlin.es/productos/soporte-doble-para-barra-20-mm-blanco-17900043.html)
+- Tenth pass, drawn-back width: [Pentagrama wave curtain sheet](https://institucional.persianaspentagrama.com/wp-content/uploads/2023/08/ficha-cortina-zig-zag.pdf)
+- Tenth pass, blind tubes: [Leroy Merlin Blindecor, 3.8 tube](https://www.leroymerlin.es/productos/blindecor-estor-enrollable-translucido-liso-blanco-roto-135-x-165-cm-ancho-x-alto-corte-a-medida-tubo-de-38-mm-90784150.html), [Leroy Merlin Shantung 135 × 190](https://www.leroymerlin.es/productos/estor-enrollable-shantung-blanco-de-135x190cm-93390288.html)
 - Ninth pass, plants: [Leroy Merlin monstera 150](https://www.leroymerlin.es/productos/planta-artificial-monstera-de-150-cm-de-altura-en-maceta-de-20-cm-85384835.html), [Leroy Merlin 150 × 60](https://www.leroymerlin.es/productos/planta-artificial-en-maceta-de-plastico-de-150x60cm-96328215.html), [Leroy Merlin bird of paradise 150](https://www.leroymerlin.es/productos/arbol-artificial-ave-paraiso-de-150-cm-de-altura-en-maceta-de-18-cm-84257389.html), [Leroy Merlin strelitzia 110–120](https://www.leroymerlin.es/productos/planta-verde-strelitzia-nicolai-110-120-cm-en-maceta-de-24-cm-86326558.html), [Leroy Merlin olive 183](https://www.leroymerlin.es/productos/planta-artificial-olivo-oriental-verde-183-cm-93107137.html), [IKEA FEJKA ficus lira](https://www.ikea.com/mx/es/p/fejka-planta-artificial-int-ext-ficus-lira-80568890), [IKEA FEJKA monstera](https://www.ikea.com/cl/es/p/fejka-planta-artificial-interior-exterior-monstera-40395288), [El Corte Inglés sansevieria](https://www.elcorteingles.es/hogar/A49617741-planta-artificial-de-sansieveria-con-maceta-el-corte-ingles/), [Paris.cl palm 150 × 90](https://www.paris.cl/planta-artificial-palmera-150-cm-verde-MKYROYNNNZ.html)
 - Ninth pass, pots: [El Corte Inglés Laos 35.5 × 38.5](https://www.elcorteingles.es/hogar/A39591465-macetero-de-bambu-con-patas-laos-el-corte-ingles/), [Cofan Ø 33](https://www.cofan.es/images/content/FichasTecnicas/ftpFichaTecnica14358.pdf), [Liverpool Ø 32](https://www.liverpool.com.mx/tienda/pdp/maceta-con-base-de-madera/1192734912)
 - Eighth pass, TVs: [ielectro 43" with feet spread](https://www.ielectro.es/blog/cuanto-mide-un-televisor-de-43-pulgadas-en-centimetros), [PcComponentes Xiaomi 65"](https://www.pccomponentes.com/xiaomi-a-pro-2025-65-qled-ultrahd-4k-dolby-atmos-google-tv)
