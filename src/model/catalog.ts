@@ -37,3 +37,42 @@ export const catalog = (): CatalogEntry[] =>
     const { styles } = templateFor(id)
     return styles ? styles.map((style) => entry(id, style.id)) : [entry(id)]
   })
+
+/** The catalog's filters, in the order the drawer shows them. */
+export const CATEGORIES = ['sofas', 'chairs', 'tables', 'lighting', 'decor', 'storage', 'beds', 'bathroom', 'kitchen', 'other'] as const
+
+export type Category = (typeof CATEGORIES)[number]
+
+const CATEGORY: Record<TemplateId, Category> = {
+  box: 'other',
+  sofa: 'sofas',
+  armchair: 'chairs',
+  chair: 'chairs',
+  table: 'tables',
+  desk: 'tables',
+  bed: 'beds',
+  wardrobe: 'storage',
+  shelf: 'storage',
+  'tv-unit': 'storage',
+  rug: 'decor',
+  lamp: 'lighting',
+  'wall-panel': 'decor',
+  toilet: 'bathroom',
+  bidet: 'bathroom',
+  sink: 'bathroom',
+  'shower-tray': 'bathroom',
+  bathtub: 'bathroom',
+  hob: 'kitchen',
+  oven: 'kitchen',
+  'cooker-hood': 'kitchen',
+  fridge: 'kitchen',
+  washer: 'kitchen',
+}
+
+export const categoryOf = (entry: CatalogEntry): Category => CATEGORY[entry.templateId]
+
+/** The catalog's entries in the order of their categories, as the drawer shows them. */
+export const catalogCards = (): CatalogEntry[] => {
+  const cards = catalog()
+  return CATEGORIES.flatMap((category) => cards.filter((card) => categoryOf(card) === category))
+}

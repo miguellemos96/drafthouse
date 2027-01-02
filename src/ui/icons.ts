@@ -7,6 +7,9 @@ const PATHS = {
   redo: 'm10 3 3 3-3 3M13 6H6.5a3.5 3.5 0 0 0 0 7H10',
   grid: 'M2.5 2.5h11v11h-11zM2.5 6.2h11M2.5 9.8h11M6.2 2.5v11M9.8 2.5v11',
   walls: 'M2.5 4.5 8 2.5v9l-5.5 2zM8 2.5l5.5 2M8 11.5l5.5 2M13.5 4.5v1.8M13.5 8.1v1.8M13.5 11.7v1.8',
+  drawerHidden: 'M2.5 3h11v10h-11zM2.5 11h11',
+  drawerStrip: 'M2.5 3h11v10h-11zM2.5 8.5h11',
+  drawerOpen: 'M2.5 3h11v10h-11zM2.5 5.5h11',
   settings: 'M2.5 4.5h6M11.5 4.5h2M2.5 11.5h2M7.5 11.5h6M10 3v3M6 10v3',
 } as const
 
