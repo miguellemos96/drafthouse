@@ -1,6 +1,6 @@
 # Soft cushions and upholstery
 
-Researched 2026-12-19, revisited 2026-12-20, twice on 2026-12-21, twice on 2026-12-23, on 2026-12-26 and on 2027-01-01. **Building #155? Start with "Styles check, 2027-01-01": #119 changed what is left to do. Then read "Revisit, 2026-12-23" for the crown's shape and normals.** Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md).
+Researched 2026-12-19, revisited 2026-12-20, twice on 2026-12-21, twice on 2026-12-23, on 2026-12-26, on 2027-01-01 and on 2027-01-02. **Building #155? Start with "Styles check, 2027-01-01": #119 changed what is left to do. Then read "Revisit, 2026-12-23" for the crown's shape and normals.** **Drawing a bed? See "Bed check, 2027-01-02".** Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md).
 
 ## How the app draws today
 
@@ -289,6 +289,88 @@ Not tried: armchairs, a real tablet, and frame times.
 #### Issues
 
 None filed: the `drawing` label is at its cap (#155, #295, #311). The hollow belongs in #155. If #155 is closed without it, file it on its own.
+
+### Bed check, 2027-01-02: pillows and a duvet
+
+The cushions here were all for sofas. The bed is still a bare mattress on a box, and [bedroom.md](../catalog/bedroom.md) asks for a duvet and pillows in #121 without saying how to draw them. Four versions were drawn in the app on `main` (`47a1d10`), as a 160 and a 90 cm bed. Judged from screenshots on a desktop PC with software rendering. Two web searches found no ready method for either shape, so this rests on the prototype.
+
+| Version | Seen |
+|---|---|
+| Today | Reads as a block on a box |
+| Pillows and duvet as today's rounded cushions | Already reads as a bed, but the pillows look like foam blocks |
+| Shaped pillows, and a duvet with folds and puffs | The pillows look right. The folds hardly show, even close up, and the wavy hem looks like a mistake |
+| **Shaped pillows, plain duvet hanging over the base, top folded back** | **Best: a made bed at a glance** |
+
+**Draw a new shape for the pillow only.** The duvet is two of today's rounded boxes. Don't build folds.
+
+#### The pillow
+
+Two sheets that share their rim, on a grid of 10 × 10 steps. 400 triangles, 202 vertices, indexed, about 0.1 ms to build.
+
+```ts
+const at = (i) => Math.sin(((2 * i) / steps - 1) * (Math.PI / 2)) // steps crowd toward the rim
+const puff = ((1 - u * u) * (1 - v * v)) ** 0.4
+x = u * (width / 2 - pinch * (1 - v * v))   // the sides pull in between the corners
+z = v * (depth / 2 - pinch * (1 - u * u))
+y = puff * height * (top ? 0.75 : -0.25)    // a flatter underside, so it sits on the mattress
+```
+
+- `pinch` is 3 cm, at most 5 % of a side. The corners stay at the part's full width and depth.
+- Then centre it on its height. Every pillow measured exactly its part's size.
+- `computeVertexNormals()` works, since the sheets share their rim. It rounds the seam slightly. At the corner tips, 2 of 400 triangles get a normal that faces the wrong way; it can't be seen.
+- An even split (0.5 and −0.5) leaves the corners floating 6 cm above the mattress.
+- Give it its own `shape`. As a `'box'` without a radius it fails the edge tests.
+- It suits scatter cushions on sofas too, but those lean, and a `Part` can't be tilted today.
+
+#### The layout that worked
+
+| Part | Rule (cm) | Shade |
+|---|---|---|
+| Pillows | `modules(width − 8, 75, 1, 2, 2)`, each at most 85 wide; 43 deep, at most 30 % of the mattress; 12 high, at most the room above the mattress | 0.75 |
+| Duvet | the bed's full width, from 4 cm under the pillows' front edge to the foot; top 3 above the mattress; hem 12 below the base's top, at most half the base | 0.55 |
+| Fold at the duvet's head | 25 deep, at most 20 % of the duvet; 1.5 higher than the duvet | 0.75 |
+| Base | 2 narrower at each side and the foot, so the duvet hangs in front of it and the footprint stays the same | as today |
+
+- **Pillow count:** one up to a 120 cm bed, two from 125. Two are 60–75 wide on 130–160 beds.
+- **Small beds:** draw today's bed under 60 wide, 120 deep or 30 high. Without that limit, a 10 cm bed gets parts of negative size.
+- **Checked in Node:** in 20 646 sizes from 40 × 60 × 10 to 220 × 230 × 160, every part stays inside the bed's box.
+- Bedding takes the bed's colour, made lighter. A bed with its own bedding colour needs the optional `colour` on `Part` from [legs-and-frames.md](legs-and-frames.md).
+
+#### Cost
+
+| Bed | Parts | Triangles | Vertices |
+|---|---|---|---|
+| 160, today → best | 3 → 7 | 996 → 2 972 | 2 988 → 6 920 |
+| 90, today → best | 3 → 6 | 996 → 2 572 | 2 988 → 6 718 |
+
+The extra draw calls are the real cost. Merging parts ([performance-on-tablets.md](performance-on-tablets.md)) takes some back: the pillows and the fold share one shade.
+
+#### Tests
+
+| How it is added | Existing tests that fail (918 in `src/model` and `src/scene`) |
+|---|---|
+| A second bed style, today's bed staying first | 0, checked with the new bed switched off |
+| The default bed | 3: the part count in `templates`, the surfaces list in `surfaces`, and the edge test in `edges`, which a `shape` of its own fixes |
+
+So make it a style. Styles for beds belong to #121, which is waiting on `needs-info`.
+
+Not tried: pillows leaning on the headboard, a real tablet, frame times, low quality, and the fabric texture on the pillow (it needs coordinates from the flat grid, `u` and `v` in cm, not `writeSurfaceUvs`).
+
+#### Issues
+
+None filed: the `drawing` label is at its cap (#155, #295, #311). Issue text, for when a slot frees up:
+
+> **Title:** Draw a made bed: pillows and a duvet
+>
+> **Research:** research/drawing/soft-cushions-and-upholstery.md
+> **What:** Add a pillow piece to the drawing toolkit, and a bed style with pillows and a duvet.
+>
+> - The toolkit has a `pillow` piece with its own shape. The drawn pillow is exactly its part's size (unit test).
+> - The bed has a second style with pillows, a duvet hanging over the base, and its top folded back. Today's bed stays the default.
+> - One pillow up to 120 cm wide, two from 125 (unit tests at 90, 120, 140, 160 and 180).
+> - Every part stays inside the bed's size from 10 to 400 cm. Under 60 wide, 120 deep or 30 high, the style draws today's bed.
+> - sizes: 90–180 wide, 190–210 deep, 80–120 high; default 160 × 210 × 100.
+> - The style shows in the catalog and the gallery, and the PR has the e2e screenshot.
 
 ## What makes upholstery read as soft
 
