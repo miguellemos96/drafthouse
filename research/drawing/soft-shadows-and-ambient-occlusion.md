@@ -2,6 +2,56 @@
 
 Researched 2026-12-19. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md), [legs-and-frames.md](legs-and-frames.md) and [code-made-textures.md](code-made-textures.md).
 
+## Revisit 2027-01-02: everything together, on the new cushions
+
+The shadow code still hasn't changed. This round tried the whole plan at once, which earlier rounds had only tried in pieces: patches shaped like the outline, the two patch heights, the 2 cm rug margin and the 4 cm sun blur. It ran on the branch of #155 (PR #384, crowned cushions, still open), headless with software WebGL. The prototype isn't in the repo.
+
+### Result: the pieces work together
+
+| Scene | Today | All together |
+|---|---|---|
+| Scandi chaise sofa half on a rug, coffee table on the rug | rug looks like a raised slab; no patch under the table | rug lies flat; a small spot at every foot, a soft shade under both |
+| Modern chaise sofa, oval rug, round coffee table | a dark rectangle behind the oval rug | rug and shades follow their outlines |
+| Dining table on a rug, two chairs half on it, one off it | dark mats under the chairs, nothing under the table | the same look for all four, on the rug and off it |
+
+- Checked by eye, all three scenes: at high quality in a 7 × 4.5 m room, and at low quality in a 15 × 10 m room.
+- No speckles seen on the crowned cushions with the 4 cm blur, at that distance.
+- The lighting, sofa, style and scene tests (229, on that branch) pass unchanged.
+- Working out the patches for 40 items takes 0.7 ms, against 0.07 ms today (desktop, Node). The new number includes the rug check, but that set has only oval rugs and no item standing on one. It runs on each move of a drag.
+
+### New: today's blur greys rugs in big homes
+
+A rug is drawn 1 cm thick, the thinnest thing that lies flat in the app, so a wide blur makes it shade itself. Brightness of the middle of a bare pale rug, against the same rug with no sun shadow:
+
+| Home | Today, high | Today, low | 3 cm, both | 4 cm, both | 5 cm, both |
+|---|---|---|---|---|---|
+| 3 × 3 m | 100 % | 100 % | 100 % | 100 % | 99.6 % |
+| 5 × 4 m | 100 % | 99.9 % | 100 % | 100 % | 99.6 % |
+| 10 × 8 m | 100 % | 98.7 % | 100 % | 99.9–100 % | 99.6 % |
+| 15 × 10 m | 99.7 % | 98.1 % | 100 % | 99.9–100 % | 99.6 % |
+
+- Small, but side by side the rug in the big home on low looks greyer than it should.
+- **Keep 4 cm.** It is the widest blur tried that leaves rugs clean. This is a second reason not to go wider.
+
+### For whoever builds it
+
+- A plain item must take its corners from `rectCorners`. Joining the edges of `footprintOutline` gives the same shape in another order, and the existing test "`contactShadows`" then fails (seen this round).
+- "On or near a rug" needs the whole item list, so work out the rugs' boxes once per call, not once per item.
+- `baseOf` finds the rug an item stands on. Any other base (a lamp on a table) still gets no patch.
+- `previewShadows` in `src/scene/home.ts` passes every shown item on each move, so a dragged rug also updates the patches of its neighbours. Read from the code, not tried.
+
+### Issue text
+
+The text in the 2027-01-01 section below stands, and nothing in it is untried any more except a real tablet. Not filed: the cap of 3 is full (#155, #295, #311). #155 has an open PR with green CI, so its slot may free up next. Then file, in this order:
+
+1. Contact shadows that follow the outline (text below).
+2. Sun shadow blur in cm: 4 cm radius, 0.4 cm bias, `normalBias` kept at 1 cm. Add to its "done when": a bare rug in a 15 × 10 m home on low is as bright as with no sun shadow, within 0.5 %.
+
+### Sources (this round)
+
+- Our own renders and measurements
+- [Shadow acne and banding, three.js forum](https://discourse.threejs.org/t/shadow-acne-banding-what-i-learned/43666) (seen in search results only)
+
 ## Revisit 2027-01-01: patches that follow the outline, after the sofa styles
 
 The shadow code still hasn't changed, but #119 added sofas on legs, bun feet and plinths, in straight and L-shaped layouts. This round ran today's patches, the rule noted so far and a new version side by side in the app (headless, software WebGL, high quality), on sofas, oval tables and an oval rug. The prototype isn't in the repo.
