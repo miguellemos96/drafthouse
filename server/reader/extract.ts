@@ -170,8 +170,10 @@ const fromJsonLd = (item: JsonObject): Partial<Product> => {
 // ── Meta tags ───────────────────────────────────────────────────────
 
 const fromMeta = (root: HTMLElement): Partial<Product> => {
+  // Searched once: each search walks the whole page, which adds up on a huge one (#348).
+  const tags = root.querySelectorAll('meta')
   const meta = (key: string) => {
-    for (const tag of root.querySelectorAll('meta')) {
+    for (const tag of tags) {
       if ((tag.getAttribute('property') ?? tag.getAttribute('name')) === key) {
         const content = text(tag.getAttribute('content'))
         if (content) return content
