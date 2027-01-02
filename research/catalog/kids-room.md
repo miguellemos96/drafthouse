@@ -1,13 +1,13 @@
 # Kids' room
 
-Researched 2026-12-20 (two passes) and 2026-12-23 (third and fourth passes); fifth pass 2026-12-26 (inside measurements of bunk and trundle beds); sixth pass 2027-01-01 (drawing rules for the cot and the trundle bed). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, Carrefour, El Corte Inglés and MediaMarkt (see Sources). Typical market ranges, not a standard. For beds, width is the short side and depth the long side, as in the app's `bed`.
+Researched 2026-12-20 (two passes) and 2026-12-23 (third and fourth passes); fifth pass 2026-12-26 (inside measurements of bunk and trundle beds); sixth pass 2027-01-01 (drawing rules for the cot and the trundle bed); seventh pass 2027-01-02 (children's table and chair, toy storage). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, Carrefour, El Corte Inglés and MediaMarkt (see Sources). Typical market ranges, not a standard. For beds, width is the short side and depth the long side, as in the app's `bed`.
 
 ## What the app has
 
 From `src/model/templates.ts`:
 
 - `bed` (160 × 210 × 100): frame, mattress and headboard. Resized to 95 × 200 it gives a plain single bed, nothing more.
-- `desk`, `chair`, `shelf`, `wardrobe`: adult pieces; a resized chair or desk does not keep a child's proportions (seat 30, table 48).
+- `desk`, `chair`, `shelf`, `wardrobe`: adult pieces; a resized desk is untested; a resized chair or table does work at most children's sizes (see the seventh pass).
 
 Nothing for bunk beds, loft beds, trundle beds, cots, changing tables, toy storage or children's tables and chairs. No open or closed issues cover them.
 
@@ -42,7 +42,7 @@ Bunk and loft mattresses are thin: 11–20 thick, set by the guard rail.
 Rules of thumb that matter for the plan:
 
 - A bunk or loft bed needs at least 60–80 between the top mattress and the ceiling; with a 250 ceiling the full-height bunk (about 160) is the limit.
-- Children's furniture keeps its proportions at small sizes: seat 30, table 48. A resized adult chair or desk gets them wrong, which is why these need their own templates.
+- Children's furniture keeps its proportions at small sizes: seat 30, table 48. The seventh pass found that the app's chair and table keep them at most sizes, so they need a catalog card, not their own templates.
 - Cots sit 10–20 off the wall of a bed or with a side removed against it (co-sleeping).
 
 ## Second pass: desk, books, toys and a high chair
@@ -226,6 +226,75 @@ The app has no new children's piece since the fifth pass. Only the IKEA SNIGLAR 
 - Sizes: classic 64–81 × 122–145 × 79–90, default 66 × 124 × 80; bedside 55–67 × 80–92 × 70–92, default 65 × 84 × 80.
 - Tests: 15 bars a side at 124 long and 18 at 145; bars keep their thickness; the base stays at 24 when the cot is 80 or taller.
 
+## Seventh pass (2027-01-02): children's table and chair, and toy storage
+
+The app has no new children's piece since the sixth pass. All eleven IKEA pages tried were opened, but four stop before their sizes. Other sizes come from search summaries. Rules marked "worked out" are ours.
+
+**Children's table and chair: sizes**
+
+| Seen | W × D × H | Seat | Page opened |
+|---|---|---|---|
+| Table, sold with two chairs | 63 × 48 × 45 | – | yes |
+| Its chair | not stated | 28 × 28, 28 high | yes |
+| Table | 83 × 58 × 48 | – | yes |
+| Tables | 76 × 50 and 77 × 55 | – | yes, height cut off |
+| Table (Mexican listing) | 60 × 60 × 52 | – | no |
+| Chair | not stated | 28 × 26, 29 high | no |
+| Chair | 27 × 28 × 54 | not stated | no |
+
+**They need no template of their own.** The first table says a resized adult chair gets the proportions wrong. Checked by running today's `chair` and `table` from `src/model/templates.ts` at these sizes:
+
+| Template at | Result |
+|---|---|
+| `chair` 28 × 28 × 54 | seat top at 29.7, legs 4: right |
+| `chair` 35 × 26 × 55 | seat top at 30.3: right |
+| `chair` 39 × 36 × 67 | seat top at 36.9, about 7 too high: a high-backed child's chair is the only one that goes wrong |
+| `table` 63 × 48 × 45 | top 4 thick, legs 4.8: fine |
+| `table` 83 × 58 × 48 | legs 5.8: fine, and the rounded outline gives the soft corners |
+
+What is missing is a way to find them: a catalog card that starts at a child's size. Today only a measured template can have that, because a style's `start` must name a layout (`Style` in `src/model/templates.ts`).
+
+**The change that unblocks the most pieces**
+
+Make `layout` optional in a style's `start`. The dining note's ninth pass found the same. The catalog code already copes with a missing one (`styleStart` and `entry` in `src/model/catalog.ts`). Pieces waiting for it:
+
+- children's table and chair (here);
+- wall-hung hall console and door shoe cabinet ([hallway-and-storage.md](hallway-and-storage.md));
+- high bar table ([dining.md](dining.md));
+- floating shelf, a `wall-panel` at 80 × 23 × 4 ([hallway-and-storage.md](hallway-and-storage.md)).
+
+It is small enough to go inside the first of those issues rather than have its own. The wall-hung ones also want a mount and a start height there.
+
+**Toy storage with boxes**
+
+| Seen W × D × H | Boxes | Page opened |
+|---|---|---|
+| 34 × 44 × 56 | 2 of 42 × 30 × 10 and 2 trays of 42 × 30 × 5 | yes |
+| 46 × 30 × 94 | 6 of 42 × 30 × 10 | yes |
+| 46 × 30 × 94 | 2 of 42 × 30 × 23 and 2 of 42 × 30 × 10 | yes |
+| 46 × 30 × 145 | 4 of 42 × 30 × 23 and 2 of 42 × 30 × 10 | yes |
+| 44 × 30 × 91, 93 × 44 × 52, 94 × 44 × 91 | not seen | no |
+
+- **Two directions, one box.** The box is 42 × 30. A frame 44 deep shows its 30 side; a frame 30 deep shows its 42 side. So one column is 34 wide when deep and 46 wide when shallow.
+- **Columns (worked out):** the thin cube shelf's rule, `modules(width − 3, 32.5, …, 1.5)`, gives one column at 34, 44 and 46, and three at 93, 94 and 99. No page states a column count.
+- **Rows (worked out):** one box per 24 of height gives two at 56, four at 94 and six at 145. The last two match the box counts of two of the opened pages.
+- **Box face:** the row's height minus a gap of about 3, at most 23. Boxes hang on rails, so a gap shows above each one.
+- **Against the cube shelf:** same sides and uprights, but no shelf boards, and a box front in every cell. So it is a third style of the cube shelving template drafted in [hallway-and-storage.md](hallway-and-storage.md), once that exists.
+- **Colour:** parts are shades of the item's one colour, so white frames with coloured boxes have to wait for fixed part colours ([living-room.md](living-room.md)).
+
+**Ready to file: children's table and chair**
+
+- Title: "Add children's sizes of the table and chair to the catalog".
+- Needs: an optional `layout` in a style's `start`. Best after #120, which gives the chair and the table their styles.
+- Sizes: table 60–83 × 48–60 × 45–52, default 63 × 48 × 45, rounded; chair 27–39 × 26–36 × 54–67, default 28 × 28 × 54.
+- Tests: the cards start at these sizes; the child's chair keeps its seat at 30 or lower at 67 high; adult pieces are unchanged.
+
+**Ready to file after cube shelving: toy storage**
+
+- Title: "Draw toy storage: a frame with pull-out boxes".
+- Sizes: 34–99 × 30–44 × 52–145, default 99 × 44 × 56.
+- Tests: one column at 34 and 46, three at 99; two rows at 56, four at 94, six at 145; box faces never above 23; a gap above every box.
+
 ## Gaps and what was filed
 
 Nothing filed this round: catalog issues are at the cap of 5 (#147, #148, #149, #150, #153).
@@ -235,8 +304,8 @@ Nothing filed this round: catalog issues are at the cap of 5 (#147, #148, #149, 
 | Bunk bed (with loft bed as a style) | the defining kids' room piece in small Spanish flats; posts, rails and a ladder are new part shapes | file first when a slot opens |
 | Trundle bed (cama nido) | very common in Spain for a guest or sibling bed; a box base with a second bed below | file second, as its own template (see the sixth pass) |
 | Cot | the first piece in any baby room; barred sides are a new part shape | file third |
-| Children's table and chair | cheap, common, quick to draw, but useless resized from the adult pieces | a small issue when a slot opens |
-| Toy storage with boxes | very common; close to cube shelving from the hallway note | as a shelf style together with cube shelving |
+| Children's table and chair | cheap and common; the adult pieces draw right at most of these sizes, but no card starts there | a small issue after #120: child's sizes as styles |
+| Toy storage with boxes | very common; close to cube shelving from the hallway note | as a style of cube shelving, after it |
 | Changing table | baby room only; close to the chest of drawers in the bedroom note | as a chest of drawers style |
 | Children's desk | school-age rooms; lower than the adult desk | with the children's table and chair |
 | Toy chest | common, a lidded box | with the outdoor storage box as one lidded-box template |
@@ -252,8 +321,12 @@ Fifth pass (2026-12-26): nothing filed, still at the cap of 5 (same issues). The
 
 Sixth pass (2027-01-01): nothing filed, still at the cap of 5 (same issues). The trundle bed and the cot are ready to file too, in that order after the bunk bed.
 
+Seventh pass (2027-01-02): nothing filed, still at the cap of 5 (same issues). Order when slots open: bunk bed, trundle bed, cot, children's table and chair, toy storage. The last two are small once #120 and cube shelving are in.
+
 ## Sources
 
+- Seventh pass, tables and chairs: [IKEA LÄTT](https://www.ikea.com/es/es/p/latt-mesa-para-ninos-con-2-sillas-blanco-pino-50178411/), [FLISAT 83 × 58 × 48](https://www.ikea.com/es/es/p/flisat-mesa-para-ninos-50298418/), [SUNDVIK table](https://www.ikea.com/es/es/p/sundvik-mesa-para-ninos-blanco-10201673/), [MAMMUT table](https://www.ikea.com/es/es/p/mammut-mesa-para-ninos-interior-exterior-blanco-50365177/) (all four opened), [SUNDVIK chair](https://www.islas.ikea.es/menorca/es/pd/sundvik-silla-para-ninos-blanco-art-60196358), [Leroy Merlin chair 27 × 28 × 54](https://www.leroymerlin.es/productos/silla-infantil-star-de-madera-color-blanco-de-54x27x28cm-83855520.html); the 60 × 60 × 52 table is from a Mercado Libre listing seen in a search summary
+- Seventh pass, toy storage: [IKEA TROFAST 34 × 44 × 56](https://www.ikea.com/mx/es/p/trofast-comb-almacenaje-con-cajas-bandejas-s19575521), [46 × 30 × 94, six boxes](https://www.ikea.com/es/en/p/trofast-storage-combination-with-boxes-white-white-s19606688), [46 × 30 × 94, four boxes](https://www.ikea.com/es/en/p/trofast-storage-combination-with-boxes-white-white-red-s99575193), [46 × 30 × 145](https://www.ikea.com/es/en/p/trofast-storage-combination-with-boxes-white-light-green-grey-grey-blue-s99478724) (all four opened); the 91 and 52 high ones are from search summaries of islas.ikea.es
 - Sixth pass, cots: [IKEA SNIGLAR](https://www.ikea.com/es/es/p/sniglar-cuna-haya-30248537/) (opened), [IKEA SMÅGÖRA](https://www.islas.ikea.es/lagomera/es/pd/smagora-cuna-blanco-art-50461230), [El Corte Inglés Micuna Mountain](https://www.elcorteingles.es/bebes/A51116191-cuna-con-opcion-colecho-120-x-60-cm-micuna-mountain), [Micuna Over the Rainbow](https://www.elcorteingles.es/bebes/A43689543-cuna-60-x-120-cm-micuna-over-the-rainbow-blanco), [Micuna Clara](https://www.elcorteingles.es/bebes/A52392022-crudo-pr-cuna-clara-120-x-60-cm-micuna/), [ManoMano: choosing a cot](https://www.manomano.es/consejos/como-elegir-una-cuna-8299). The search summary did not always say which page a figure came from; check before filing.
 - Sixth pass, trundle beds: [Sklum Kelly Kids 97 × 196 × 162](https://www.sklum.com/es/comprar-camas-infantiles/104293-cama-de-madera-para-colchon-de-90-cm-kelly-kids.html?id_c=207505), [MediaMarkt Tibet](https://www.mediamarkt.es/es/product/_cama-nido-miroytengo-juvenil-tibet-90x190-cm-melamina-contemporaneo-202-cm-melamina-blanco-174079039.html), [Leroy Merlin Elliot 199 × 96 × 65](https://www.leroymerlin.es/productos/mobelcenter-cama-nido-juvenil-elliot-2-camas-1-cajon-1-estante-color-blanco-artik-y-blanco-velho-ancho-199cm-x-fondo-96cm-x-alto-65cm-1383-93213201.html). The summary did not name the 41 and 90 high ones, so find their pages before relying on them.
 - Fifth pass, bunk beds: [IKEA KURA](https://www.ikea.com/es/en/p/kura-reversible-bed-white-pine-80253809/) (opened), [IKEA TUFFING](https://www.islas.ikea.es/menorca/es/pd/tuffing-litera-con-somier-90cm-gris-oscuro-art-00239233), [Carrefour wooden bunk](https://www.carrefour.es/litera-madera-blanca-90x190cm/8435437117557/p), [Carrefour metal bunk Adam](https://www.carrefour.es/litera-adam-90-x-190-cm-metal-blanco/3701577628945/p), [Spanish paediatricians: bunk beds](https://enfamilia.aeped.es/printpdf/prevencion/literas), [Colchonexpres: bunk bed guide](https://www.colchonexpres.com/blog/seguridad-litera-infantil/amp). The search summary did not always say which shop a figure came from; check before filing.
