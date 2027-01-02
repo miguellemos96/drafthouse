@@ -1,6 +1,6 @@
 # Kitchen
 
-Researched 2026-12-19; second pass 2026-12-20; third pass 2026-12-21 (under-counter fridges, wine coolers, chest freezers, pantry cabinets); fourth pass 2026-12-23 (boilers, water heaters, hood types, taps, bins, worktop appliances); fifth pass 2026-12-26 (front heights, drawer stacks, handles, hob sizes, breakfast bars, mini kitchens); sixth pass 2026-12-29 (worktop as part of the base unit, wall units, inset sinks). Sizes are width × depth × height in cm, from product pages and spec sheets of IKEA, Leroy Merlin, Obramat, El Corte Inglés, MediaMarkt and appliance makers (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20; third pass 2026-12-21 (under-counter fridges, wine coolers, chest freezers, pantry cabinets); fourth pass 2026-12-23 (boilers, water heaters, hood types, taps, bins, worktop appliances); fifth pass 2026-12-26 (front heights, drawer stacks, handles, hob sizes, breakfast bars, mini kitchens); sixth pass 2026-12-29 (worktop as part of the base unit, wall units, inset sinks); seventh pass 2027-01-02 (corner units, tall units and dishwasher ready to file). Sizes are width × depth × height in cm, from product pages and spec sheets of IKEA, Leroy Merlin, Obramat, El Corte Inglés, MediaMarkt and appliance makers (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -238,8 +238,76 @@ So each unit draws its own slab, the full width of the unit. Slabs of units side
 - No shop page gives the worktop overhang. The 2 used here is a 62–63 deep worktop minus a unit that is 60–61.8 deep with its fronts.
 - No height found for the upstand at the back of a worktop, so it is left out.
 
+## Seventh pass (2027-01-02)
+
+Still no kitchen units in `src/model/templates.ts`; nothing filed (catalog issues at the cap of 5: #147, #148, #149, #150, #153). This pass prepared what comes after the base unit, wall unit and sink: corners, tall units and the dishwasher.
+
+### A corner doesn't need an L shape
+
+Checked by running `itemsClash` and `dropAt` from `src/model/` on plain boxes of these sizes, with two runs meeting at a right angle:
+
+| Case | Result |
+|---|---|
+| 128 × 62 corner unit, next run starting 62 from the corner | no clash: the next run covers the blind part and the two only touch |
+| The same, next run 1.5 too close | clash, so a wrong corner shows up |
+| 67 × 37 corner wall unit, next wall unit 60 × 37 | no clash |
+| 80 × 50 sink dropped on the 128 corner unit | stands at 92 |
+| Microwave dropped on a 208 tall unit | goes to the top, 208: an item never goes into an opening |
+
+So the common blind corner unit is a plain rectangle with its door on one side, and the worktops of the two runs still meet. Only the less common L-shaped corner unit (about 90 × 90) would need a measured template with two footprint rectangles; no size for it was found in Spain or Portugal, so skip it.
+
+### Sizes
+
+| Kind | Common styles and what sets them apart | Typical W × D × H | Default | Parts |
+|---|---|---|---|---|
+| Corner base unit, blind | one door, the rest hidden behind the next run; sold for a left or a right corner | 97–128 × 58–68 × 77–80 carcass + plinth | 128 × 62 × 92 with worktop | as the base unit, one door, one plain blind front |
+| Corner wall unit | one door and a blind part | 60–67 × 35–37 × 77–102 | 67 × 37 × 80 | carcass, one door, blind front |
+| Tall unit, pantry | one or two doors, one above the other | 40–60 × 35 or 58–62 × 200–228 | 60 × 60 × 208 | carcass, plinth, doors, handles |
+| Tall unit, oven and microwave | the two appliances stacked at working height, a door below and one above | 60 × 58–62 × 200–228; the two appliances take about 98 together, or 83 with a compact oven | 60 × 60 × 208 | carcass, plinth, 2 doors, oven front, microwave front |
+| Dishwasher, freestanding | flat front with a control strip at the top; slim one 45 wide | 45 or 60 × 60 × 84.5–85 | 60 × 60 × 85 | body, flat door, control strip, handle |
+
+- **Dishwasher under a worktop:** shops say the lid comes off to fit under a low worktop. In the app the base unit draws its own worktop, so a dishwasher in a run shows a gap in the slab. A dishwasher front on the base unit solves it, as the oven front does.
+
+### Ready to file
+
+**Corner units.** Title: Draw kitchen corner units: base and wall, left and right
+
+- **What:** a corner option of the base unit and of the wall unit, not new templates.
+- **Sizes:** base 95–130 × 60–68 × 85–95, default 128 × 62 × 92; wall 60–70 × 35–40 × 35–105, default 67 × 37 × 80.
+- **Parts:** the door fills the open side; the blind side gets one plain front with no handle, as wide as the next run is deep (62 for the base, 37 for the wall).
+- **Left and right:** a mirror of the parts, as the sofa's layouts do. The footprint is the whole rectangle in both.
+- **Tests:** the blind front is on the named side; the door never falls behind the next run; two runs meeting at the corner don't clash.
+- Blocked by the base unit and the wall unit.
+
+**Tall unit.** Title: Draw a tall kitchen unit: pantry, oven and microwave
+
+- **Sizes:** 40–60 × 35–62 × 200–230; default 60 × 60 × 208.
+- **Pantry style:** two doors, one above the other, split at about 60% of the height (our estimate); two side by side only when it is wider than 60.
+- **Oven and microwave style:** dark fronts of 60 and 38, drawn on the unit, not separate items. The oven starts at about 70 (our estimate); the doors take what is left above and below, so a taller unit gets taller doors, never a stretched oven.
+- **Tests:** fronts add up to the height above the plinth; the appliance fronts keep their heights from 200 to 230; every part stays inside the size.
+- **Blocked by:** nothing, but it should share the base unit's plinth, fronts and handles.
+
+**Dishwasher.** Title: Draw a dishwasher: freestanding, and as a base unit front
+
+- **Sizes:** 45 or 60 × 55–60 × 82–87; default 60 × 60 × 85.
+- **Parts:** the `washer` body with a flat full-width door, a control strip about 10 high (our estimate) and a bar handle, instead of the round door.
+- **Front style:** the same front on the base unit, under its worktop.
+- **Tests:** no round part; the strip keeps its height at any size; every part stays inside the size.
+- The front style is blocked by the base unit.
+
+### Not settled
+
+- The height of an oven in a tall unit: guides advise on it, but the pages couldn't be opened and the summaries mix it up with ovens under a worktop.
+- The height of a boiler or water heater on the wall: no figure found. Lining its underside up with the wall units (142) keeps it under a 250 ceiling (213 for a 71 high boiler).
+
+**Order to file when slots open:** base unit with its worktop, wall unit, kitchen sink, tall unit, corner units, dishwasher, boiler and water heater, fridge styles. The tall unit moves ahead of the corner because it depends on nothing and nearly every new kitchen has one (our judgment, no sales figures).
+
 ## Sources
 
+- Seventh pass: sizes come from search summaries of these pages; none could be opened.
+- Seventh pass, corners: [IKEA METOD corner base, 128 × 60 × 80](https://www.islas.ikea.es/lapalma/es/pd/metod-armario-bajo-esquinero-ac-extraible-blanco-spr-19585110), [IKEA METOD corner base frame](https://www.islas.ikea.es/lapalma/en/pd/metod-base-corner-cabinet-frame-art-40596748), [IKEA METOD corner wall unit](https://www.islas.ikea.es/lagomera/es/pd/metod-aprdesq-bld-blanco-blanco-spr-09409198), [Leroy Merlin Portugal corner base 97 × 58 × 77](https://www.leroymerlin.pt/produtos/modulo-inferior-de-canto-delinia-97x58x77cm-branco-436297.html)
+- Seventh pass, tall units: [Siemens on oven height](https://www.siemens-home.bsh-group.com/es/inspiracion/blog/a-que-altura-instalar-el-horno), [Siemens on compact ovens](https://www.siemens-home.bsh-group.com/es/inspiracion/blog/horno-compacto-medidas), [PcComponentes oven sizes](https://www.pccomponentes.com/hornos-guia-dimensiones)
+- Seventh pass, dishwashers: [Siemens dishwasher sizes](https://www.siemens-home.bsh-group.com/es/inspiracion/blog/medidas-lavavajillas), [Qubbos dishwasher sizes](https://qubbos.es/blogs/lavavajillas/medidas-de-un-lavavajillas)
 - Sixth pass, worktops: [laminate 180 × 63 × 2.8](https://www.leroymerlin.es/productos/encimera-de-cocina-laminada-basic-blanco-mate-180x63-cm-espesor-28mm-17521245.html), [laminate 360 × 62 × 3.8](https://www.leroymerlin.es/productos/encimera-de-cocina-laminada-chester-blanco-brillo-360x62-cm-espesor-38mm-17548846.html), [compact 360 × 63 × 1.3](https://www.leroymerlin.es/productos/encimera-de-cocina-laminada-compacta-milos-roble-romance-mate-360x63-cm-espesor-13mm-87827293.html), [Portugal, laminate 366 × 62 × 3.8](https://www.leroymerlin.pt/produtos/tampo-de-bancada-imitacao-madeira-hictory-frida-366x62x3-8cm-84630290.html), [Portugal, solid wood 200 × 65 × 2.6](https://www.leroymerlin.pt/produtos/tampo-de-bancada-madeira-macica-faia-200x65x2-6-cm-cando-18894043.html), [IKEA laminate](https://www.islas.ikea.es/tenerife/es/pd/ekbacken-encimera-marron-art-10442984)
 - Sixth pass, wall units and hanging height: [IKEA wall cabinet frame sizes](https://www.islas.ikea.es/ibiza/en/pd/metod-wall-cabinet-frame-art-60205522), [IKEA wall unit with two glass doors](https://www.islas.ikea.es/lagomera/es/pd/metod-aprd-bld-2ptvdr-blanco-hueso-spr-89394980), [IKEA horizontal wall unit](https://www.islas.ikea.es/lagomera/es/pd/metod-armario-pared-horiz-2puertas-vidrio-blanco-blanco-spr-79394508), [Obramat kitchen sizes](https://www.obramat.es/asesoramiento-profesional/consejos-y-guias-de-instalacion/recomendaciones-pro/guia-de-medidas-para-crear-una-cocina-funcional-y-espaciosa.html), [Cedreo kitchen sizes](https://cedreo.com/es/blog/medidas-cocina/), [Planner 5D worktop height](https://planner5d.com/blog/es/altura-encimera-de-cocina/)
 - Sixth pass, sinks: [Cata 50 × 40 bowl](https://www.lacoop.es/cata-cbp-50-40-fregadero-bajo-encimera-1-cubeta-55-cm-acero-inoxidable.html), [Cata 40 × 40 bowl](https://www.lacoop.es/cata-cbp-40-40-fregadero-bajo-encimera-1-cubeta-45-cm-acero-inoxidable.html), [Leroy Merlin 56 × 48](https://www.leroymerlin.es/productos/fregadero-cocina-delinia-eleki-enrasado-1-seno-con-sifon-48x56-cm-acero-inox-mueble-a-partir-de-60-cm-91329345.html), [Leroy Merlin 78 × 43.5 with drainer](https://www.leroymerlin.es/productos/fregadero-cocina-delinia-azores-sobre-encimera-1-seno-escurridor-43-5x78-cm-acero-inox-mueble-a-partir-de-45-cm-82433591.html), [Portugal, 86 × 50 with drainer](https://www.leroymerlin.pt/produtos/lava-louca-delinia-semidueto-elbe-86x50cm-preto-82314094.html), [Portugal, 79 × 50 with drainer](https://www.leroymerlin.pt/produtos/lava-louca-1-cuba-com-escorredor-79cm-x-50-cm-aco-inoxidavel-alveus-line-80-17338244.html), [Obramat two bowls 79 × 50](https://www.obramat.es/productos/fregadero-de-cocina-2-senos-teka-cuadrado-79-x-50-x-16-cm-10736712.html)

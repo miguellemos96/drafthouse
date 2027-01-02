@@ -1,6 +1,6 @@
 # Legs and frames
 
-Researched 2026-12-19, revisited 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26 and 2027-01-01. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [soft-cushions-and-upholstery.md](soft-cushions-and-upholstery.md).
+Researched 2026-12-19, revisited 2026-12-20, 2026-12-21, 2026-12-23, 2026-12-25, 2026-12-26, 2027-01-01 and 2027-01-02. Builds on [rounded-and-bevelled-boxes.md](rounded-and-bevelled-boxes.md) and [soft-cushions-and-upholstery.md](soft-cushions-and-upholstery.md).
 
 ## How the app draws today
 
@@ -366,6 +366,67 @@ Today every styled sofa has four feet in its main rectangle, whatever its width.
 3. Contact patches that follow the feet.
 4. Rails, as part of the styles in #120. Middle feet with the next sofa change.
 
+### Revisit, 2027-01-02: a wooden bed on legs, tried in the app
+
+[bedroom.md](../catalog/bedroom.md) lists a scandi bed: thin side rails, tapered legs, a slatted or plain headboard. Today's bed is a solid box down to the floor. The new one was drawn in a scratch copy of the app (`47a1d10`), 160 and 90 cm wide, with a plain and a slatted headboard, bare and with the bedding from [soft-cushions-and-upholstery.md](soft-cushions-and-upholstery.md). Judged from screenshots on a desktop PC with software rendering.
+
+**It needs no new toolkit piece.** Both headboards read well. The floor showing under the bed is what makes the room feel lighter.
+
+#### Parts, from today's pieces
+
+| Part | Rule (cm) |
+|---|---|
+| Side rails and foot rail | 3 thick, 14 tall (at most half the rail's top). Top at 30, or 30 % of the height. The foot rail fits between the side rails |
+| Board under the mattress | 2 thick, between the rails, right under the mattress. Without it you could see up into the bed |
+| Front legs | the two front legs of `legs(size, 6, rail bottom, 'box', { inset: 2, taper: 0.6, splay: 3 })` |
+| Headboard posts | 5 × 5, from the floor to the full height. They are the back legs, so don't draw back legs as well |
+| Plain headboard | 2.5 thick, between the posts, from the rails' bottom to 2 below the posts' top |
+| Slatted headboard | level boards, 10 tall and 2 thick, one per 16 of height: `floor((height − rail bottom − 2) / 16)` |
+| Mattress | sunk 4 into the rails, 1 clear of them all round. Its top stays at half the height, as today |
+| Bedding | as wide as the space between the rails, with its hem just inside them. Here the duvet must not hang over the outside |
+
+- All the wood uses one shade, except the board underneath.
+- Small beds: fall back to today's bed under 60 wide, 120 deep or 30 high, as for bedding.
+- **Checked in Node:** 76 125 sizes from 60 × 120 × 30 to 400 × 400 × 400, for each version. Every part has a positive size and stays inside the bed's box. For the splayed legs the check allowed 1.2 cm, since it measures the leg's box and not its narrower foot.
+- **Middle leg:** IKEA says beds from 140 wide need a middle beam. It can't be seen from normal views, so don't draw it.
+
+#### Cost
+
+| Bed | Parts at 160 × 205 × 90 | Triangles | Vertices |
+|---|---|---|---|
+| Today | 3 | 996 | 2 988 |
+| On legs, plain headboard | 10 | 1 560 | 4 680 |
+| On legs, slatted headboard | 13 | 1 884 | 5 652 |
+| Slatted, with bedding | 17 | 3 860 | 9 584 |
+
+The cost is draw calls, not triangles. Merged by surface and shade, the 17 parts would become 5. A taller slatted headboard adds a part every 16 cm.
+
+#### What still looks wrong
+
+The whole floor under the bed is a flat dark mat, the same problem as under open frames. It is more noticeable here, because a bed covers so much floor. The contact patch rule in [soft-shadows-and-ambient-occlusion.md](soft-shadows-and-ambient-occlusion.md) should fix it; it wasn't tried on this bed.
+
+#### Tests
+
+With this bed as the default, 5 of 918 model and scene tests fail. They pin today's bed: its part count and order, its surfaces, its edges and its 20 cm mattress. So add it as a second style, with today's first. Bed styles belong to #121, which is waiting on `needs-info`.
+
+Not tried: a real tablet, frame times, low quality, upright slats, and a metal frame.
+
+#### Issues
+
+None filed: the `drawing` label is at its cap (#155, #295, #311). Issue text, for when a slot frees up:
+
+> **Title:** Draw a wooden bed on legs, with a plain or slatted headboard
+>
+> **Research:** research/drawing/legs-and-frames.md
+> **What:** Two bed styles with rails, tapered front legs and a headboard on posts.
+>
+> - The bed has two new styles, one per headboard. Today's bed stays the default.
+> - The mattress top is at the same height as in today's bed.
+> - The slats keep their size, and a taller headboard gets more of them (unit tests at 80, 100 and 120 high).
+> - Every part stays inside the bed's size from 10 to 400 cm. Under 60 wide, 120 deep or 30 high, the styles draw today's bed.
+> - sizes: 90–180 wide, 190–210 deep, 80–120 high; default 160 × 205 × 90.
+> - The styles show in the catalog and the gallery, and the PR has the e2e screenshot.
+
 ## What makes legs and frames read right
 
 | Cue | What it is | Why it matters |
@@ -452,6 +513,7 @@ A sofa's seat height stays its `seatHeight`: raising it on legs shortens the bas
 
 ## Sources
 
+- [Slatted bases and middle beams, IKEA](https://www.ikea.com/nl/en/customer-service/knowledge/articles/27d69g5b-c31f-4e05-8965-35bc71f22534.html) and [Why are slatted bases sold separately, IKEA](https://www.ikea.com/fi/en/customer-service/knowledge/articles/18f37d0f-9e18-4b20-b5ef-fge28e744ef7.html): a middle beam from 140 cm wide (read as search summaries)
 - Rail heights and knee room, from search summaries, not read in full: [Refined Space](https://refinedspace.net/furniture/dining-table-dimensions/), [Richard F. Gentry](https://www.richardfgentry.com/post/how-do-you-place-dining-table-legs-for-stability), [SizeMarker, accessible tables](https://www.sizemarker.com/blog/ada-clearance-dimensions-furniture)
 - Middle feet under long sofas, from search summaries, not read in full: [Sofa Reality](https://sofareality.world/problems/sagging-in-middle), [Kuki, sectional sofa legs](https://www.gdkuki.com/Metal-Furniture-Legs-for-Sectional-Sofas-End-Legs-Corner-Supports-and-Center-Feet-id08271235.html)
 - [TubeGeometry](https://github.com/mrdoob/three.js/blob/dev/src/geometries/TubeGeometry.js) and [CurvePath](https://github.com/mrdoob/three.js/blob/dev/src/extras/core/CurvePath.js) source, three.js: rings evenly spaced along the path (read in our installed copy)

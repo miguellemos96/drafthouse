@@ -281,3 +281,84 @@ describe('reads in flight across all visitors (#142)', () => {
     expect(inFlight.size()).toBe(0)
   })
 })
+
+describe('one visitor’s share of the reads (#330)', () => {
+  const PRODUCT = '<meta property="og:title" content="Sofa">'
+  const RATE_LIMITED = { status: 429, json: { error: 'rate-limited' } }
+
+  /** `slow.example` answers only once `open()` is called; every other shop answers at once. */
+  const slowShop = () => {
+    let open!: () => void
+    const gate = new Promise<void>((done) => (open = done))
+    const fetchOnce: FetchOnce = async (url) => {
+      if (url.hostname === 'slow.example') await gate
+      return html(PRODUCT)
+    }
+    return { fetchOnce, open }
+  }
+
+  it('one client with 4 slow reads in flight does not stop another client from reading', async () => {
+    const { fetchOnce, open } = slowShop()
+    const deps = fakeDeps({}, { fetchOnce, inFlight: createInFlightLimit(MAX_READS_IN_FLIGHT) })
+    const slow = Array.from({ length: 4 }, (_, i) => readLink({ url: `https://slow.example/${i}` }, '203.0.113.1', deps))
+    try {
+      expect(await readLink({ url: 'https://shop.example/p/1' }, '198.51.100.9', deps))
+        .toMatchObject({ status: 200, json: { name: 'Sofa' } })
+    } finally {
+      open()
+    }
+    const [first, ...rest] = await Promise.all(slow)
+    expect(first).toMatchObject({ status: 200, json: { name: 'Sofa' } })
+    expect(rest).toEqual([RATE_LIMITED, RATE_LIMITED, RATE_LIMITED])
+  })
+
+  it('a second read at once from the same IPv6 /64 is refused without counting, and goes ahead once the first ends', async () => {
+    const { fetchOnce, open } = slowShop()
+    const allow = createRateLimiter()
+    const inFlight = createInFlightLimit(MAX_READS_IN_FLIGHT)
+    const deps = fakeDeps({}, { fetchOnce, inFlight, allow })
+    const first = readLink({ url: 'https://slow.example/1' }, '2a01:4f8:1:2::1', deps)
+    const second = await readLink({ url: 'https://shop.example/p/1' }, '2a01:4f8:1:2::2', deps)
+    open()
+    await first
+    expect(second).toEqual(RATE_LIMITED)
+    expect(allow.size('2a01:4f8:1:2::1')).toBe(1)
+    expect(inFlight.size()).toBe(0)
+    expect(await readLink({ url: 'https://shop.example/p/1' }, '2a01:4f8:1:2::2', deps)).toMatchObject({ status: 200 })
+  })
+})
+
+describe('one deadline for the whole read (#330)', () => {
+  const PAGE = 'https://shop.example/p/1'
+  const timed = async (deps: ReadLinkDeps) => {
+    const started = performance.now()
+    const result = await readLink({ url: PAGE }, IP, deps)
+    return { result, elapsed: performance.now() - started }
+  }
+
+  it('the photo gets only the time the page left, and the product comes back without colour', async () => {
+    const fetched: string[] = []
+    const deps = fakeDeps({}, {
+      deadlineMs: 2000,
+      limits: { maxRedirects: 3, timeoutMs: 4000, maxBytes: 1_000_000 },
+      fetchOnce: async (url) => {
+        fetched.push(url.pathname)
+        if (url.pathname === '/s.png') return new Promise<RawResponse>(() => {})
+        return html('<meta property="og:title" content="Sofa"><meta property="og:image" content="/s.png">')
+      },
+    })
+    const { result, elapsed } = await timed(deps)
+    expect(fetched).toEqual(['/p/1', '/s.png'])
+    expect(result).toEqual({
+      status: 200, json: { name: 'Sofa', photoUrl: 'https://shop.example/s.png', templateGuess: 'sofa' },
+    })
+    expect(elapsed).toBeLessThan(3500)
+  }, 15_000)
+
+  it('reading the product stops at the deadline, before its own 3 seconds are up', async () => {
+    const nested = '<html><head><title>Oak sofa</title></head><body>' + '<i>x<u>x'.repeat(30_000) + '</body></html>'
+    const { result, elapsed } = await timed(fakeDeps({ [PAGE]: () => html(nested) }, { deadlineMs: 500 }))
+    expect(result).toEqual({ status: 504, json: { error: 'timeout' } })
+    expect(elapsed).toBeLessThan(2500)
+  }, 15_000)
+})

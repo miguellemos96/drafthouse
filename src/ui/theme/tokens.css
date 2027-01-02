@@ -145,4 +145,31 @@
 
   /* Shadows */
   --shadow-panel: 0 4px 16px rgba(0, 0, 0, 0.35);
+
+  /* Layout: a phone has no bars, so the view fills the window */
+  --top-bar-height: 0px;
+  --status-bar-height: 0px;
+  --panel-top: 52px;
+  --panel-bottom: 12px;
+  --catalog-height: 0px;
+  --tools-top: 132px;
+  --touch-target: 40px;
 }
+
+/* A computer or tablet has the top bar and the status bar, and the panels sit between them. */
+body:has(> #top-bar) {
+  --top-bar-height: 44px;
+  --status-bar-height: 28px;
+  --panel-top: calc(var(--top-bar-height) + 12px);
+  --catalog-height: 32px;
+  --panel-bottom: calc(var(--status-bar-height) + var(--catalog-height) + 12px);
+  --tools-top: var(--panel-top);
+}
+
+@media (pointer: coarse) {
+  body:has(> #top-bar) { --top-bar-height: 48px; --status-bar-height: 44px; --catalog-height: 44px; }
+}
+
+/* The catalog drawer: one row of cards, or a grid that leaves room for the panels above it. */
+body:has(> #catalog[data-height="strip"]) { --catalog-height: 190px; }
+body:has(> #catalog[data-height="open"]) { --catalog-height: clamp(220px, 100vh - 460px, 480px); }

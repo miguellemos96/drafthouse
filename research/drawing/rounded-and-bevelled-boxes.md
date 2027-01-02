@@ -334,6 +334,109 @@ How to build it:
 2. File "Round the ends of rolled arms" when a slot frees up. It is small, and it also suits rolled headboards and bolsters. Nothing was filed today: #155, #295 and #311 fill the cap.
 3. #155 is partly done: classic, scandi and chaise already have a base with separate seat cushions. The crown is left for them; the modern sofa still needs the split too.
 
+## Check 2027-01-02: bathroom pieces, moulded instead of chamfered
+
+`src/scene/items.ts` hasn't changed since the last check. This round looked at what rounding hasn't reached: the bathroom. Tried in a scratch copy of the app, with software rendering on a desktop PC.
+
+### What looks wrong today
+
+| Piece | Today |
+|---|---|
+| Bathtub | Four sharp boards around a hollow, with a visible joint at every corner |
+| Sink | A solid block with a cabinet's 0.4 cm chamfer: no bowl |
+| Bidet | A solid drum: no bowl |
+| Toilet | A hard-edged drum for the bowl and seat, and a cabinet for the tank |
+
+Ceramic and acrylic are moulded: corners are round in plan, the rim is round, and the inside curves into the floor. A chamfer or a bigger `radius` can't give that, because neither makes a hollow.
+
+### One new piece: `bowl`
+
+Rings of a rounded rectangle, each one further along a profile: up the outside, over the rim, down the inside and across the floor. Without a hollow, it stops at the top and makes a solid moulded block (a tank, a seat).
+
+| Piece | Corner | Rim | Wall | Hollow | Lean of the inside |
+|---|---|---|---|---|---|
+| Bathtub | 8 | 2 | 8, as today | height − 8 | 8° |
+| Basin | 6 | 1.5 | 4 | 70 % of its height | 12° |
+| Bidet bowl | oval | 2 | 4 | 10, at most 70 % of its height | 20° |
+| Toilet bowl, seat | oval | 2, 1 | — | none (the seat is closed) | — |
+| Toilet tank | 4 | 1.5 | — | none | — |
+
+Sizes in cm. They are our choice, judged on screen: a search found no published minimum radius for ceramic. Each piece is built at its real size, so nothing stretches.
+
+**In the pictures** the bath, basin and bidet now read as what they are at a glance, and the toilet has a lid. It is a bigger change than any rounding so far, because the shape changes and not only the edge.
+
+### Cost
+
+One of each at its default size. Times are medians in Node, without textures (none of these pieces has one).
+
+| Piece | Parts (draw calls) | Triangles | Vertices | Build, µs |
+|---|---|---|---|---|
+| Toilet | 3 → 3 | 300 → 1 472 | 620 → 742 | 131 → 52 |
+| Bidet | 2 → 2 | 204 → 1 536 | 472 → 772 | 70 → 46 |
+| Sink | 2 → 2 | 204 → 864 | 472 → 534 | 65 → 35 |
+| Bathtub | **5 → 1** | 60 → 768 | 120 → 386 | 19 → 26 |
+
+It is indexed, so it merges with plain boxes and cylinders.
+
+### How to build it
+
+```ts
+// The profile: points going from the underside, up the outside, over the rim and down the inside.
+// `out` is 0 at the outer face and negative towards the middle; each point carries its exact normal.
+foot arc (−90° → 0°), rim arc (0° → 90°), inner rim arc (90° → 180° − lean), floor arc (180° − lean → 90°, hollow side)
+
+// One ring per point: the plan's rounded rectangle, moved in by `out`.
+r = clamp(corner + out, at least min(corner, 4), at most half of each side)
+position = (±(halfWidth − r) + r·cos a, y, ±(halfDepth − r) + r·sin a)
+normal   = (nOut·cos a, nY, nOut·sin a)
+// Join neighbouring rings with triangles, then close the underside and the top or floor with a flat fan.
+```
+
+Traps, all found by running it:
+
+- **Cap every detail on small pieces:** wall at 30 % of the half width, floor curve at 20 %, and the lean so that it takes at most 30 %. Without this, small pieces come out the wrong size or fold over.
+- **The rim can't be rounder than half the wall.** Otherwise the outer and inner arcs cross on the rim, and triangles face inwards.
+- **Check triangles against normals**, not only the bounding box: the box was already right when the rim was still folding.
+- **Don't use `ExtrudeGeometry` with a hole.** A three.js forum report says its bevel fails on shapes with holes at a high negative `bevelOffset`, and it can't lean or curve the inside anyway.
+- **Keep `shape` as `'box'` or `'cylinder'`** and put the bowl's sizes in an optional field: `templates.test.ts` allows only those two shapes.
+
+### Checked
+
+- 245 moulded parts, from 2 % to 300 % of the default size and stretched each way: all exactly their part's size, with no triangle facing inwards.
+- 917 of 918 tests in `src/model` and `src/scene` pass unchanged. The one that fails is "builds a bathtub with a hollow inside", which expects a bottom and four box sides.
+
+**Not checked:** the e2e tests, a real GPU, or a rotated view from below.
+
+### Also tried: a glossy finish
+
+Roughness 0.3 instead of 1 adds a soft highlight where the bath's wall meets its floor, and little else, because there is nothing for it to reflect yet. Leave it until there is an environment map (see [warm-interior-lighting.md](warm-interior-lighting.md)).
+
+### Next
+
+| Work | Status |
+|---|---|
+| `bowl` piece, with the toilet, bidet and sink | To file when a slot frees up. Breaks no test |
+| Bathtub from the `bowl` piece | To file after it. Replaces one test, so it needs the owner's approval to change tests |
+| Countertop basin, freestanding bathtub | Catalog work that gets easier with this piece: an oval `bowl` each |
+| Round the ends of rolled arms (last check) | Still to file |
+
+Not filed: the `drawing` label is at its cap of 3 open issues (#155, #295, #311). The spec puts living room, dining and bedroom furniture first, so the sofa seams in [drawing-at-any-size.md](drawing-at-any-size.md) go before this.
+
+Issue text, ready to use:
+
+```markdown
+**Research:** research/drawing/rounded-and-bevelled-boxes.md
+**What:** Add a moulded `bowl` piece to the drawing toolkit, and draw the toilet, bidet and sink with it.
+
+## Done when
+- The toolkit has a `bowl` piece: corner radius in plan, rim radius, and an optional hollow with a wall thickness, a depth and a lean. All are real sizes in cm, capped on small pieces, with unit tests
+- The sink and the bidet have a hollow bowl; the toilet has a rounded bowl, seat and tank
+- Unit tests, from 2 % to 300 % of the default sizes: each piece is exactly its part's size, and every triangle faces the same way as its normals
+- Footprints, sizes and existing tests are unchanged
+- sizes: toilet 38 × 68 × 78, bidet 37 × 54 × 40, sink 60 × 45 × 85 (the defaults)
+- The PR has a screenshot of the three pieces
+```
+
 ## Sources
 
 - [RoundedBoxGeometry docs, threejs.org](https://threejs.org/docs/pages/RoundedBoxGeometry.html)
@@ -347,3 +450,4 @@ How to build it:
 - [Rounded boxes from a table, three.js forum](https://discourse.threejs.org/t/building-a-city-of-rounded-boxes-from-a-table-instead-of-the-generator-11x-faster/97238) (claims 11× faster than the generator; gives no method or hardware)
 - [Smooth edges with weighted normals, runevision](https://blog.runevision.com/2017/01/the-quest-for-automatic-smooth-edges.html)
 - [Performance pass, hugoogb/personal-portfolio on GitHub](https://github.com/hugoogb/personal-portfolio/pull/82) (another project that replaced the addon with an indexed copy; same vertex counts as ours, read as a search summary)
+- [Extrude bevel fails with a high negative offset on a shape with a hole, three.js forum](https://discourse.threejs.org/t/extrudegeometry-bevel-fails-with-high-negative-beveloffset-shape-with-a-hole/26904), read as a search summary

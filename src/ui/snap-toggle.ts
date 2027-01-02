@@ -3,7 +3,7 @@ import { t } from '../i18n/index.ts'
 import { loadSnap, saveSnap } from '../model/snap.ts'
 import { isTypingTarget } from './shortcuts.ts'
 
-export type SnapToggle = { isOn: () => boolean; render: () => void }
+export type SnapToggle = { isOn: () => boolean; toggle: () => void; render: () => void }
 
 export function mountSnapToggle(parent: HTMLElement): SnapToggle {
   let on = loadSnap()
@@ -33,5 +33,5 @@ export function mountSnapToggle(parent: HTMLElement): SnapToggle {
 
   render()
   parent.appendChild(button)
-  return { isOn: () => on, render }
+  return { isOn: () => on, toggle, render }
 }

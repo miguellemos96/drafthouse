@@ -391,3 +391,87 @@ Sources for this revisit, read as search summaries:
 - [Dreams, bed height guide](https://dreams.co.uk/bed-mattress-guide/bed-height-guide) and [Maxi Home, bed frame heights](https://www.maxihome.com.sg/blogs/news/bed-frame-heights-low-standard-tall-compared): most beds have the mattress top at roughly 45–65 cm.
 - [Wayfair, dining table height](https://www.wayfair.com/sca/ideas-and-advice/guides/how-to-find-the-perfect-dining-table-height-T43): seats at about 46 cm.
 - Short item sizes: [bathroom](../catalog/bathroom.md), [kitchen](../catalog/kitchen.md) and [bedroom](../catalog/bedroom.md) notes. The basin and hood heights (15) are our own test sizes.
+
+## Revisit 7 (2027-01-02): sofa styles at every size, tried in the app
+
+New since the last round: sofas in classic, scandi and chaise styles (#119). This round ran them at shop sizes, straight, with a chaise and as a corner. Straight sofas and arms, feet, plinths and cushion thickness all keep their sizes. Two things go wrong.
+
+| Finding | Today | Fix tried |
+|---|---|---|
+| **Corner sofas: back seams miss the seat seams** | Seats are split from the corner cushion outward, backs from the corner of the room, so the two are counted over different lengths | Split the backs where the seats split: one back cushion per side for the corner seat, then the same run as the seats |
+| **Chaise style: one cushion up to 115 cm wide** | It aims for 80 cm, so 100–119 cm of seat rounds to one cushion. A 140 cm two-seater looks like an armchair | A widest cushion of 95 cm: pass `Math.ceil(length / 95)` as the least count |
+
+**Rule 7, to add to the six above: pieces that face each other share one split.** Work the split out once and use it for both, instead of counting each run on its own.
+
+### Where the seams fall
+
+Distance in cm from the left end, along the main side of a left corner sofa (95 deep, 20 cm arms). The corner seat ends at 95.
+
+| Sofa | Seat seams | Back seams today | With the fix |
+|---|---|---|---|
+| Scandi 210 × 200 (the app's starting size) | 95 | 77, 134 | 95 |
+| Scandi 230 × 200 | 95, 153 | 84, 147 | 95, 153 |
+| Scandi 250 × 250 | 95, 163 | 90, 161 | 95, 163 |
+| Chaise style 210 × 200 | 95 | 105 | 95 |
+| Chaise style 230 × 200 | 95 (then one 115 cm cushion) | 115 | 95, 153 |
+
+Over 483 corner sizes (200–300 × 190–300 cm, every 5 cm), the worst seam on each sofa is more than 10 cm off on 384 scandi and 288 chaise-style sofas. With the fix it is 0 on all of them. Classic has one upholstered back, so it has no back seams.
+
+### Sketch
+
+```ts
+// sofaPlan, corner: replaces the two long back runs
+{ x0: sideBack, x1: corner, z0: rear + board, z1: seatBack },           // behind the corner seat
+{ x0: corner, x1: inner, z0: rear + board, z1: seatBack, along: 'x' },  // same run as the main seats
+{ x0: left + board, x1: sideBack, z0: seatBack, z1: lip },              // beside the corner seat
+{ x0: left + board, x1: sideBack, z0: lip, z1: sideEnd, along: 'z' },   // same run as the second side's seats
+
+// cushions(): never wider than 95 cm
+modules(to - from, module, Math.ceil((to - from) / 95), Infinity, CUSHION_GAP)
+```
+
+Cost: none to speak of. Corner sofas average 24.2 parts instead of 24.6 (scandi) and 19.3 instead of 18.5 (chaise style).
+
+### Checked
+
+- Before and after screenshots of three corner sofas and a 140 cm chaise-style sofa: the back reads as one cushion per seat, and the two-seater reads as one.
+- All 918 tests in `src/model` and `src/scene` pass unchanged with the fix.
+- 31 500 sofas (3 styles, 5 layouts, 60–400 cm wide): no empty part, and none outside the sofa's box.
+
+**Not checked:** the e2e tests, a real GPU, or the fix together with #155's crowns.
+
+### Limits
+
+- **95 is our choice.** It is the widest cushion the 65 cm styles already make at these sizes, and it leaves the chaise style's wide look alone up to there. Shop guides give no limit; they suggest seats of roughly 50–70 cm.
+- **The cap changes the count in a jump:** 95 cm is one cushion, 96 cm is two of 48. Sizes are typed, so nothing flickers.
+- **Real corner sofas don't always line up** (one buyer's review says so). Ours should: a near miss looks like a drawing mistake.
+- **Short second sides** still get a short seat: 45 cm when the corner length is 160. Corner sofas in the catalog notes start at 192, which gives 77 cm, so leave it.
+
+### What to file, in this order
+
+| Work | Status |
+|---|---|
+| Sofa seams and widest cushion (this round) | To file first: a few lines in `src/model/sofas.ts`, and a corner sofa shows it at the starting size. If #155 is still open when a builder reads this, it can go in with it |
+| Drop pieces on short items (Revisit 6) | To file next |
+| `grain` on `Part` and shelf bays (Revisit 5) | To file after it |
+
+Not filed: the `drawing` label is at its cap of 3 open issues (#155, #295, #311).
+
+Issue text, ready to use:
+
+```markdown
+**Research:** research/drawing/drawing-at-any-size.md
+**What:** Line up the back cushions of corner sofas with their seat cushions, and never draw a sofa cushion wider than 95 cm.
+
+## Done when
+- On scandi and chaise-style corner sofas, left and right, every seam between back cushions continues a seam between seat cushions, on both sides of the corner (unit test over widths 200–300 and corner lengths 190–300)
+- No seat or back cushion counted from the width is wider than 95 cm, in any style or layout (unit test over widths 140–320); a 140 cm chaise-style sofa has two seat cushions
+- Straight classic and scandi sofas keep the cushions they have today
+- Every part stays inside the sofa's box, the footprint is unchanged, and the existing sofa and style tests pass unchanged
+- sizes: 200–300 × 190–300 corner sofas, default 210 × 200
+```
+
+Sources for this revisit, read as search summaries:
+- [Hunker, sofa cushion sizes](https://www.hunker.com/12579034/sofa-cushion-sizes/) and [Seatup, sofa dimensions](https://seatup.com/blog/?p=24084): cushion and seat widths.
+- [Wayfair, loveseat dimensions](https://www.wayfair.com/sca/ideas-and-advice/guides/how-wide-is-a-loveseat-T22819): two-seater widths.
+- [Birch Lane corner sofa](https://www.birchlane.com/furniture/pdp/birch-lane-cayden-l-sectional-vraa1783.html) or a similar listing there: the review about cushions that don't line up.

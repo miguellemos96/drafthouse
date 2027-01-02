@@ -7,6 +7,12 @@ const ready = (page: Page) => page.waitForFunction(() => window.drafthouse !== u
 const getHome = (page: Page) => page.evaluate(() => window.drafthouse.store.get())
 const setHome = (page: Page, home: Home) => page.evaluate((h) => window.drafthouse.store.set(h), home)
 
+/** Picks a command in the top bar's File menu. */
+const fileCommand = async (page: Page, command: string, menu = 'File') => {
+  await page.getByRole('button', { name: menu, exact: true }).click()
+  await page.getByRole('menuitem', { name: command }).click()
+}
+
 const studio = {
   rooms: [{ id: 'studio', name: 'Studio', height: 260, corners: [{ x: 0, y: 0 }, { x: 500, y: 0 }, { x: 500, y: 400 }, { x: 0, y: 400 }] }],
 }
@@ -43,7 +49,7 @@ test('Export then Import of the same file gives an equal home', async ({ page })
   const original = await getHome(page)
 
   const downloading = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export' }).click()
+  await fileCommand(page, 'Export')
   const download = await downloading
   expect(download.suggestedFilename()).toBe('home.drafthouse.json')
   const path = await download.path()
@@ -52,7 +58,7 @@ test('Export then Import of the same file gives an equal home', async ({ page })
   expect((await getHome(page)).plan).toEqual(studio)
 
   const choosing = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Import' }).click()
+  await fileCommand(page, 'Import')
   await (await choosing).setFiles(path)
   await expect.poll(() => getHome(page)).toEqual(original)
   await expect(page.locator('#file-message')).toBeHidden()
@@ -60,7 +66,7 @@ test('Export then Import of the same file gives an equal home', async ({ page })
   // The export is named after the home when it has a name.
   await setHome(page, { ...original, name: 'Flat' })
   const named = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export' }).click()
+  await fileCommand(page, 'Export')
   expect((await named).suggestedFilename()).toBe('Flat.drafthouse.json')
   expect(JSON.parse(await readFile(path, 'utf8'))).toEqual(original)
 })
@@ -85,7 +91,7 @@ test('an imported home that fails to draw is not saved, so the saved home opens 
     }
   })
   const choosing = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Import' }).click()
+  await fileCommand(page, 'Import')
   await (await choosing).setFiles({ name: 'broken.drafthouse.json', mimeType: 'application/json', buffer: Buffer.from(toFile(broken)) })
   await expect.poll(() => getHome(page).then((home) => home.name)).toBe('Broken')
 
@@ -102,7 +108,7 @@ test('a file that is not a home shows a translated message and keeps the current
   const before = await getHome(page)
 
   const choosing = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Import' }).click()
+  await fileCommand(page, 'Import')
   await (await choosing).setFiles({ name: 'notes.drafthouse.json', mimeType: 'application/json', buffer: Buffer.from('{') })
 
   const message = page.getByRole('alert')
@@ -112,11 +118,13 @@ test('a file that is not a home shows a translated message and keeps the current
 
   await page.locator('#language').selectOption('es')
   await expect(message).toHaveText('Archivo no compatible')
-  await expect(page.getByRole('button', { name: 'Importar' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Exportar' })).toBeVisible()
+  await page.getByRole('button', { name: 'Archivo', exact: true }).click()
+  await expect(page.getByRole('menuitem', { name: 'Importar' })).toBeVisible()
+  await expect(page.getByRole('menuitem', { name: 'Exportar' })).toBeVisible()
+  await page.keyboard.press('Escape')
 
   const again = page.waitForEvent('filechooser')
-  await page.getByRole('button', { name: 'Importar' }).click()
+  await fileCommand(page, 'Importar', 'Archivo')
   await (await again).setFiles({ name: 'future.drafthouse.json', mimeType: 'application/json', buffer: Buffer.from('{"formatVersion": 99}') })
   await expect(message).toHaveText('Requiere versión posterior')
   expect(await getHome(page)).toEqual(before)
