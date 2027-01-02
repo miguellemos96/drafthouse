@@ -64,16 +64,29 @@ export const baseOf = (items: readonly Item[], item: Item): Item | undefined => 
   return items.find((base) => base.id !== item.id && canHold(base) && Math.abs(topOf(base) - item.elevation) < EPSILON && isOver(base, item.position))
 }
 
-/** The items standing on the base itself, one level up. */
-export const stackedOn = (items: readonly Item[], base: Item): Item[] => items.filter((item) => baseOf(items, item)?.id === base.id)
+/** Base id → the items standing on it, in list order. Worked out once per walk, since finding each item's base looks through them all (#386). */
+const byBase = (items: readonly Item[]): Map<string, Item[]> => {
+  const standing = new Map<string, Item[]>()
+  for (const item of items) {
+    const base = baseOf(items, item)
+    if (!base) continue
+    const others = standing.get(base.id)
+    if (others) others.push(item)
+    else standing.set(base.id, [item])
+  }
+  return standing
+}
 
-/** Every item above the base in its stack, at every level: what stands on it, what stands on those, and so on. */
-export const stackAbove = (items: readonly Item[], base: Item): Item[] => {
+/** The items standing on the base itself, one level up. */
+export const stackedOn = (items: readonly Item[], base: Item): Item[] => byBase(items).get(base.id) ?? []
+
+/** Everything above the base, nearest levels first. Never the base or an item in `seen`, even if flat items stand on each other in a circle. */
+const walkUp = (standing: Map<string, Item[]>, base: Item, seen = new Set<string>()): Item[] => {
+  seen.add(base.id)
   const found: Item[] = []
-  const seen = new Set([base.id])
   const queue = [base]
   for (let next = queue.shift(); next; next = queue.shift()) {
-    for (const item of stackedOn(items, next)) {
+    for (const item of standing.get(next.id) ?? []) {
       if (seen.has(item.id)) continue
       seen.add(item.id)
       found.push(item)
@@ -82,6 +95,9 @@ export const stackAbove = (items: readonly Item[], base: Item): Item[] => {
   }
   return found
 }
+
+/** Every item above the base in its stack, at every level: what stands on it, what stands on those, and so on. */
+export const stackAbove = (items: readonly Item[], base: Item): Item[] => walkUp(byBase(items), base)
 
 /**
  * The item a dragged item would stand on with its footprint centre at a floor point: the one with the
@@ -118,6 +134,22 @@ export const dropAt = (items: readonly Item[], item: Item, point: FloorPoint): I
   return { ...item, position: { x: tidy(position.x), z: tidy(position.z) }, mount: 'on-item', elevation: topOf(base) }
 }
 
+/** Puts `moved`, and the items above it carried along from where it was before, in `result`. */
+const carry = (result: Map<string, Item>, before: Item, moved: Item, above: readonly Item[]) => {
+  const turned = moved.rotation - before.rotation
+  const raised = topOf(moved) - topOf(before)
+  result.set(moved.id, moved)
+  for (const item of above) {
+    const place = toFloor(moved, toLocal(before, item.position))
+    result.set(item.id, {
+      ...item,
+      position: { x: tidy(place.x), z: tidy(place.z) },
+      rotation: turned === 0 ? item.rotation : tidy(normaliseAngle(item.rotation + turned)),
+      elevation: tidy(item.elevation + raised),
+    })
+  }
+}
+
 /**
  * The items with one of them replaced by `moved`, and everything stacked on it carried along: turned
  * about it and moved with it, keeping their place and rotation on it, and raised or lowered as its top is.
@@ -125,18 +157,8 @@ export const dropAt = (items: readonly Item[], item: Item, point: FloorPoint): I
 export const moveWithStack = (items: readonly Item[], moved: Item): Item[] => {
   const before = items.find((item) => item.id === moved.id)
   if (!before) return [...items]
-  const turned = moved.rotation - before.rotation
-  const raised = topOf(moved) - topOf(before)
-  const carried = new Map<string, Item>([[moved.id, moved]])
-  for (const item of stackAbove(items, before)) {
-    const place = toFloor(moved, toLocal(before, item.position))
-    carried.set(item.id, {
-      ...item,
-      position: { x: tidy(place.x), z: tidy(place.z) },
-      rotation: turned === 0 ? item.rotation : tidy(normaliseAngle(item.rotation + turned)),
-      elevation: tidy(item.elevation + raised),
-    })
-  }
+  const carried = new Map<string, Item>()
+  carry(carried, before, moved, stackAbove(items, before))
   return items.map((item) => carried.get(item.id) ?? item)
 }
 
@@ -145,9 +167,10 @@ export const moveWithStack = (items: readonly Item[], moved: Item): Item[] => {
  * on those stays on them.
  */
 export const removeWithStack = (items: readonly Item[], id: string): Item[] => {
-  const base = items.find((item) => item.id === id)
-  if (!base) return [...items]
-  let result = [...items]
-  for (const item of stackedOn(items, base)) result = moveWithStack(result, { ...item, mount: 'floor', elevation: 0 })
-  return result.filter((item) => item.id !== id)
+  const standing = byBase(items)
+  const lowered = new Map<string, Item>()
+  for (const item of standing.get(id) ?? []) {
+    carry(lowered, item, { ...item, mount: 'floor', elevation: 0 }, walkUp(standing, item, new Set([id])))
+  }
+  return items.filter((item) => item.id !== id).map((item) => lowered.get(item.id) ?? item)
 }

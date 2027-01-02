@@ -170,6 +170,15 @@ describe('removeWithStack', () => {
     expect(byId(items, 'book')).toMatchObject({ mount: 'floor', elevation: 0 })
     expect(byId(items, 'lamp')).toMatchObject({ mount: 'on-item', elevation: 4 })
   })
+
+  it('keeps an item on its own stack when another stack comes down past its height (#386)', () => {
+    const on = (id: string, x: number, width: number, height: number, elevation: number) =>
+      item(id, { size: { width, depth: 20, height }, position: { x, z: 0 }, mount: 'on-item', elevation })
+    const bench = item('bench', { size: { width: 120, depth: 20, height: 20 } })
+    // The board comes down with the crate to a top of 30, which is where the cup stood on the tin.
+    const items = removeWithStack([on('board', 0, 120, 10, 40), bench, on('crate', 0, 20, 20, 20), on('tin', 25, 20, 10, 20), on('cup', 25, 10, 10, 30)], 'bench')
+    expect(items.map((i) => [i.id, i.elevation])).toEqual([['board', 20], ['crate', 0], ['tin', 0], ['cup', 10]])
+  })
 })
 
 describe('stacking on an L-shaped sofa', () => {
