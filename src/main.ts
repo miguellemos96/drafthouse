@@ -77,7 +77,10 @@ enableStripWheel()
 // The saved home, else the backup, else the sample: the first that draws (#185).
 const opened = openHome(newSampleHome, (saved) => {
   const version = currentVersion(saved)
-  return buildHome(saved.plan, version.items, version.finishes)
+  const view = buildHome(saved.plan, version.items, version.finishes)
+  // Fading the walls for the 3D view can fail on a home that builds (#385). Any camera position will do; the first frame sets the real one.
+  view.applyFade(new THREE.Vector3())
+  return view
 })
 const store = createStore(opened.home)
 // Another tab saved the home: reload, so this tab never saves its older copy over it.

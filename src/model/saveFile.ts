@@ -9,6 +9,7 @@ import { FORMAT_VERSION, type Home } from './home.ts'
 import { FLOOR_MATERIALS, type FloorMaterial } from './finishes.ts'
 import type { Mount } from './item.ts'
 import { ITEM_SIZE_LIMITS } from './newItem.ts'
+import { openingsOf } from './openings.ts'
 import { createRoom } from './plan.ts'
 import { templateFor } from './placement.ts'
 import { OUTLINES, resolveMeasured, type Outline } from './templates.ts'
@@ -69,14 +70,14 @@ export const IMPORT_LIMITS = {
   depth: 20,
 } as const
 
-/** Reads a file the user picked, refusing one over the limits. A file over the size limit is never read. */
+/** Reads a file the user picked, refusing one over the limits or with repeated ids. A file over the size limit is never read. */
 export async function importFile(file: Pick<Blob, 'size' | 'text'>): Promise<ReadResult> {
   if (file.size > IMPORT_LIMITS.bytes) return { ok: false, error: 'too-large' }
-  return fromFile(await file.text(), { limited: true })
+  return fromFile(await file.text(), { imported: true })
 }
 
-/** Reads a home from its text. `limited` also applies the counts and lengths of IMPORT_LIMITS. */
-export function fromFile(text: string, { limited = false } = {}): ReadResult {
+/** Reads a home from its text. `imported` also applies the counts and lengths of IMPORT_LIMITS, and refuses repeated ids. */
+export function fromFile(text: string, { imported = false } = {}): ReadResult {
   let data: unknown
   try {
     data = JSON.parse(text)
@@ -86,8 +87,9 @@ export function fromFile(text: string, { limited = false } = {}): ReadResult {
   const migrated = migrate(data, MIGRATIONS, FORMAT_VERSION)
   if (!migrated.ok) return migrated
   // Before the shape check, which does more work the bigger the home is.
-  if (limited && isOverLimits(migrated.file)) return { ok: false, error: 'too-large' }
-  return isHome(migrated.file) ? { ok: true, home: migrated.file } : { ok: false, error: 'not-a-home' }
+  if (imported && isOverLimits(migrated.file)) return { ok: false, error: 'too-large' }
+  if (!isHome(migrated.file) || (imported && hasRepeatedIds(migrated.file))) return { ok: false, error: 'not-a-home' }
+  return { ok: true, home: migrated.file }
 }
 
 /** Runs the migrations from the file's format up to `target`. */
@@ -143,6 +145,12 @@ const isOverLimits = (file: Data): boolean => {
     hasLongTextOrDepth(file)
   )
 }
+
+/** Whether two rooms, two doors or windows, or two items in one version share an id (#385). */
+const hasRepeatedIds = ({ plan, versions }: Home): boolean =>
+  [plan.rooms, openingsOf(plan), ...versions.map((version) => version.items)].some(
+    (list: { id: string }[]) => new Set(list.map(({ id }) => id)).size < list.length,
+  )
 
 const MOUNTS: readonly Mount[] = ['floor', 'wall', 'ceiling', 'on-item']
 

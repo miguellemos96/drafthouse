@@ -102,6 +102,51 @@ test('an imported home that fails to draw is not saved, so the saved home opens 
   await expect(page.locator('#view canvas')).toBeVisible()
 })
 
+/** The home with its second room given the first one's id: it draws, but fading its walls for the 3D view throws. */
+const withRepeatedRoom = (home: Home): Home => ({
+  ...home,
+  name: 'Repeated',
+  plan: { ...home.plan, rooms: home.plan.rooms.map((room) => ({ ...room, id: home.plan.rooms[0]!.id })) },
+})
+
+test('a file with two rooms that share an id is refused, and the open home stays (#385)', async ({ page }) => {
+  await page.goto('/')
+  await ready(page)
+  const before = await getHome(page)
+  await page.getByRole('button', { name: 'Top view' }).click()
+
+  const choosing = page.waitForEvent('filechooser')
+  await fileCommand(page, 'Import')
+  const file = toFile(withRepeatedRoom(before))
+  await (await choosing).setFiles({ name: 'repeated.drafthouse.json', mimeType: 'application/json', buffer: Buffer.from(file) })
+
+  await expect(page.locator('#file-message')).toHaveText('Invalid home')
+  expect(await getHome(page)).toEqual(before)
+})
+
+test('a saved home that draws but fails in the 3D view is skipped, and the backup stays (#385)', async ({ page }) => {
+  const errors: Error[] = []
+  page.on('pageerror', (e) => errors.push(e))
+  await page.goto('/')
+  await ready(page)
+  const good: Home = { ...(await getHome(page)), name: 'Good' }
+  await page.evaluate(
+    ([saved, backup]) => {
+      localStorage.setItem('drafthouse.home', saved!)
+      localStorage.setItem('drafthouse.home.backup', backup!)
+    },
+    [toFile(withRepeatedRoom(good)), toFile(good)],
+  )
+
+  await page.reload()
+  await ready(page)
+  expect(await getHome(page)).toEqual(good)
+  expect(await page.evaluate(() => localStorage.getItem('drafthouse.home.backup'))).toBe(toFile(good))
+  // The view draws.
+  await expect.poll(() => page.evaluate(() => window.drafthouse.frames)).toBeGreaterThan(0)
+  expect(errors).toEqual([])
+})
+
 test('a file that is not a home shows a translated message and keeps the current home', async ({ page }) => {
   await page.goto('/')
   await ready(page)

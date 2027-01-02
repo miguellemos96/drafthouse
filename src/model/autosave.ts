@@ -40,7 +40,8 @@ export function saveHome(home: Home): void {
 
 /**
  * The home to open, with what `build` made of it: the saved home, else the backup, else `fallback()`,
- * the first one `build` doesn't throw on. A saved home that builds becomes the backup.
+ * the first one `build` doesn't throw on. A saved home that builds becomes the backup, so `build` must also do
+ * what can throw later, when the view draws (#385).
  * An error from building the fallback is not caught.
  */
 export function openHome<T>(fallback: () => Home, build: (home: Home) => T): { home: Home; built: T } {
