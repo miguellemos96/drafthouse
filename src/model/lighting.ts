@@ -4,8 +4,8 @@
 import { outwardNormal } from './fade.ts'
 import { localFootprint, rectCorners, toFloor } from './footprint.ts'
 import type { FloorPoint, Item } from './item.ts'
-import { openingsOf, spanOn, wallOf } from './openings.ts'
-import { WALL_THICKNESS, type Plan, type Point } from './plan.ts'
+import { openingsOf, spanOn, wallFinder } from './openings.ts'
+import { WALL_THICKNESS, wallsOf, type Plan, type Point } from './plan.ts'
 import { containsPoint } from './room.ts'
 
 /** A colour with channels from 0 to 1. */
@@ -59,10 +59,11 @@ export type WindowLight = { opening: string; position: Point3; target: Point3 }
  * The light each window lets in, in plan order. Only windows in outside walls let light in: a window
  * between two rooms has no daylight behind it.
  */
-export const windowLights = (plan: Plan): WindowLight[] =>
-  openingsOf(plan).flatMap((opening) => {
+export const windowLights = (plan: Plan): WindowLight[] => {
+  const findWall = wallFinder(wallsOf(plan))
+  return openingsOf(plan).flatMap((opening) => {
     if (opening.kind !== 'window') return []
-    const wall = wallOf(plan, opening.wall)
+    const wall = findWall(opening.wall)
     const room = wall && wall.rooms.length === 1 ? plan.rooms.find((r) => r.id === wall.rooms[0]) : undefined
     if (!wall || !room) return []
     const { start, end } = spanOn(opening, wall)
@@ -80,6 +81,7 @@ export const windowLights = (plan: Plan): WindowLight[] =>
       },
     ]
   })
+}
 
 /**
  * The soft dark patch under an item standing on the floor, so it doesn't look like it floats: each rectangle of

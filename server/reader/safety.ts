@@ -288,27 +288,31 @@ export const safeFetch = async (url: URL, deps: FetchDeps, limits: Limits = LIMI
 // --- Rate limit ------------------------------------------------------------
 
 export interface InFlightLimit {
-  /** Takes a slot if one is free and says whether it did. */
-  enter: () => boolean
-  /** Gives back a slot taken with `enter`. */
-  leave: () => void
+  /** Takes a slot for this visitor if one is free and says whether it did. */
+  enter: (ip: string) => boolean
+  /** Gives back a slot this visitor took with `enter`. */
+  leave: (ip: string) => void
   /** Reads running now, for tests. */
   size: () => number
 }
 
-/** At most `max` reads at once across all visitors, so one instance never runs more than it can hold (#142). */
+/**
+ * At most `max` reads at once across all visitors, so one instance never runs more than it can hold (#142),
+ * and one per `rateLimitKey`, so no visitor can take every slot (#330).
+ */
 export const createInFlightLimit = (max: number): InFlightLimit => {
-  let running = 0
+  const running = new Set<string>()
   return {
-    enter: () => {
-      if (running >= max) return false
-      running++
+    enter: (ip) => {
+      const key = rateLimitKey(ip)
+      if (running.size >= max || running.has(key)) return false
+      running.add(key)
       return true
     },
-    leave: () => {
-      running = Math.max(0, running - 1)
+    leave: (ip) => {
+      running.delete(rateLimitKey(ip))
     },
-    size: () => running,
+    size: () => running.size,
   }
 }
 

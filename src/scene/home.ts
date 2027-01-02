@@ -9,7 +9,7 @@ import { wallFades } from '../model/fade.ts'
 import { DEFAULT_WALL_COLOUR, floorOf, wallFaceColours, wallKey, type Finishes, type Floor } from '../model/finishes.ts'
 import type { Item } from '../model/item.ts'
 import { contactShadows, edgeBands } from '../model/lighting.ts'
-import { openingsOf, spanOn, swingArc, wallOf, wallPieces, type WallPiece } from '../model/openings.ts'
+import { openingsOf, spanOn, swingArc, wallFinder, wallPieces, type WallPiece } from '../model/openings.ts'
 import { WALL_THICKNESS, wallLength, wallsOf, type Plan, type Point, type Wall } from '../model/plan.ts'
 import { itemVisible, wallVisible, type HiddenRooms } from '../model/visibility.ts'
 import { floorTexture } from './floor-textures.ts'
@@ -130,15 +130,17 @@ export const buildHome = (plan: Plan, items: Item[] = [], finishes?: Finishes): 
     return mesh
   })
   // wallPieces gives each piece its wall's height: the taller of the rooms it borders.
-  const walls = wallsOf(plan).flatMap((wall) => {
+  const planWalls = wallsOf(plan)
+  const walls = planWalls.flatMap((wall) => {
     const faces = wallFaceColours(plan, finishes, wall)
     return wallPieces(plan, wall).map((piece) => ({ wall, mesh: wallMesh(wall, piece, faces), opening: piece.opening }))
   })
   const panes: HomeView['panes'] = []
   const arcs: HomeView['arcs'] = []
   const wallOfOpening = new Map<string, Wall>()
+  const findWall = wallFinder(planWalls)
   for (const opening of openingsOf(plan)) {
-    const wall = wallOf(plan, opening.wall)
+    const wall = findWall(opening.wall)
     if (!wall) continue // a wall that no longer exists: nothing to draw
     wallOfOpening.set(opening.id, wall)
     if (opening.kind === 'window') {
@@ -147,7 +149,7 @@ export const buildHome = (plan: Plan, items: Item[] = [], finishes?: Finishes): 
       const mesh = wallBox(wall, start, end, opening.sillHeight, opening.sillHeight + opening.height, material, PANE_THICKNESS)
       panes.push({ opening: opening.id, mesh: mesh as THREE.Mesh<THREE.BoxGeometry, THREE.MeshStandardMaterial> })
     } else {
-      const arc = swingArc(plan, opening)
+      const arc = swingArc(plan, opening, wall)
       if (arc) arcs.push({ opening: opening.id, object: arcObject(arc) })
     }
   }

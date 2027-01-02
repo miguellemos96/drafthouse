@@ -327,3 +327,67 @@ Not checked: a real tablet or a real GPU.
 Sources for this revisit:
 - [Object3D (three.js docs)](https://threejs.org/docs/pages/Object3D.html): an object has one parent, so adding it elsewhere removes it from the old one. Read as a search summary.
 - [Remove "stealing" behavior from Object3D.add (three.js #13922)](https://github.com/mrdoob/three.js/issues/13922): found through search, not read in full.
+
+## Revisit 2027-01-02: what a moving view costs, and frames nobody can see
+
+Run on the built site, unmodified, in headless Chromium (software GPU) at 1180 × 820 and device ratio 2, like an iPad. A scratch spec changed the ratio, lights and antialiasing from outside, through the renderer that three.js announces to its dev tools. Times come from this machine, shared with other lanes, and only compare with each other. A software GPU exaggerates per-pixel work.
+
+**After an orbit, the view keeps drawing for 3 s, and more than half of it is invisible.** Sample home, low quality, one orbit, two runs of each:
+
+| After letting go | Today | Snap to the end when 0.25 px is left |
+|---|---|---|
+| Frames drawn | 64, 64 | **39, 38** |
+| Still drawing for | 2.9–3.0 s | **1.8 s** |
+| Frames that move the picture less than 0.5 px | 46–47 | 20–21 |
+| Within 0.5 px of the resting view after | 1.4 s | 1.4 s |
+| Resting view | – | within 0.002 px of today's |
+
+The glide lasts as long at any frame rate (#229), so a tablet drawing 60 frames a second would draw about 180 frames after each orbit, and about 110 with the snap (worked out, not measured). A wheel zoom has no glide.
+
+**Why:** OrbitControls reports movement until a step is under 0.001 cm (`_EPS` is a squared distance). Nothing on screen needs that.
+
+- **Judge by what is left, not by the last step.** At 60 frames a second a 0.1 px step still has about 2 px to go. What is left is `step × (1 − f) / f`, where `f` is this frame's damping factor.
+- **End it with `dampingFactor = 1` for one frame.** OrbitControls then makes the whole remaining move and clears its own state. No private fields needed.
+- Measure the step in pixels, as the largest move among a few points of the home, so it holds when zoomed in.
+
+```ts
+// Sketch. camera.ts, update(): the last step lands exactly where the glide was going.
+controls.dampingFactor = nearlyThere ? 1 : dampingFactor(elapsed)
+
+// After controls.update(): shift = the largest screen move, in px, of a few points of the home.
+const left = (shift * (1 - controls.dampingFactor)) / controls.dampingFactor
+nearlyThere = !pressed && left > 0 && left < 0.25
+```
+
+**Tests for the builder:** `left` is a pure rule, so put it in `src/model/damping.ts` and unit-test it at 16 ms and 100 ms a frame. In e2e, orbit, wait until the view settles, and check that the last frames' camera moves are not below the limit. Count frames against positions, never time.
+
+**What one moving frame costs** (40 items, one 18 × 9 m room, 125 draw calls, medians of 15, two runs):
+
+| Setting | Low (ratio 1.25) | High (ratio 2) |
+|---|---|---|
+| Today | 105, 144 ms | 302, 313 ms |
+| 2 window spot lights instead of 4 | 92, 141 ms | 235, 255 ms |
+| No spot lights | 73, 89 ms | 195, 202 ms |
+| Ratio 1 | 75, 106 ms | 98, 99 ms |
+| Ratio 1 and no spot lights | 50, 63 ms | 62, 64 ms |
+| No antialiasing | 88, 83 ms | not tried |
+
+- **The 4 window spot lights take about a third of every frame, even with none lit.** This room has no windows, so all 4 were at intensity 0; three.js still computes each one for every pixel. Removing them relinks 6 programs once.
+- **So the window floor patch in [warm-interior-lighting.md](warm-interior-lighting.md) is also the best speed-up we know of for a moving view**, since it replaces all 4 spot lights. Don't file a smaller light pool on its own.
+- **Ratio 1 while moving helps high far more than low:** about two thirds off, against about a quarter. In an orbit of the sample home on low, frames went from 46 to 32 ms.
+- **A lower ratio while moving has a trap:** a wheel zoom is one frame with no glide, so the first prototype stayed blurry after it. Whenever the ratio is lowered, ask for one more frame at the full ratio. After that fix every run ended at the full ratio. Resizing the canvas was fine here; an old iOS 14 leak on canvas resize is reported fixed.
+- **High steps down to low for good after 20 slow frames.** A lower ratio while moving would let some of those devices stay on high, with a sharp still picture (reasoned; here even ratio 1 was too slow for that).
+- Redrawing the sun's shadow added too little to tell from noise here, and an orbit does it only 2 or 3 times, when walls fade.
+
+**Order of work now:** (1) keep unchanged items, "Redraw only the items that changed"; (2) the context-loss and wasted-frame fixes of 2026-12-26, with the glide snap added to the same issue, since all of them stop frames that change nothing; (3) the window floor patch, from the lighting notes; (4) a lower ratio while moving; (5) measure draw calls on a real tablet, then merge parts.
+
+Not filed: the `drawing` label is at its cap of 3 open issues (#155, #295, #311).
+
+Not checked: a real tablet or a real GPU, lit windows, pinch zoom and pan, or how the change of sharpness looks when a moving view comes to rest.
+
+Sources for this revisit:
+- Our installed three.js: `OrbitControls.js` (`_EPS`, `update`) and `WebGLRenderer.js` (`projectObject` skips hidden lights, but not lights at intensity 0).
+- [Dynamically disable/enable lights at runtime (three.js forum)](https://discourse.threejs.org/t/dynamically-disable-enable-lights-at-runtime/6545): a light at intensity 0 still costs. Read as a search summary, like the rest below.
+- [Changing pixelRatio based on fps (three.js forum)](https://discourse.threejs.org/t/changing-pixelratio-based-on-fps-good-or-bad-idea/34563): adapting to frame rate can go back and forth, so tie the ratio to movement instead.
+- [AdaptiveDpr (drei docs)](https://drei.docs.pmnd.rs/performances/adaptive-dpr): the same idea in a React library.
+- [Resizing a WebGL canvas in iOS Safari leaks memory (Apple forums)](https://developer.apple.com/forums/thread/668999): reported fixed in iOS 14.3.

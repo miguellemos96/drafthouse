@@ -271,7 +271,7 @@ A measured item is built from its real measurements, so it stands in the plan at
 - When another open tab saves the home, this tab reloads to show the newest home, so no tab saves an older copy over it. The reload clears that tab's undo history.
 - **Undo and redo** cover every change in the current session.
 - **Export** downloads the home as a `.drafthouse.json` file, and **Import** opens one. The file has a `formatVersion` number, so older files can be migrated later.
-  - Import refuses a home that's too large, with a short error: a file over 2 MB, more than 100 rooms, 100 corners in a room, 500 doors and windows, 50 versions or 500 items in a version, or any text over 4,096 characters. The file size limit goes up when exported files include the user's own models.
+  - Import refuses a home that's too large, with a short error: a file over 2 MB, more than 100 rooms, 100 corners in a room, 1,000 corners across all rooms, 200 doors and windows, 50 versions or 300 items in a version, or any text over 4,096 characters. The file size limit goes up when exported files include the user's own models.
   - A product photo loads only when you open its item, and only over `https` from a public host name.
 
 ### Languages and units
@@ -315,9 +315,9 @@ In this order, where an earlier source wins for each field:
 
 - Only `http` and `https` URLs on standard ports are allowed.
 - The host must resolve to a public address. Loopback, private, link-local and other reserved ranges are refused, and every redirect is checked again.
-- At most 3 redirects, a 10-second timeout and 5 MB per response (page or image).
-- The product is read from the page in a worker thread, so a page that is slow to parse never holds up other visitors. After 3 seconds the server stops it and returns `timeout`.
-- A rate limit of 20 reads per visitor per 10 minutes, and at most 4 reads at once across all visitors. A read past either limit returns `rate-limited`. A visitor is an IPv4 address or an IPv6 /64, and at most 10,000 visitors are tracked at once.
+- At most 3 redirects and 5 MB per response (page or image). One 10-second deadline covers the page, reading the product from it and the photo. If only the photo is late, the product comes back without a colour.
+- The product is read from the page in a worker thread, so a page that is slow to parse never holds up other visitors. After 3 seconds, or at the deadline if that comes first, the server stops it and returns `timeout`.
+- A rate limit of 20 reads per visitor per 10 minutes, and at most 4 reads at once across all visitors, one per visitor. A read past any of these limits returns `rate-limited`. A visitor is an IPv4 address or an IPv6 /64, and at most 10,000 visitors are tracked at once.
 - The parser sees at most the first 5 MB of a page. A photo larger than 4096 × 4096 pixels is not decoded, nor one whose decoded pixels take more than 64 MB (32 MB if it is interlaced or progressive). Photos are decoded one at a time. Decoding uses one thread per image and keeps no cache, and the colour is counted on a 200-pixel thumbnail.
 - The endpoint returns only the extracted fields, never the raw page.
 - Text from the page has a length limit. A name is cut to 300 characters. A currency that isn't a three-letter code or a known symbol (€, £, $) is left out, and so is a photo URL over 2,048 characters. The app checks lengths again before it adds the item: a name over 300 characters is cut, and a currency over 3 characters or a photo URL over 4,096 is left out.

@@ -6,8 +6,10 @@
 // colour for a wall it shares: Room 1's side of a shared wall can be blue while Room 2's stays off-white.
 // Moving a corner changes the key, so a moved wall goes back to the default colour.
 import { currentVersion, type Home } from './home.ts'
-import type { Plan, Point, Room, Wall } from './plan.ts'
+import { wallKey, type Plan, type Point, type Room, type Wall } from './plan.ts'
 import { containsPoint } from './room.ts'
+
+export { wallKey }
 
 export const FLOOR_MATERIALS = ['wood', 'tile', 'carpet', 'concrete'] as const
 export type FloorMaterial = (typeof FLOOR_MATERIALS)[number]
@@ -25,9 +27,6 @@ export type RoomFinish = { floor?: FloorMaterial; floorColour?: string; walls?: 
 export type Finishes = { rooms?: Record<string, RoomFinish> }
 
 export type Floor = { material: FloorMaterial; colour: string }
-
-/** The key of the wall between `a` and `b`, whichever way round they are given. */
-export const wallKey = (a: Point, b: Point): string => [`${a.x},${a.y}`, `${b.x},${b.y}`].sort().join('|')
 
 const roomFinish = (finishes: Finishes | undefined, roomId: string): RoomFinish => finishes?.rooms?.[roomId] ?? {}
 

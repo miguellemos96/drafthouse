@@ -4,7 +4,7 @@
 // Every helper returns a new Plan (or null when the change is refused) and leaves the given one untouched.
 import type { FloorMeasure } from './distances.ts'
 import { outwardNormal } from './fade.ts'
-import { wallHeight, wallLength, wallsOf, type Plan, type Point, type Wall } from './plan.ts'
+import { wallHeight, wallKey, wallLength, wallsOf, type Plan, type Point, type Wall } from './plan.ts'
 
 export type WallRef = { a: Point; b: Point }
 
@@ -52,6 +52,15 @@ export const isOnWall = (ref: WallRef, wall: WallRef): boolean =>
 
 /** The wall an opening stands on, or undefined when the plan has no such wall. */
 export const wallOf = (plan: Plan, ref: WallRef): Wall | undefined => wallsOf(plan).find((wall) => isOnWall(ref, wall))
+
+/**
+ * `wallOf` for looking up many openings in one plan: give it the plan's walls, worked out once. Calling `wallOf`
+ * per opening works out every wall again each time, which froze the tab on a big home (#333).
+ */
+export const wallFinder = (walls: Wall[]): ((ref: WallRef) => Wall | undefined) => {
+  const byKey = new Map(walls.map((wall) => [wallKey(wall.a, wall.b), wall]))
+  return (ref) => byKey.get(wallKey(ref.a, ref.b))
+}
 
 /** Where `opening` runs along `wall`, measured from `wall.a`. */
 export const spanOn = (opening: Opening, wall: WallRef): { start: number; end: number } => {
@@ -198,8 +207,8 @@ export const roomOnSide = (plan: Plan, wall: Wall, side?: Point): string => {
 /** The arc a door sweeps on the floor: a quarter circle around its hinge, as wide as the door. Plan coordinates, radians. */
 export type SwingArc = { centre: Point; radius: number; startAngle: number; endAngle: number }
 
-export const swingArc = (plan: Plan, door: Door): SwingArc | null => {
-  const wall = wallOf(plan, door.wall)
+/** The door's arc, or null when its wall no longer exists. Pass its `wall` when it is already found. */
+export const swingArc = (plan: Plan, door: Door, wall = wallOf(plan, door.wall)): SwingArc | null => {
   if (!wall) return null
   const { a, b } = door.wall
   const length = Math.hypot(b.x - a.x, b.y - a.y)

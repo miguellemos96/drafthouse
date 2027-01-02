@@ -1,6 +1,6 @@
 # Bedroom
 
-Researched 2026-12-19; second pass 2026-12-20 (floor mirrors, wall beds, beds with drawers); third pass 2026-12-21 (clothes rails, ceiling fans, rug sizes); fourth pass 2026-12-23 (Portuguese bed sizes, day beds, open wardrobes, wall-hung bedside tables, chests); fifth pass 2026-12-25 (corner wardrobes, headboards with bedside tables or shelves, folding guest beds, bedding, how today's bed and wardrobe resize); sixth pass 2026-12-27 (drawer, leg and shelf proportions for bedside tables and chests of drawers). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, Sklum and MediaMarkt (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (floor mirrors, wall beds, beds with drawers); third pass 2026-12-21 (clothes rails, ceiling fans, rug sizes); fourth pass 2026-12-23 (Portuguese bed sizes, day beds, open wardrobes, wall-hung bedside tables, chests); fifth pass 2026-12-25 (corner wardrobes, headboards with bedside tables or shelves, folding guest beds, bedding, how today's bed and wardrobe resize); sixth pass 2026-12-27 (drawer, leg and shelf proportions for bedside tables and chests of drawers); seventh pass 2027-01-01 (drawing rules for the floor mirror and the dressing table, end-of-bed bench sizes). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, Sklum and MediaMarkt (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -228,8 +228,79 @@ What this means for the app:
 
 Sixth pass (2026-12-27): still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed. Bedside table first, then chest of drawers, then floor mirror.
 
+## Seventh pass (2027-01-01)
+
+Floor mirror and dressing table, ready to file, and the end-of-bed bench. Sizes come from search summaries; two IKEA pages were opened and confirmed only width and depth. "Worked out" and "our choice" are not from a shop, and nothing here was run in the app.
+
+Sofa styles (#119) are merged, so **nothing blocks the bedside table and chest of drawers** drafted in the sixth pass. #121 is still open.
+
+### Floor mirror
+
+| Kind | W × D × H seen | Notes |
+|---|---|---|
+| Rectangular, metal or aluminium frame | 50 × 1.5 × 170; 52 × 161; 53 × 162; 80 × 180 | depth is the frame alone |
+| Arched top | 50 × 160 (wood, the most listed); 54 × 164 (metal) | no depth given |
+| Solid wood frame | 60 × 3.5 × 170 | comes with a foot |
+| With LED light | 40 × 160, on a stand | |
+
+With the stand out, a mirror takes about 35–40 of floor depth (few).
+
+How to draw it (worked out from `src/scene/items.ts`):
+
+- **The lean works today.** `Part.splay` shears any block, so an upright panel becomes a leaning one, as for the sun lounger in [outdoor.md](outdoor.md). For a 160 high mirror leaning on a wall, move the foot 25 in front of the top: about 9°, and 28 deep with a 3 thick frame.
+- **Frame and pane:** one panel at full size in the item's colour, and a pane 3 smaller on every side, 0.3 in front. Give the pane `splay × pane height ÷ panel height`, so both lean at the same angle.
+- **Arched top:** `roundedSlab` only rounds corners seen from above. Use a `disc` as wide as the mirror with its centre half a width below the top, over a panel that stops at that centre. It leans too, with its splay scaled by its own diameter.
+- **Back leg:** one thin bar from near the top, leaning the other way, with its foot at the back of the footprint.
+- **Mirror surface:** a part can only be wood, fabric or plain, and a plain part takes the item's colour. So the pane needs a new `mirror` surface: a fixed pale grey-blue, smooth, not see-through, with no real reflection. It is not the `glass` surface proposed in [bathroom.md](bathroom.md), which is see-through. Mirrored wardrobe and shoe cabinet doors would use it too.
+
+**Ready to file: floor mirror**
+
+- **Title:** Draw a floor mirror: rectangular and arched styles
+- **Styles:** rectangular leaning; arched leaning; rectangular with a back leg. Wall-hung mirrors stay with `wall-panel`.
+- **Sizes:** 40–80 × 20–40 × 150–180. Default 50 × 28 × 160 leaning, 50 × 38 × 160 with the back leg.
+- **Tests:** every part stays inside the item's box; frame and pane lean at the same angle at any size; the frame keeps its thickness; the arch stays a half circle when the width changes; the pane ignores the item's colour.
+- **Blocked by:** nothing.
+
+### Dressing table
+
+| Kind | W × D × H seen | Notes |
+|---|---|---|
+| Plain, one wide drawer | 120 × 41 × 78 (IKEA) | side panels, glass top |
+| Flip-up mirror in the lid | 70 × 42 × 77 (IKEA) | closed, it looks like a small desk |
+| Mirror standing on top | 75 × 38 × 135; 80 × 40 × 122–123; 86.5 × 35 × 136; 110 × 40 × 145 | the height includes the mirror; on one 80 wide table it is round, Ø 40 |
+| Low mirror on top | 78 × 40 × 100 | two drawers, comes with a stool |
+
+- No listing gives the tabletop height of a table with a mirror. Use 76, from the plain ones (77–78); the mirror gets the rest (46 on a 122 high one, which fits the Ø 40).
+- **Top:** keep it at 76 when the item gets taller, so only the mirror grows. Without a mirror, the top is the item's height.
+- **Drawers:** one row under the top, fronts 12 high (our choice), which leaves about 62 for the knees. One front per 50 or so of width, with `modules`, as on the hall console in [hallway-and-storage.md](hallway-and-storage.md).
+- **Mirror:** a round one is a `disc` at the back edge, a square one a panel. Same `mirror` surface as above.
+- The stool is a separate item: the pouf (#148) covers it.
+
+**Ready to file: dressing table**
+
+- **Title:** Draw a dressing table: plain, round mirror and square mirror styles
+- **Styles:** plain on side panels; on legs with a round mirror; on legs with a square mirror.
+- **Sizes:** plain 70–120 × 40–48 × 75–78, default 100 × 41 × 77; with a mirror 75–110 × 35–40 × 120–145, default 80 × 40 × 123.
+- **Tests:** parts and footprint for each style; the top stays at 76 as a mirrored one gets taller; a round mirror stays round; drawer count at 70, 100 and 120 wide.
+- **Blocked by:** the floor mirror, for the `mirror` surface.
+
+### Bench at the foot of the bed
+
+| Kind | W × D × H seen |
+|---|---|
+| Padded storage bench | 120 × 40 × 42; 120 × 46 × 42 (rounded, wooden legs); 120 wide × 50 high |
+| Wooden-framed bench | 110 × 46.5 × 40 |
+| Padded seat on legs | 43 high with 18 high legs (one listing) |
+
+It needs no template of its own. It is the dining bench drafted in [dining.md](dining.md) at 120 × 42 × 45, if that issue gains one more style: **a padded seat without a back, on legs**. Its storage box style covers the ottoman.
+
+Seventh pass (2027-01-01): still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed. Order: bedside table, chest of drawers, floor mirror, dressing table.
+
 ## Sources
 
+- Seventh pass, floor mirrors: [Leroy Merlin 161 × 52](https://www.leroymerlin.es/productos/espejo-de-pie-de-cuerpo-entero-161-x-52-cm-moldura-de-aluminio-ancha-plateada-de-suelo-de-pared-apoyado-75649433.html), [Leroy Merlin 162 × 53](https://www.leroymerlin.es/productos/espejo-de-pie-rectangular-162-x-53-cm-marco-de-metal-espejo-hd-grande-dorado-98421171.html), [Leroy Merlin arched wood 160 × 50](https://www.leroymerlin.es/productos/espejo-de-pie-160-50cm-arqueado-en-madera-maciza-espejo-de-cuerpo-entero-hd-anti-deformacion-para-dormitorio-y-salon-98290440.html), [El Corte Inglés Nantes 60 × 170](https://www.elcorteingles.es/hogar/A39137607-espejo-de-pie-de-madera-de-samba-nantes-el-corte-ingles), [PcComponentes with LED 160 × 40](https://www.pccomponentes.com/homcom-espejo-de-cuerpo-entero-con-luz-led-160x40-cm-con-soporte-blanco); the others are in the second-pass list below
+- Seventh pass, dressing tables: [IKEA MALM](https://www.ikea.com/es/es/p/malm-tocador-blanco-10203610/) (opened), [IKEA BRIMNES](https://www.ikea.com/es/es/p/brimnes-tocador-blanco-70290459/) (opened), [Carrefour 80 × 40 × 122](https://www.carrefour.es/tocador-mrdt08-w/8596406037082/p), [Carrefour HOMCOM dressing tables](https://www.carrefour.es/hogar-homcom-tocadores/F-1027Z1xltZo903/c), [ManoMano 78 × 40 × 100](https://www.manomano.es/p/rattantree-tocador-con-espejo-led-ajustable-78-x-40-x-100-cm-mesa-de-maquillaje-con-silla-2-cajones-de-almacenamiento-incluye-taburete-estilo-moderno-blanco-217514285), [Leroy Merlin Portugal 110 × 40 × 145](https://www.leroymerlin.pt/produtos/penteadeira-branca-110-40-145-cm-com-espelho-led-10-luzes-usb-banco-e-suporte-para-secador-76763767.html)
+- Seventh pass, benches: [Natyal Elda](https://natyal.com/en/products/elda-storage-bench), [ManoMano 120 × 46 × 42](https://www.manomano.es/p/banco-de-almacenamiento-arcon-semicircular-capitone-para-el-pie-de-la-cama-con-tapiceria-de-terciopelo-patas-de-madera-de-caucho-para-salon-dormitorio-recibidor-120-x-46-x-42-cm-gris-218522640), [El Corte Inglés Lumpur](https://www.elcorteingles.es/hogar/A51770899-banco-de-pie-de-cama-lumpur-el-corte-ingles), [Liverpool Bolzano 120](https://www.liverpool.com.mx/tienda/pdp/baul-bolzano-120/999683640568)
 - Sixth pass, bedside tables: [Leroy Merlin HOMCOM 45 × 40 × 60](https://www.leroymerlin.es/productos/mesita-de-noche-con-1-cajon-y-estante-homcom-45x40x60-cm-blanco-86363739.html), [Leroy Merlin 40 × 38 × 53](https://www.leroymerlin.es/productos/mesita-de-noche-moderna-para-dormitorio-mesita-de-noche-con-1-cajon-y-pies-40x38h53-cm-color-blanco-y-roble-84802479.html), [JYSK NORDBY](https://jysk.es/dormitorio/mesitas-de-noche/mesita-de-noche-nordby-1-cajon-1-estante-blanco), [Conforama Nieve](https://www.conforama.es/mesita-de-noche-nieve-1-cajon-45), [Conforama HOMCOM two drawers](https://www.conforama.es/mesitas-de-noche-melamina-de-madera-metal-homcom), [Leroy Merlin Telmo](https://www.leroymerlin.es/productos/mesita-de-noche-telmo-2-cajones-color-roble-95466308.html)
 - Sixth pass, round bedside tables: [Leroy Merlin Ø 35](https://www.leroymerlin.es/productos/mesita-de-noche-redonda-de-madera-color-blanco-con-un-cajon-de-46-5x35x35cm-83854553.html), [Maisons du Monde Ø 48](https://www.maisonsdumonde.com/ES/es/p/mesita-noche-redonda-blanca-M20028467.htm), [Sklum Layana Ø 45](https://www.sklum.com/es/comprar-mesitas-de-noche/161436-mesita-de-noche-redonda-en-cemento-o45-cm-layana.html), [Sklum Truax Ø 40 and Ø 50](https://www.sklum.com/es/comprar-mesitas-de-noche/206753-mesita-de-noche-redonda-en-hierro-durne.html)
 - Sixth pass, chests of drawers: [Leroy Merlin HOMCOM 120 × 40 × 76](https://www.leroymerlin.es/productos/comoda-con-6-cajones-patas-elevadas-homcom-120x40x76-cm-natural-blanco-86722734.html), [Conforama wood and metal](https://www.conforama.es/comoda-de-madera-y-metal-con-6-cajones), [IKEA HEMNES 108 × 130](https://www.ikea.com/es/es/p/hemnes-comoda-6-cajones-tinte-blanco-60239273/), [IKEA IDANÄS 84 × 135](https://www.ikea.com/es/es/p/idanas-comoda-6-cajones-blanco-20458700/), [IKEA SONGESAND 82 × 126](https://www.ikea.com/es/es/p/songesand-comoda-6-cajones-blanco-90366783/), [IKEA NORDLI 120 × 54](https://www.ikea.com/es/es/p/nordli-comoda-6-cajones-blanco-s29239497/), [IKEA NORDLI 160 × 54](https://www.ikea.com/es/es/p/nordli-comoda-6-cajones-blanco-s49276629/)
