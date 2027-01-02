@@ -82,6 +82,37 @@ describe('back cushions', () => {
     }
   })
 
+  it.each(['corner-left', 'corner-right'])('are 12 to 22 cm thick on both sides of a %s sofa, with a board behind them on a deep back', (layout) => {
+    for (const style of LOOSE) {
+      for (const seatDepth of [75, 73, 72, 65, 60, 45]) {
+        const m = measures(layout, 260, { seatDepth, cornerLength: 220 })
+        const parts = sofaParts(layout, m, style)
+        const second = layout === 'corner-left' ? 'right' : 'left'
+        const side = backsOf(parts, second)
+        expect(side.length).toBeGreaterThan(0)
+        const thicknesses = [...backsOf(parts).map((p) => p.size.depth), ...side.map((p) => p.size.width)]
+        for (const thickness of thicknesses) {
+          expect(thickness).toBeGreaterThanOrEqual(BACK_CUSHION.thickness.min - EPS)
+          expect(thickness).toBeLessThanOrEqual(BACK_CUSHION.thickness.max + EPS)
+        }
+        // The cushion still ends where the seat depth starts, and what it leaves of the back is a board at the outer edge.
+        const fromEdge = (x: number) => 130 - Math.abs(x)
+        for (const cushion of side) {
+          const { x0, x1 } = bounds(cushion)
+          const [outer, inner] = second === 'right' ? [x0, x1] : [x1, x0]
+          expect(fromEdge(inner)).toBeCloseTo(95 - seatDepth)
+          const boards = parts.filter((p) => !p.crown && bounds(p).y0 > 0 && p.size.depth > 60 && p.size.width < 60 && bounds(p).y1 > 62)
+          expect(boards).toHaveLength(fromEdge(outer) > EPS ? 1 : 0)
+          for (const board of boards) {
+            const b = bounds(board)
+            expect(second === 'right' ? b.x0 : b.x1).toBeCloseTo(second === 'right' ? -130 : 130)
+            expect(second === 'right' ? b.x1 : b.x0).toBeCloseTo(outer)
+          }
+        }
+      }
+    }
+  })
+
   it('give way to one padded back where there is no room for them', () => {
     const noRoom: Measurements[] = [{ seatDepth: 80 }, { seatHeight: 70 }]
     for (const change of noRoom) {

@@ -122,7 +122,7 @@ const SLIVER = 35
 /**
  * The plan of a layout. `loose` is the board behind loose back cushions, if the sofa has them: the seats then run
  * under those cushions up to the board, so there is no hollow behind them. With `wholeSide`, the second side of a
- * corner sofa has one long back cushion as deep as the back, with no board, and its seats run under it.
+ * corner sofa has one long back cushion, as deep as the back with no board while a cushion can be that thick.
  */
 function sofaPlan(layout: string, m: Measurements, loose?: { board: number; wholeSide?: true }): SofaPlan {
   const kind = kindOf(layout)
@@ -150,7 +150,8 @@ function sofaPlan(layout: string, m: Measurements, loose?: { board: number; whol
     const sideBack = left + Math.min(back, d, w)
     const sideEnd = Math.max(lip, front - arm)
     const corner = inner - side <= SLIVER ? inner : side
-    const sideBoard = loose?.wholeSide ? 0 : boardFor(sideBack - left)
+    const sideThickness = sideBack - left
+    const sideBoard = loose?.wholeSide && sideThickness <= BACK_CUSHION.thickness.max ? 0 : boardFor(sideThickness)
     const sideRear = loose ? left + sideBoard : sideBack
     return {
       main: { x0: left, x1: inner, z0: rear, z1: lip },
@@ -165,7 +166,7 @@ function sofaPlan(layout: string, m: Measurements, loose?: { board: number; whol
         { x0: left + sideBoard, x1: corner, z0: rear + board, z1: seatBack, face: 'front' },
         { x0: corner, x1: inner, z0: rear + board, z1: seatBack, along: 'x', face: 'front' },
         ...(loose?.wholeSide
-          ? [{ x0: left, x1: sideBack, z0: seatBack, z1: sideEnd, face: 'right' } as const]
+          ? [{ x0: left + sideBoard, x1: sideBack, z0: seatBack, z1: sideEnd, face: 'right' } as const]
           : [
               { x0: left + sideBoard, x1: sideBack, z0: seatBack, z1: lip, face: 'right' } as const,
               { x0: left + sideBoard, x1: sideBack, z0: lip, z1: sideEnd, along: 'z', face: 'right' } as const,
