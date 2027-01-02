@@ -236,7 +236,7 @@ None filed: the `drawing` label is at its cap (#155, #295, #311), and all of thi
 | 1. Crowned cushions on classic, scandi and chaise, with seats running under loose backs | **0** |
 | 2. Split the modern sofa too | 11, in `items`, `edges`, `placement`, `sofas`, `styles`, `templates` and `toolkit` tests. #155 has `tests-change-approved` |
 
-- **The modern split is now one entry in `LOOKS`** (`src/model/sofas.ts`), plus a `'none'` stand. `sofaPlan` already handles the chaise, the corner and the cushion counts, so the layout rules in the last check need no code of their own.
+- **The modern split is now one entry in `LOOKS`** (`src/model/sofas.ts`), plus a `'none'` stand. `sofaPlan` already handles the chaise, the corner and the cushion counts, so the layout rules in the last check need no code of their own. **Except on corner sofas** (found 2027-01-02): the backs are counted apart from the seats there, so their seams miss by up to 39 cm. See "Revisit 7" in [drawing-at-any-size.md](drawing-at-any-size.md) for the fix.
 - Values tried, and they look right: lift 0, module 65, seat cushion 14 thick with radius 4, arm radius 5, loose back with a 6 cm board, drop 3, radius 6.
 - The armchair uses the same function as the sofa, so it changes too. It wasn't drawn this time.
 
