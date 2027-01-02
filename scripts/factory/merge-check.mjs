@@ -9,6 +9,8 @@
 //     a workflow on any pushed branch can post one as github-actions.
 //   - The hold rules (holds.mjs) read the comparison of main with this commit, both by hash. The PR's own file list
 //     follows its current head and base, so moving either one could hide a file.
+//   - `tests-change-approved` on an issue covers the text the owner saw. If the issue or a `Parked:` comment changed
+//     after the label was added, it no longer counts, until the owner removes the label and adds it again.
 //
 // Usage: SHA=<commit> REPO=<owner/name> OWNER=<login> MAIN=<branch> node scripts/factory/merge-check.mjs
 // Prints one JSON line: {"action":"none|hold|test|merge","reason":...,"pr":...,"sha":...,"main":<commit>}.
@@ -21,6 +23,23 @@ import { holdsFor } from './holds.mjs'
 
 const APPROVED = 'tests-change-approved'
 const none = (reason) => ({ action: 'none', reason })
+
+const APPROVAL_QUERY = `query($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) { issue(number: $number) {
+    lastEditedAt
+    comments(last: 100) { nodes { author { login } body createdAt lastEditedAt } }
+    timelineItems(itemTypes: LABELED_EVENT, last: 100) { nodes { ... on LabeledEvent { createdAt label { name } } } }
+  } } }`
+
+/** True when nothing that the approval covers changed after the owner last added the label. Times are ISO strings. */
+const approvalHolds = (issue, { gh, repo, owner }) => {
+  const [repoOwner, name] = repo.split('/')
+  const { lastEditedAt, comments, timelineItems } = gh('api', 'graphql', '-f', `owner=${repoOwner}`, '-f', `name=${name}`, '-F', `number=${issue}`,
+    '-f', `query=${APPROVAL_QUERY}`).data.repository.issue
+  const approvedAt = timelineItems.nodes.filter((e) => e.label?.name === APPROVED).map((e) => e.createdAt).sort().at(-1)
+  const parked = comments.nodes.filter((c) => c.author?.login === owner && c.body.includes('Parked:')).map((c) => c.lastEditedAt ?? c.createdAt)
+  return approvedAt !== undefined && [lastEditedAt, ...parked].every((t) => !t || t <= approvedAt)
+}
 
 /** `gh(...args)` returns the parsed JSON answer of a gh command. */
 export const checkCommit = (sha, { gh, repo, owner, main }) => {
@@ -41,15 +60,17 @@ export const checkCommit = (sha, { gh, repo, owner, main }) => {
 
   // The owner's approval on an issue counts for its PR: the issue named in the branch, if the PR also closes it.
   const labels = pull.labels.map((l) => l.name)
+  let stale = ''
   const issue = Number(ref.match(/^factory\/(\d+)-/)?.[1])
   if (issue && gh('pr', 'view', String(pr), '--repo', repo, '--json', 'closingIssuesReferences').closingIssuesReferences.some((i) => i.number === issue)) {
     const approved = gh('issue', 'view', String(issue), '--repo', repo, '--json', 'labels').labels.some((l) => l.name === APPROVED)
-    if (approved) labels.push(APPROVED)
+    if (approved && approvalHolds(issue, { gh, repo, owner })) labels.push(APPROVED)
+    else if (approved) stale = ` (the issue or a Parked: comment changed after ${APPROVED} was added to #${issue}: to approve it as it is now, remove the label and add it again)`
   }
 
   const tip = api(`commits/${main}`).sha
   const holds = holdsFor({ files: api(`compare/${tip}...${sha}`).files, ref, labels })
-  if (holds.length) return { action: 'hold', reason: holds.join('; '), pr, sha, main: tip }
+  if (holds.length) return { action: 'hold', reason: holds.join('; ') + stale, pr, sha, main: tip }
   return { action: research ? 'merge' : 'test', pr, sha, main: tip }
 }
 

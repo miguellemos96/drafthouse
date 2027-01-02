@@ -36,7 +36,7 @@ It decides again right before merging, in case the PR changed. Only PRs into `ma
 
 It **holds for you**, with a comment, and **assigns the PR to you**, when a PR:
 - changes `.claude/` or `CLAUDE.md` in any folder, `.github/`, `scripts/factory/`, the package files, `render.yaml`, `.node-version`, or the Vite, Vitest or Playwright settings;
-- deletes or renames an existing test, removes a line from one other than an import line, or adds a line that can switch tests off (a skip, an only, a mock), without `tests-change-approved` on the PR or on the issue it was made for (adding tests to an existing file is fine);
+- deletes or renames an existing test, removes a line from one other than an import line, or adds a line that can switch tests off (a skip, an only, a mock), without `tests-change-approved` on the PR or on the issue it was made for (adding tests to an existing file is fine). The label on an issue doesn't count if the issue or a `Parked:` comment changed after you added it: to approve the new text, remove the label and add it again;
 - is a research PR that changes anything but `research/<lane>/<name>.md`;
 - changes so many files (300 or more) that GitHub doesn't list them all.
 

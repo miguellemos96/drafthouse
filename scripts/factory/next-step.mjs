@@ -62,6 +62,19 @@ export const blockersOf = (body) =>
 export const withOpenBlockers = (issues, openNumbers) =>
   issues.map((i) => ({ ...i, openBlockers: blockersOf(i.body).filter((n) => openNumbers.has(n)).length }))
 
+/**
+ * The numbers among the issues' blockers that are still open issues or PRs (of anyone). Each is looked up by number: on a list
+ * of open issues, strangers' ones could push a real blocker off the end. One that can't be read counts as open.
+ * `ask(query)` returns the data of a GraphQL answer.
+ */
+export const openBlockersIn = (issues, ask) => {
+  const numbers = [...new Set(issues.flatMap((i) => blockersOf(i.body)))]
+  if (!numbers.length) return new Set()
+  const fields = numbers.map((n) => `n${n}: issueOrPullRequest(number: ${n}) { ... on Issue { state } ... on PullRequest { state } }`)
+  const { repository } = ask(`query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { ${fields.join(' ')} } }`)
+  return new Set(numbers.filter((n) => (repository[`n${n}`]?.state ?? 'OPEN') === 'OPEN'))
+}
+
 /** The PRs with only `me`'s comments: anyone can comment on a public repo, and comments steer the steps below. */
 export const ownComments = (prs, me) =>
   prs.map((pr) => ({ ...pr, comments: (pr.comments ?? []).filter((c) => c.author?.login === me) }))
@@ -163,7 +176,20 @@ export const pickStep = ({ now, config, stop, prs, issues, me }) => {
 
 // ── I/O ─────────────────────────────────────────────────────────────
 
-const gh = (...args) => JSON.parse(execFileSync('gh', args, { encoding: 'utf8' }))
+// Anyone can post long comments, so allow far more than Node's 1 MB: over the limit, no step would be picked at all.
+const gh = (...args) => JSON.parse(execFileSync('gh', args, { encoding: 'utf8', maxBuffer: 1024 ** 3 }))
+
+/** The data of a GraphQL answer. gh fails when one number doesn't exist, but still prints the rest. */
+const ask = (query) => {
+  const args = ['api', 'graphql', '-F', 'owner={owner}', '-F', 'name={repo}', '-f', `query=${query}`]
+  try {
+    return gh(...args).data
+  } catch (error) {
+    const data = error.stdout && JSON.parse(error.stdout).data
+    if (!data?.repository) throw error
+    return data
+  }
+}
 
 const loadConfig = () => {
   const path = join(HOME, 'config.json')
@@ -216,13 +242,10 @@ const main = () => {
     const waiting = existsSync(join(HOME, 'STOP')) ? [] : awaitingVerdict(prs, config)
     return console.log(JSON.stringify(waiting.map((pr) => ({ sha: pr.headRefOid, branch: pr.headRefName }))))
   }
-  // A blocker counts while it is an open issue or an open PR (of anyone): merged or closed means done.
-  const openNumbers = new Set([
-    ...gh('issue', 'list', '--state', 'open', '--limit', '500', '--json', 'number'),
-    ...gh('pr', 'list', '--state', 'open', '--limit', '200', '--json', 'number'),
-  ].map((x) => x.number))
-  const issues = withOpenBlockers(gh('issue', 'list', '--state', 'open', '--label', 'ready-for-agent', '--limit', '100', '--json',
-    'number,title,author,labels,assignees,createdAt,body'), openNumbers)
+  const ready = gh('issue', 'list', '--state', 'open', '--label', 'ready-for-agent', '--limit', '100', '--json',
+    'number,title,author,labels,assignees,createdAt,body')
+  const openNumbers = openBlockersIn(ready, ask)
+  const issues = withOpenBlockers(ready, openNumbers)
 
   const step = pickStep({ now: new Date(), config, stop: existsSync(join(HOME, 'STOP')), prs, issues, me })
 
