@@ -63,6 +63,22 @@ it('a download the client aborts closes its file', async () => {
   expect(file.bytesRead).toBeLessThan(BIG_BYTES)
 })
 
+it('a client that leaves before the response starts leaves no file open', async () => {
+  // Cut the connection while the server is still looking the file up. Doing it from here makes the timing certain.
+  const gone = new Promise<void>((resolve) => {
+    server.once('request', (req, res) => {
+      res.once('close', resolve)
+      req.socket.destroy()
+    })
+  })
+  await expect(fetch(`${base}/big.js`)).rejects.toThrow()
+  await gone
+  // Time for the server to finish looking the file up, and to open it if it is going to.
+  await new Promise((resolve) => setTimeout(resolve, 300))
+  const stillOpen = opened.mock.results.filter(({ value }) => !(value as ReadStream).closed)
+  expect(stillOpen).toHaveLength(0)
+})
+
 it('a file that fails to open ends that download and does not crash the process', async () => {
   const crashes: unknown[] = []
   const onCrash = (error: unknown) => crashes.push(error)

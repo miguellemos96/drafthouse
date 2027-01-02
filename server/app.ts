@@ -124,6 +124,8 @@ const serveStatic = async (req: IncomingMessage, res: ServerResponse, distDir: s
     res.end()
     return
   }
+  // The client left while the file was looked up: `pipeline` would open the file and never close it (#332).
+  if (res.destroyed) return
   // Not `pipe`: it leaves the file open when the client goes away, and a file error would stop the process (#332).
   pipeline(createReadStream(file), res, () => {})
 }
