@@ -1,6 +1,6 @@
 # Dining
 
-Researched 2026-12-19; second pass 2026-12-20 (folding and wall tables, high bar tables, bench sizes from Spain); third pass 2026-12-21 (pendants, rugs and carts around the table); fourth pass 2026-12-23 (round and oval tables, chairs with arms, high chairs, taller display cabinets, bar cabinets); fifth pass 2026-12-23 (square and narrow kitchen tables, extendable consoles, pedestal foot, arm height, folding chairs); sixth pass 2026-12-25 (corner benches, padded high chairs, metal-legged tables, tabletop thickness); seventh pass 2026-12-27 (benches with a back, corner bench proportions, cantilever chairs); eighth pass 2027-01-01 (high chair and wall-mounted folding table, tried in the app's code). Sizes are width × depth × height in cm, from product pages of IKEA, El Corte Inglés, Carrefour and Sklum (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (folding and wall tables, high bar tables, bench sizes from Spain); third pass 2026-12-21 (pendants, rugs and carts around the table); fourth pass 2026-12-23 (round and oval tables, chairs with arms, high chairs, taller display cabinets, bar cabinets); fifth pass 2026-12-23 (square and narrow kitchen tables, extendable consoles, pedestal foot, arm height, folding chairs); sixth pass 2026-12-25 (corner benches, padded high chairs, metal-legged tables, tabletop thickness); seventh pass 2026-12-27 (benches with a back, corner bench proportions, cantilever chairs); eighth pass 2027-01-01 (high chair and wall-mounted folding table, tried in the app's code); ninth pass 2027-01-02 (high bar table and serving cart, tried in the app's code). Sizes are width × depth × height in cm, from product pages of IKEA, El Corte Inglés, Carrefour and Sklum (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -202,6 +202,66 @@ Wall table issue, ready to file when a slot opens:
 - **Tests:** the footprint is the open or the closed depth; the back stays on the wall when the layout changes; the top keeps its thickness; small items stand at 74 when it is open.
 - **Blocked by:** nothing.
 
+### Ninth pass: high bar table and serving cart ready to file (2027-01-02)
+
+Sizes come from shop listings as search results show them. "Tried" means run through the app's own code in a throwaway script. "Our choice" is not from a shop.
+
+**High bar table, sizes seen**
+
+| Style | W × D × H | Notes |
+|---|---|---|
+| Rectangular, metal legs | 120 × 60 × 105 (four listings at this exact size) | wood-look or white top |
+| With shelves at one end or under the top | 100 × 60 × 95; 110 × 50 × 103; 110 × 60 × 97; 105 × 40 × 90; 120 × 37 × 89 | top 1.5 thick on one; shelves 30 deep and about 36 apart on the same one |
+| Round on a column | Ø 60 × 104–106.5 (five listings) | top about 3 thick; steel column and foot |
+
+- Lower ones (89–97) go with stools of 54–66; the 105 ones with stools of about 75.
+- No listing gives the foot size of a round one. Our choice: Ø 40 under a Ø 60 top.
+
+**High bar table, how to draw it**
+
+- **Resizing `table` is not enough.** Tried at 120 × 60 × 105: the top is 4 thick and the legs 6, with no footrest. Tried round at Ø 60: the four legs bunch up within 31 of each other under the middle, where a column should be.
+- **Parts, rectangular:** top 3 thick, four straight legs 4 thick (the `legs` helper draws these as they are), a footrest bar near the floor on the two long sides. Bar 25 up and 3 thick: our choice.
+- **Parts, with shelves:** as above, plus two shelves between the legs at one end.
+- **Parts, round:** top (`roundedSlab`), column 6 thick, foot 2 high. The column and foot are the same pieces as the swivel stool's (#153), and would also give #120 its pedestal table.
+- A stool pushed under the table shows as a clash, as chairs do. Not a reason to hold this.
+
+**Serving cart, sizes seen**
+
+| Style | W × D × H | Notes |
+|---|---|---|
+| Bar cart, metal and glass | 76 × 45 × 83; 70 × 47 × 76; 76 × 46 × 76; 66 × 46 × 73 | 2 levels, gold, chrome or black frame |
+| Small bar cart | 40 × 40 × 66; 48 × 48 × 80 | 2 levels |
+| Kitchen cart, open | 60 × 35 × 80 (bamboo); 77 × 41 × 90; 60 × 20 × 87 | 3 levels |
+| Kitchen cart, closed | 67 × 37 × 87 | drawer, cupboards and shelves |
+| Slim or folding | 40 × 26 × 62; 38 × 12 × 66 | 3 levels, wire or steel |
+
+- Some listings don't say which number is the depth. We took the smaller floor number as the depth.
+
+**Serving cart, how to draw it**
+
+- **Resizing `shelf` is not enough.** Tried at 60 × 40 × 80: two solid side boards, only two shelves, and the lower one lies on the floor.
+- **Parts:** four posts 2.5 thick, 2 or 3 trays, four castors about 6 high (our choice), and a handle bar at each end on the bar cart.
+- **Posts and tray rims need lifting.** `legs` and `frame` always stand on the floor and take no starting height. Either move their parts up by the castor height or add a `y0`, as `sidePanels` has.
+- **Keep the top tray at the item's full height.** Small items stand at the full height of whatever holds them (`src/model/stacking.ts`). A rim or handle above the top tray would leave a bottle floating, so rims hang down from the tray and handles stay level with it.
+- **Glass trays** wait for the `glass` surface proposed in [bathroom.md](bathroom.md). Plain trays are fine until then, so it doesn't block.
+- The same template covers the kitchen trolley in [kitchen.md](kitchen.md) and the trolley in [living-room.md](living-room.md). File it once.
+
+**Start sizes:** a style's `start` must name a layout today (`Style` in `src/model/templates.ts`), and a template that isn't measured has none. Both pieces here, and the high chair, need `layout` to become optional there. It is a small change that the first of them can make.
+
+High bar table issue, ready to file when a slot opens:
+
+- **Title:** Draw a high bar table: footrest, shelf and round column styles
+- **Sizes:** rectangular 100–120 × 40–60 × 90–105, default 120 × 60 × 105; with shelves, default 110 × 60 × 97; round Ø 60 × 104–107, default 60 × 60 × 105.
+- **Tests:** parts stay inside the box; top, legs, column and footrest keep their thickness at every size; the round style has one column and no legs; the shelves stay between the legs.
+- **Blocked by:** nothing; easier after #153, which draws the same column and foot.
+
+Serving cart issue, ready to file when a slot opens:
+
+- **Title:** Draw a serving cart: bar cart and kitchen cart styles
+- **Sizes:** bar cart 40–76 × 40–47 × 66–83, default 70 × 45 × 78 with 2 trays; kitchen cart 38–77 × 20–41 × 62–90, default 60 × 35 × 80 with 3 trays.
+- **Tests:** tray count per style; the top tray is at the item's height, so a small item stands on it; castors, posts and trays keep their thickness at every size; nothing but castors touches the floor.
+- **Blocked by:** nothing.
+
 ## Gaps and what was filed
 
 | Gap | Why it matters | Filed |
@@ -211,9 +271,9 @@ Wall table issue, ready to file when a slot opens:
 | Display cabinet | a wardrobe style with glass doors would do; belongs with #121 | not filed |
 | Round and extendable tables | styles of the table, in #120 | not filed |
 | Wall-mounted folding table | very common in small Spanish and Portuguese kitchens; needs a wall mount and an open or closed state | not filed (cap reached, 5 open) |
-| High bar table | pairs with the bar stool (#153); a table resized to 105 high has legs that are too thick and no footrest | not filed (cap reached); a table style could cover it |
+| High bar table | pairs with the bar stool (#153); a table resized to 105 high has legs that are too thick and no footrest | not filed (cap reached); drafted in the ninth pass |
 | Drop-leaf and book tables | styles of the table with a folded state; wait for #120 | not filed |
-| Serving cart | small and cheap, common in small kitchens and dining corners; a shelf resized to 35 wide has no castors or tray rims | not filed (cap reached, 5 open) |
+| Serving cart | small and cheap, common in small kitchens and dining corners; a shelf resized to 35 wide has no castors or tray rims | not filed (cap reached, 5 open); drafted in the ninth pass |
 | Pedestal and plinth table bases | round and oval tops exist, but always on four legs | not filed: part of #120 |
 | Dining chair with arms | common, and wider in the plan | not filed: a chair style in #120 |
 | High chair | common in family homes; no template has its seat height or tray | not filed (cap reached, 5 open); after the dining bench |
@@ -226,10 +286,12 @@ Wall table issue, ready to file when a slot opens:
 | Cantilever chair | common in shops, and its tube frame can't be made by resizing `chair` | not filed: a chair style in #120 |
 | Metal-legged tables, tabletop thickness | crossed, W and U legs, and tops from 2.5 to 5.5 | not filed: table styles in #120 |
 
-Order to file when slots open (cap still reached on 2026-12-27: #147, #148, #149, #150, #153): dining bench (straight and corner layouts in one issue, drafted in the seventh pass), high chair, wall-mounted folding table (one open and closed state for all the folding tables), then the serving cart. Checked again on 2027-01-01: still at the cap, same order, and the first three are all drafted.
+Order to file when slots open (cap still reached on 2026-12-27: #147, #148, #149, #150, #153): dining bench (straight and corner layouts in one issue, drafted in the seventh pass), high chair, wall-mounted folding table (one open and closed state for all the folding tables), then the serving cart. Checked again on 2027-01-01: still at the cap, same order, and the first three are all drafted. Checked on 2027-01-02: still at the cap with the same five issues. The high bar table goes fourth and the serving cart fifth, both drafted. The display cabinet is drafted in [living-room.md](living-room.md).
 
 ## Sources
 
+- Ninth pass, high tables: [Leroy Merlin 120 × 60 × 105](https://www.leroymerlin.es/productos/mesa-alta-blanco-120x60x105-cm-93226084.html), [Leroy Merlin Mitchell set](https://www.leroymerlin.es/productos/conjunto-4-taburetes-de-bar-con-respaldo-mesa-alta-cocina-120x60cm-mitchell-89990228.html), [Carrefour 120 × 60 × 105](https://www.carrefour.es/mesa-alta-de-cocina-negro-120x60x105-cm/2885158735015/p), [Leroy Merlin with two shelves](https://www.leroymerlin.es/productos/mesa-alta-de-madera-y-metal-2-estantes-2-taburetes-natural-100x60x95-cm-87104935.html), [Leroy Merlin 110 × 60 × 97](https://www.leroymerlin.es/productos/set-de-mesa-alta-de-bar-y-2-taburetes-juego-de-barra-mesa-alta-para-cocina-comedor-y-sala-de-estar-gris-y-negro-ogt43-hg-sobuy-es-89861226.html), [Carrefour Kyra with shelves](https://www.carrefour.es/mesa-alta-con-2-taburetes-110x103x50cm-barra-de-cocina-con-estantes-modelo-kyra-blanco/7438211484495/p), [Conforama 105 × 40 × 90](https://www.conforama.es/conjunto-de-bar-mdf-acero-homcom-hogar-cocina), [Carrefour 120 × 37 × 89](https://www.carrefour.es/pack-de-mesa-barra-y-2-taburetes-de-bar-de-mdf-blanco-y-natural-casaseleccion/8424345617310/p), [Sklum high tables, round Ø 60](https://www.sklum.com/es/17182-comprar-mesas-altas-de-bar), [Leroy Merlin round 60](https://www.leroymerlin.es/productos/mesa-de-bar-alta-y-redonda-60-cm-moderna-con-estructura-metalica-negro-98335571.html)
+- Ninth pass, carts: [Conforama Noti](https://www.conforama.es/beliani-carrito-de-cocina-noti), [Leroy Merlin 70 × 47 × 76](https://www.leroymerlin.es/productos/camarera-metal-cristal-dorada-70x47x76-cm-97434801.html), [Leroy Merlin chrome and glass](https://www.leroymerlin.es/productos/carrito-cocina-con-ruedas-camarera-2-baldas-metal-cromado-y-cristal-76-x-76-x-46-cm-transparente-plateado-relaxdays-85213656.html), [Leroy Merlin black](https://www.leroymerlin.es/productos/carro-para-cocina-el-salon-el-comedor-moderna-camarera-negro-73x46x66cm-86234903.html), [Leroy Merlin small gold](https://www.leroymerlin.es/productos/carro-de-bar-con-ruedas-dorado-de-hierro-interior-carro-de-metal-pequeno-carrito-para-servir-bebidas-2-estantes-86748804.html), [Carrefour Shafter](https://www.carrefour.es/carro-de-cocina-marco-de-hierro-dorado-tablero-efecto-de-marmol-glamour-carrito-de-barra-con-ruedas-shafter-dorado/4251682256483/p), [Leroy Merlin bamboo](https://www.leroymerlin.es/productos/relaxdays-carrito-de-cocina-james-camarera-con-ruedas-almacenaje-de-comida-bambu-80x60x35-cm-marron-natural-91345015.html), [Leroy Merlin 77 × 41 × 90](https://www.leroymerlin.es/productos/camarera-con-ruedas-carrito-multiusos-para-cocina-con-3-niveles-de-bandejas-77-x-41-x-90-cm-svw19-n-sobuy-es-90077060.html), [Leroy Merlin narrow](https://www.leroymerlin.es/productos/carro-de-cocina-versa-con-ruedas-3-baldas-gris-90210495.html), [Conforama closed 67 × 37 × 87](https://www.conforama.es/carro-de-cocina-mdf-madera-de-caucho-homcom-hogar-cocina), [Leroy Merlin folding](https://www.leroymerlin.es/productos/camarera-de-cocina-plegable-con-3-baldas-84582317.html), [Conforama slim steel](https://www.conforama.es/carrito-de-acero-con-ruedas-negro)
 - Eighth pass, high chairs: [IKEA ANTILOP](https://www.ikea.com/es/ca/p/antilop-trona-amb-cinturo-seguretat-blanc-blanc-s49597512), [IKEA ANTILOP seat shell](https://www.islas.ikea.es/mallorca/es/pd/antilop-asiento-silla-alta-art-70279942), [El Corte Inglés wooden 49 × 53 × 87](https://www.elcorteingles.es/bebes/A53357891-beige-pr-trona-de-madera-jane-noah/), [El Corte Inglés wooden 56 × 48 × 77](https://www.elcorteingles.es/bebes/A200848757-marron-pr-trona-evolutiva-hauck-alpha/), [El Corte Inglés moulded 66 × 56 × 83](https://www.elcorteingles.es/bebes/A31690499-azul-pr-trona-evolutiva-stokke-clikk/), [El Corte Inglés padded 57 × 77.5 × 106](https://www.elcorteingles.es/bebes/A200505126-azul-pr-trona-plegable-inglesina-my-time/), [Carrefour padded 55 × 74 × 106](https://www.carrefour.es/trona-de-bebe-bueno-moni/VC4A-24415058/p)
 - Eighth pass, wall tables: [IKEA NORBERG](https://www.islas.ikea.es/lanzarote/es/pd/norberg-mesa-plegable-de-pared-blanco-art-30180504), [IKEA Chile NORBERG with storage](https://www.ikea.com/cl/es/p/norberg-mesa-mural-abatible-con-almacenaje-blanco-20497928), [ManoMano 100 × 60](https://www.manomano.es/p/mesa-montada-en-la-pared-abatible-plegable-mesa-de-cocina-escritorio-100-x-60-x-58-cm-color-efecto-de-madera-de-haya-11608976), [ManoMano 140 × 80](https://www.manomano.es/p/mesa-abatible-escritorio-de-pared-plegable-140x80-cm-jeremy-xl-86265336), [Homecenter Colombia 80 × 60](https://www.homecenter.com.co/homecenter-co/product/3097432/barra-plegable-de-pared-para-cocina-vatta-rta-8060179-cm-cafe/3097432/), closed depths of 5–6 from [Extra](https://www.extra.com.br/mesa-dobravel-parede-retratil-mdf-120x75cm-branco/p/1582569016) and other Brazilian listings in the same search
 - IKEA extendable tables: [NÄSINGE](https://www.islas.ikea.es/ibiza/es/pd/nasinge-mesa-extensible-blanco-art-00587492), [TONSTAD](https://www.islas.ikea.es/lanzarote/es/pd/tonstad-mesa-extensible-hueso-art-40600731), [ÅLHULT](https://www.islas.ikea.es/mallorca/es/pd/alhult-mesa-extensible-negro-marron-art-20600789), [NORDVIKEN](https://www.islas.ikea.es/elhierro/es/pd/nordviken-nordviken-mesa-extensible-con-4-sillas-maxima-extension-223cm-blanco-blanco-spr-49305165)
