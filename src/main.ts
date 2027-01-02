@@ -446,6 +446,7 @@ const mountEditingControls = () => {
   const stopTools = () => {
     tapeMeasure.stop()
     drawRoom?.stop()
+    openingControls.place(null)
   }
   const placeOpening = (kind: Opening['kind']) => {
     stopTools()
@@ -488,6 +489,7 @@ const mountEditingControls = () => {
       door: () => placeOpening('door'),
       window: () => placeOpening('window'),
       furniture: () => {
+        stopTools()
         if (!addItem.form.isOpen()) addItem.form.open()
       },
     },

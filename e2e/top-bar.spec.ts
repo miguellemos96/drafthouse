@@ -222,6 +222,22 @@ test('Insert draws a room, places a door, and opens the furniture form', async (
   await expect(page.locator('#item-form')).toBeVisible()
 })
 
+for (const [tool, button, start] of [
+  ['Measure', '#tape-measure button', (page: Page) => page.keyboard.press('m')],
+  ['Draw room', '#draw-room-tool', (page: Page) => command(page, 'Insert', 'Room')],
+  ['Add door', '#add-door', (page: Page) => command(page, 'Insert', 'Door')],
+  ['Add window', '#add-window', (page: Page) => command(page, 'Insert', 'Window')],
+] as const) {
+  test(`Insert > Furniture ends ${tool}`, async ({ page }) => {
+    await ready(page)
+    await start(page)
+    await expect(page.locator(button)).toHaveAttribute('aria-pressed', 'true')
+    await command(page, 'Insert', 'Furniture')
+    await expect(page.locator(button)).toHaveAttribute('aria-pressed', 'false')
+    await expect(page.locator('#item-form')).toBeVisible()
+  })
+}
+
 test('the status bar follows the pointer, the selection, snap and the item count', async ({ page }) => {
   await ready(page)
   const selection = page.locator('#status-selection')
