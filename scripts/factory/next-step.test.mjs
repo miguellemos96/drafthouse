@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { awaitingVerdict, blockersOf, CONFLICTS_PARKED, failsWithMain, inLane, inWindow, lockHolds, MERGED_MAIN, needsConflictFix, orderQueue, ownComments, pickStep, verdictOf, withOpenBlockers } from './next-step.mjs'
+import { awaitingVerdict, blockersOf, CONFLICTS_PARKED, failsWithMain, inLane, inWindow, lockHolds, MERGED_MAIN, needsConflictFix, openBlockersIn, orderQueue, ownComments, pickStep, verdictOf, withOpenBlockers } from './next-step.mjs'
 
 const config = { start: '21:00', cutoff: '03:00', maxFixRounds: 2, maxInconclusive: 2, maxConflictRounds: 5, branchPrefix: 'factory/' }
 const night = new Date('2026-11-06T23:00:00')
@@ -209,4 +210,20 @@ test('awaitingVerdict lists every PR that may get a verdict, whatever the next s
   const lane = { ...config, lane: 'b1' }
   assert.deepEqual(awaitingVerdict([a, conflicting, passed, otherLane], lane).map((p) => p.headRefOid), ['a'])
   assert.equal(pick({ prs: [conflicting, a] }).step, 'conflicts')
+})
+
+test('each blocker is looked up by number, and one that cannot be read counts as open (#344)', () => {
+  const asked = []
+  const ask = (query) => { asked.push(query); return { repository: { n2: { state: 'CLOSED' }, n7: { state: 'OPEN' }, n8: { state: 'MERGED' }, n9: null } } }
+  const issues = [{ body: 'Blocked by #2 and #7' }, { body: 'Blocked by #7, #8, #9' }, { body: null }]
+  assert.deepEqual([...openBlockersIn(issues, ask)], [7, 9])
+  assert.equal(asked.length, 1)
+  assert.equal(asked[0].match(/issueOrPullRequest/g).length, 4)
+  assert.deepEqual([...openBlockersIn([{ body: 'No blockers' }], () => assert.fail('nothing to ask'))], [])
+})
+
+test('gh answers may be far larger than the 1 MB default, so long comments cannot stop the lanes (#344)', () => {
+  const source = readFileSync(new URL('./next-step.mjs', import.meta.url), 'utf8')
+  const calls = source.match(/execFileSync\('gh', args.*/g)
+  assert.ok(calls.length > 0 && calls.every((c) => c.includes('maxBuffer')))
 })

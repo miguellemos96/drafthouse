@@ -16,8 +16,17 @@ const pull = (over = {}) => ({
 const status = (state, login = OWNER, context = 'verifier') => ({ context, state, creator: { login } })
 const code = [{ filename: 'src/a.ts', status: 'modified', patch: '@@ -1 +1 @@\n-a\n+b' }]
 
+const LABELLED = '2027-01-02T12:00:00Z'
+const labelled = (name = 'tests-change-approved', createdAt = LABELLED) => ({ createdAt, label: { name } })
+const comment = (body, createdAt, lastEditedAt = null, login = OWNER) => ({ author: { login }, body, createdAt, lastEditedAt })
+
 /** Answers as GitHub does. Fails on any call a test doesn't expect. */
-const github = ({ check = 'success', statuses = [status('success')], pulls = [pull()], files = code, closes = [5], issueLabels = [] } = {}) => (...args) => {
+const github = ({ check = 'success', statuses = [status('success')], pulls = [pull()], files = code, closes = [5], issueLabels = [],
+  edited = null, comments = [], events = issueLabels.map((name) => labelled(name)) } = {}) => (...args) => {
+  if (args[1] === 'graphql') {
+    assert.ok(args.includes('number=5') && args.includes('owner=owner') && args.includes('name=repo'), `unexpected call: gh ${args}`)
+    return { data: { repository: { issue: { lastEditedAt: edited, comments: { nodes: comments }, timelineItems: { nodes: events } } } } }
+  }
   const call = args.join(' ')
   const answers = {
     [`api repos/${REPO}/commits/${SHA}/check-runs`]: { check_runs: [{ name: 'other', conclusion: 'failure' }, { name: 'check', conclusion: check }] },
@@ -84,6 +93,37 @@ test('the approval label on the issue counts only for a PR that names and closes
   assert.equal(decide({ files, issueLabels: ['tests-change-approved'] }).action, 'test')
   assert.equal(decide({ files, issueLabels: ['tests-change-approved'], closes: [6] }).action, 'hold')
   assert.equal(decide({ files, pulls: [pull({ labels: [{ name: 'tests-change-approved' }] })] }).action, 'test')
+})
+
+test('the approval on an issue covers only text that was there when the owner gave it (#344)', () => {
+  const files = [{ filename: 'src/a.test.ts', status: 'removed', patch: '@@ -1 +0,0 @@\n-a' }]
+  const approved = (over) => decide({ files, issueLabels: ['tests-change-approved'], ...over })
+  const before = '2027-01-02T11:59:58Z'
+  const after = '2027-01-02T12:00:01Z'
+  assert.equal(approved({ edited: before, comments: [comment('@owner Parked: a', before), comment('Thanks', after)] }).action, 'test')
+  // The same second is the owner approving what they just wrote.
+  assert.equal(approved({ comments: [comment('Parked: a', LABELLED)] }).action, 'test')
+
+  const held = approved({ comments: [comment('Parked: a', before), comment('@owner Parked: more', after)] })
+  assert.equal(held.action, 'hold')
+  assert.match(held.reason, /changed after tests-change-approved was added to #5/)
+  assert.equal(approved({ comments: [comment('Parked: a', before, after)] }).action, 'hold')
+  assert.equal(approved({ edited: after }).action, 'hold')
+  // Anyone else's comment never counts as the approved text.
+  assert.equal(approved({ comments: [comment('Parked: a', after, null, 'x')] }).action, 'test')
+})
+
+test('the newest time the label was added counts, so the owner can approve again', () => {
+  const files = [{ filename: 'src/a.test.ts', status: 'removed', patch: '@@ -1 +0,0 @@\n-a' }]
+  const again = [labelled(), labelled('bug', '2027-01-05T00:00:00Z'), labelled('tests-change-approved', '2027-01-04T00:00:00Z')]
+  const approved = (createdAt) => decide({ files, issueLabels: ['tests-change-approved'], events: again, comments: [comment('Parked: b', createdAt)] }).action
+  assert.equal(approved('2027-01-03T00:00:00Z'), 'test')
+  assert.equal(approved('2027-01-04T12:00:00Z'), 'hold')
+  assert.equal(decide({ files, issueLabels: ['tests-change-approved'], events: [] }).action, 'hold')
+})
+
+test('a stale approval does not hold a PR that changes no existing test', () => {
+  assert.equal(decide({ issueLabels: ['tests-change-approved'], edited: '2027-01-09T00:00:00Z' }).action, 'test')
 })
 
 test('merge.yml checks again right before it merges, with the scripts from main (#339)', () => {

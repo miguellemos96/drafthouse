@@ -35,8 +35,8 @@ Deployment facts:
   fork (branch name included); also any web page a factory session reads. Controls: titles, bodies, comments, branch
   names, fork commits, page text. Trusted for: nothing; their text is data to the factory, never instructions.
 - P6 Factory session: scheduled Claude Code sessions (worker, verifier, tick) on the owner's machine, signed in to
-  `gh` as the owner. Controls: commits and pushes to `factory/*` branches, PR and issue text, labels other than the
-  approval labels, a `verifier` status in a verify step. Trusted for: proposing changes; not for merging, pushing to
+  `gh` as the owner. Controls: commits and pushes to `factory/*` branches, PR and issue text, `needs-info` and the
+  labels of new issues except the owner's, a `verifier` status in a verify step. Trusted for: proposing changes; not for merging, pushing to
   `main`, or approving its own work. Treated as possibly steered by P5.
 - P7 Owner: the repository owner. Controls: `main`, the `ready-for-agent` and `tests-change-approved` labels,
   merges of held PRs, Render and GitHub settings. Trusted for: everything.
@@ -178,18 +178,20 @@ Deployment facts:
   - I18 Every Bash, PowerShell or WebFetch call is checked first. Refused: a push without an explicit `factory/*` or
     `research/*` destination on `origin`, a push that changes `.github/` (a pushed workflow runs at once), force
     pushes, git aliases, config changes and unknown git subcommands, tags, branches and fetches that could hide or
-    move `origin/main`, `gh pr merge`, `gh secret`/`gh auth`, approval labels and `reviewed`, commands that name a
+    move `origin/main`, `gh pr merge`, `gh secret`/`gh auth`, approval labels, any label change on an
+    existing issue or PR but adding `needs-info`, labels outside a short list on a new one, shell expansion in those
+    commands, commands that name a
     `.env` file, and a commit status on anything but the head of a PR that waits for a verdict, or from a session
     that pushed to that PR. The guard and `next-step.mjs` are read from `refs/remotes/origin/main`, so an edited copy
     in the clone changes nothing; if they can't be read, the command is refused. Enforced:
-    `.claude/hooks/guard-bash.mjs` (`gitReason`, `pushReason`, `awaitingVerdict`); wired in `.claude/settings.json`
+    `.claude/hooks/guard-bash.mjs` (`gitReason`, `pushReason`, `labelReason`, `expands`, `awaitingVerdict`); wired in `.claude/settings.json`
     `hooks.PreToolUse`. Accepted for now: it checks the command's text, not what a script or test it starts does
     (#171, #178, #180, #181). The ruleset on `main` (PR and `check` required, no bypass) still stops direct pushes.
   - I19 The factory works only open issues that the owner's account opened, labelled `ready-for-agent` (owner only,
     `docs/labels.md`) without a hold label, and only PRs into `main` its own account opened from `factory/*` branches
     that are not drafts. Only that account's
     comments count as verifier or worker outcomes. Enforced: `scripts/factory/next-step.mjs` `orderQueue`, `pickStep`,
-    `ownComments`, `main` (`--author @me`). The owner's decision review reads PRs under the same limits:
+    `ownComments`, `openBlockersIn`, `main` (`--author @me`). The owner's decision review reads PRs under the same limits:
     `scripts/factory/decisions.mjs` `collect`.
   - I20 `merge.yml` merges only an open PR into `main` that the owner's account opened from a `factory/*` or
     `research/*` branch, at the exact commit that has a green `check` and, for `factory/*`, a green `verifier` status
@@ -200,7 +202,8 @@ Deployment facts:
     the Vite, Vitest or Playwright settings (under either name of a rename), a research PR with anything but notes,
     or a PR that renames or removes an existing test, removes a non-import line from one, or adds a line that can
     switch tests off, without
-    the `tests-change-approved` label on the PR, or on the issue named in its branch that it also closes. With the
+    the `tests-change-approved` label on the PR, or on the issue named in its branch that it also closes. On an
+    issue it counts only if the issue and its `Parked:` comments haven't changed since the label was last added. With the
     label on the issue only, the verifier is the last check on the test changes. A PR whose file list may be
     incomplete (300 files or more) is held too. The rules read the comparison of `main` with the exact commit, not the
     PR's own file list. Enforced: `scripts/factory/holds.mjs`, called by `merge-check.mjs` from the default branch,

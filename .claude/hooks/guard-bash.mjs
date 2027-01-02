@@ -214,8 +214,37 @@ for (const part of command.split(/&&|\|\||;|\||\n/).map((p) => p.trim()).filter(
     if ((RUNNERS.test(program) || what.startsWith('a background')) && pattern.test(part)) reasons.push(`starting ${what} (${SERVER_HINT})`)
   }
 }
-// A label flag's value, also as a list: "bug,reviewed" or "bug, reviewed". GitHub ignores case in label names.
-const REVIEWED = /(^|\s)(--((add|remove)-)?label|-l)[\s=]*([\w-]+,\s*)*reviewed\b/i
+
+// ── labels ──────────────────────────────────────────────────────────
+
+// An allow-list, because labels carry the owner's decisions: approvals, `reviewed`, what is parked and what may be built.
+const GH_EDIT = /\bgh(?:\.exe)?["']?\s+(?:-\S+\s+(?:[^-\s]\S*\s+)?)*(?:issue|pr)\s+(?:-\S+\s+(?:[^-\s]\S*\s+)?)*(edit|create|new)\b/
+// One flag with its value, which may be a list: "bug,feature" or "bug, feature".
+const LABEL_FLAG = /(?:^|\s)(--(?:(?:add|remove)-)?label|-[defw]*l)(?:[\s=]+|(?<=l)(?=\w))((?:[^\s,]+,\s*)*[^\s,]*)/g
+const NEW_LABELS = new Set(['ready-for-agent', 'found-by-factory', 'needs-info', 'needs-triage', 'bug', 'feature', 'refactor', 'chore', 'docs', 'catalog', 'drawing', 'security'])
+/** Why a `gh issue|pr edit|create` is refused for its labels, or null. `text` has no quotes. */
+const labelReason = (text) => {
+  const edits = text.match(GH_EDIT)[1] === 'edit'
+  for (const [, flag, value] of text.matchAll(LABEL_FLAG)) {
+    const bad = value.split(',').map((l) => l.trim()).find((l) => (edits ? flag !== '--add-label' || l !== 'needs-info' : !NEW_LABELS.has(l)))
+    if (bad !== undefined) return `the label "${bad}" here (${edits ? 'the factory only adds needs-info' : `a new one may have ${[...NEW_LABELS].join(', ')}`}; the others are for the human)`
+  }
+  return null
+}
+/**
+ * True when the shell would still change such a command: a variable, a substitution, braces or a wildcard could
+ * spell a label or a flag that the text doesn't show. Single quotes and a backslash switch that off; double quotes don't
+ * for `$` and backticks. Also true when the command isn't written plainly enough to find.
+ */
+const expands = (raw) => {
+  const commands = [...raw.matchAll(new RegExp(`${GH_EDIT.source}(?:\\\\[\\s\\S]|'[^']*'|"(?:\\\\[\\s\\S]|[^"\\\\])*"|[^;&|\\n\\\\'"])*`, 'g'))]
+  if (!commands.length) return true
+  return commands.some(([text]) => {
+    const left = text.replace(/\\[\s\S]|(?<!\$)'[^']*'|"((?:\\[\s\S]|[^"\\])*)"/g, (_, quoted) =>
+      quoted === undefined ? '' : (quoted.replace(/\\[\s\S]/g, '').match(/[$`]/g) ?? []).join(''))
+    return /[$`*?[]|\{[^}]*(,|\.\.)[^}]*\}/.test(left)
+  })
+}
 const ENV_FILE = /(^|[/\\:=@<>])\.env(?!\.example$)(\.?[\w.*?-]*)$/i
 
 // Folders and files in the home folder that hold sign-ins or personal files. Keep in step with the Read rules in
@@ -239,8 +268,11 @@ for (const part of parts) {
   if (/\bgh\s+pr\s+merge\b/.test(text)) reasons.push('merging is done by GitHub once CI and the verifier pass')
   if (/\bgh\s+(secret|auth)\b/.test(text)) reasons.push('gh secret/auth')
   if (/\b(tests-change-approved|security-change-approved)\b/i.test(text)) reasons.push('approval labels are for the human')
-  // `reviewed` marks a factory decision the owner has been through (scripts/factory/decisions.mjs).
-  if (REVIEWED.test(text) && !/\bgh\s+(issue|pr)\s+list\b/.test(text)) reasons.push('the reviewed label is for the human')
+  if (GH_EDIT.test(text)) {
+    const label = labelReason(text)
+    if (label) reasons.push(label)
+    if (expands(command)) reasons.push('$, backticks, braces or wildcards in gh issue/pr edit or create (put the text in single quotes, or in a file for --body-file)')
+  }
   if ([...words, ...part.replace(/["']/g, '').split(/\s+/)].some((w) => ENV_FILE.test(w)))
     reasons.push('.env files hold secrets (to mention one in a comment, write the text to a file and pass --body-file)')
   if (part.replace(/["']/g, '').replace(/\\+/g, '/').split(/\s+/).some((w) => HOME_PRIVATE.test(w)))

@@ -18,7 +18,8 @@ name: merge
 #     .node-version, or the Vite, Vitest or Playwright settings
 #   - a PR that deletes or renames an existing test, removes a line from one other than an import line, or adds a
 #     line that can switch tests off (skip, only, a mock), unless the PR, or the issue it was made for, has the
-#     `tests-change-approved` label. Adding tests to an existing file doesn't hold.
+#     `tests-change-approved` label. On an issue, the label doesn't count if the issue or a `Parked:` comment changed
+#     after it was added. Adding tests to an existing file doesn't hold.
 #   - a research PR that changes anything but notes: research/<lane>/<name>.md
 #   - a PR whose file list GitHub cuts short (300 files or more)
 # Run it by hand on a commit (Actions → merge → Run workflow) to re-check a PR after these rules change.
