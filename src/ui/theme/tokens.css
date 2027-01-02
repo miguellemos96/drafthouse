@@ -151,6 +151,7 @@
   --status-bar-height: 0px;
   --panel-top: 52px;
   --panel-bottom: 12px;
+  --catalog-height: 0px;
   --tools-top: 132px;
   --touch-target: 40px;
 }
@@ -160,10 +161,15 @@ body:has(> #top-bar) {
   --top-bar-height: 44px;
   --status-bar-height: 28px;
   --panel-top: calc(var(--top-bar-height) + 12px);
-  --panel-bottom: calc(var(--status-bar-height) + 12px);
+  --catalog-height: 32px;
+  --panel-bottom: calc(var(--status-bar-height) + var(--catalog-height) + 12px);
   --tools-top: var(--panel-top);
 }
 
 @media (pointer: coarse) {
-  body:has(> #top-bar) { --top-bar-height: 48px; --status-bar-height: 44px; }
+  body:has(> #top-bar) { --top-bar-height: 48px; --status-bar-height: 44px; --catalog-height: 44px; }
 }
+
+/* The catalog drawer: one row of cards, or a grid that leaves room for the panels above it. */
+body:has(> #catalog[data-height="strip"]) { --catalog-height: 190px; }
+body:has(> #catalog[data-height="open"]) { --catalog-height: clamp(220px, 100vh - 460px, 480px); }

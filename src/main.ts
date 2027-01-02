@@ -11,6 +11,7 @@
 // On a phone it is view only: look, orbit, measure, switch the view, the version and the language, Export, and tap an item to see it.
 // On a computer or tablet, the top bar has the menus, the home, its versions, undo and redo, the view toggles, the total and Settings,
 // and the status bar shows snap, the grid, the pointer's place on the floor, the selection, and the item count and total.
+// The catalog drawer along the bottom has a card for every piece of furniture, dragged into the view to place it.
 // A dark or light theme from the View menu or Settings, remembered in the browser. The grid is off until turned on.
 // Rooms, items and panels are added issue by issue (see docs/spec.md).
 import * as THREE from 'three'
@@ -22,6 +23,7 @@ import { frameRoom } from './model/focus.ts'
 import { currentVersion } from './model/home.ts'
 import { QUALITY, nextQuality, startQuality, type Quality } from './model/lighting.ts'
 import type { Item } from './model/item.ts'
+import { newItem } from './model/newItem.ts'
 import { openingDistances, wallOf, type Opening } from './model/openings.ts'
 import { wallsOf, type Plan, type Point, type Room, type Wall } from './model/plan.ts'
 import { newSampleHome } from './model/sample.ts'
@@ -34,16 +36,19 @@ import { createCornerHandles } from './scene/corner-handles.ts'
 import { createFrameScheduler } from './scene/frames.ts'
 import { createLights } from './scene/lights.ts'
 import { createMeasureView, floorLine } from './scene/measures.ts'
+import { createItemPictures } from './scene/item-pictures.ts'
 import { createSelectionView } from './scene/selection.ts'
 import { createSnapGuides } from './scene/snap-guides.ts'
 import { useToneCurve } from './scene/tone-mapping.ts'
 import { mountAddItem } from './ui/add-item.ts'
 import { mountAddRoom } from './ui/add-room.ts'
+import { mountCatalogDrawer } from './ui/catalog-drawer.ts'
 import { mountCornerControls } from './ui/corner-controls.ts'
 import { mountDrawRoom } from './ui/draw-room.ts'
 import { currentDevice, isViewOnly } from './ui/device.ts'
 import { exportHome, mountExportButton, mountImporter } from './ui/files.ts'
 import { mountItemControls, type ItemControls } from './ui/item-controls.ts'
+import { createItemPlacer } from './ui/item-placer.ts'
 import { mountItemPanel } from './ui/item-panel.ts'
 import { mountSnapToggle } from './ui/snap-toggle.ts'
 import { applyLanguage, mountLanguageSwitcher } from './ui/language-switcher.ts'
@@ -347,6 +352,13 @@ const openingControls: OpeningControls = viewOnly
       },
     })
 const snapToggle = statusBar && mountSnapToggle(statusBar.element)
+/** Shows the distances from a dragged item to the walls and the nearest item, or none when the drag ends. */
+const showDragDistances = (item: Item | null) => {
+  if (!item) return measures.showDrag([])
+  const home = store.get()
+  const found = dragDistances(item, wallsOf(home.plan), currentVersion(home).items)
+  measures.showDrag([...found.walls.map((line) => floorLine(line, line.side)), ...(found.item ? [floorLine(found.item, 'item')] : [])])
+}
 const roomPanel = viewOnly ? null : mountRoomPanel(document.body, store, focusRoom, highlightWall)
 const itemControls: ItemControls = mountItemControls({
   surface: container,
@@ -384,12 +396,7 @@ const itemControls: ItemControls = mountItemControls({
     // The contact shadows follow the drag; the sun's shadow is drawn again when it ends.
     home.previewShadows(items)
   },
-  onDrag: (item) => {
-    if (!item) return measures.showDrag([])
-    const home = store.get()
-    const found = dragDistances(item, wallsOf(home.plan), currentVersion(home).items)
-    measures.showDrag([...found.walls.map((line) => floorLine(line, line.side)), ...(found.item ? [floorLine(found.item, 'item')] : [])])
-  },
+  onDrag: showDragDistances,
   viewOnly,
 })
 
@@ -448,6 +455,24 @@ const mountEditingControls = () => {
     drawRoom?.stop()
     openingControls.place(null)
   }
+  panels.push(
+    mountCatalogDrawer(document.body, {
+      placer: createItemPlacer({
+        surface: container,
+        canvas: renderer.domElement,
+        camera,
+        scene,
+        store,
+        view: () => home,
+        snap: () => snapToggle?.isOn() ?? false,
+        onDrag: showDragDistances,
+        select: itemControls.selectItem,
+      }),
+      drawPicture: createItemPictures(),
+      create: (values) => newItem(store.get().plan, rig.lookPoint(), values),
+      onStart: stopTools,
+    }),
+  )
   const placeOpening = (kind: Opening['kind']) => {
     stopTools()
     setTopView(true)

@@ -197,3 +197,12 @@ export const tintClash = (group: THREE.Object3D, on: boolean) => {
     }
   })
 }
+
+/** Frees what an item built with `buildItem` holds on the GPU. */
+export const disposeItem = (group: THREE.Object3D) => {
+  group.traverse((object) => {
+    if (!(object instanceof THREE.Mesh)) return
+    object.geometry.dispose()
+    object.material.dispose()
+  })
+}

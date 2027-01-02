@@ -128,6 +128,36 @@ kbd { font: inherit; font-size: 0.85rem; color: var(--color-text-muted); }
 #status-selection { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--color-text); }
 #status-total { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 
+/* The catalog drawer, above the status bar. Its height is a token, so the panels sit above it. */
+#catalog { position: fixed; left: 0; right: 0; bottom: var(--status-bar-height); height: var(--catalog-height); z-index: 2; box-sizing: border-box; display: flex; flex-direction: column; background: var(--color-surface); border-top: 1px solid var(--color-border); }
+#catalog [hidden], .catalog-ghost[hidden] { display: none; }
+#catalog button { font: inherit; }
+#catalog header { flex: none; display: flex; align-items: center; gap: var(--space-5); padding: var(--space-1) var(--space-5); }
+#catalog h2 { margin: 0; font-size: 0.9rem; font-weight: 600; }
+#catalog .chips { gap: var(--space-2); min-width: 0; padding: var(--space-1); }
+#catalog .chips button { padding: var(--space-1) var(--space-5); font-size: 0.85rem; background: var(--color-chip-bg); border-color: var(--color-chip-border); border-radius: var(--radius-pill); }
+#catalog .chips button:hover { background: var(--color-surface-hover); }
+#catalog .heights { display: flex; gap: var(--space-1); margin-left: auto; }
+#catalog .icon-button { display: grid; place-items: center; padding: var(--space-2); background: transparent; border-color: transparent; }
+#catalog .icon-button:hover { background: var(--color-surface-hover); }
+#catalog .chips button[aria-pressed="true"], #catalog .icon-button[aria-pressed="true"] { background: var(--color-accent); color: var(--color-on-accent); border-color: var(--color-accent-border); }
+#catalog .cards { flex: 1; min-height: 0; list-style: none; margin: 0; padding: var(--space-2) var(--space-5); gap: var(--space-4); }
+#catalog[data-height="open"] .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); align-content: start; overflow-y: auto; }
+#catalog[data-height="strip"] li { width: 136px; }
+#catalog li button { display: grid; justify-items: center; align-content: start; gap: var(--space-hair); width: 100%; height: 100%; box-sizing: border-box; padding: var(--space-2); font-size: 0.8rem; cursor: grab; user-select: none; }
+/* A finger scrolls the cards along their own way, and drags a card out across it. */
+#catalog[data-height="strip"] li button { touch-action: pan-x; }
+#catalog[data-height="open"] li button { touch-action: pan-y; }
+#catalog canvas, .catalog-ghost { width: 104px; height: 72px; }
+#catalog li .name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#catalog li :is(.size, .price) { color: var(--color-text-muted); }
+#catalog li button:hover :is(.size, .price) { color: var(--color-text); }
+.catalog-ghost { position: fixed; z-index: 4; transform: translate(-50%, -50%); pointer-events: none; }
+
+@media (pointer: coarse) {
+  #catalog button { min-width: var(--touch-target); min-height: var(--touch-target); }
+}
+
 @media (pointer: coarse) {
   #top-bar button, #top-bar select, #snap-toggle { min-width: var(--touch-target); min-height: var(--touch-target); }
 }
@@ -261,7 +291,7 @@ body > #view-toggle { position: fixed; top: var(--space-6); left: var(--space-6)
 #room-panel .walls { list-style: none; margin: var(--space-2) 0 0; padding: 0; display: grid; gap: var(--space-1); }
 #room-panel .walls li { padding: var(--space-hair) var(--space-2); border-radius: var(--radius-sm); }
 #room-panel .walls li:hover { background: var(--color-surface-hover); }
-#rooms-list { position: fixed; left: 50%; bottom: var(--panel-bottom); transform: translateX(-50%); z-index: 1; width: 240px; max-width: calc(100vw - 24px); max-height: calc(100vh - 200px); overflow-y: auto; box-sizing: border-box; padding: var(--space-3) var(--space-5); }
+#rooms-list { position: fixed; left: 50%; bottom: var(--panel-bottom); transform: translateX(-50%); z-index: 1; width: 240px; max-width: calc(100vw - 24px); max-height: calc(100vh - 188px - var(--panel-bottom)); overflow-y: auto; box-sizing: border-box; padding: var(--space-3) var(--space-5); }
 #view-only-note ~ #rooms-list { bottom: 64px; }
 #rooms-list summary { cursor: pointer; font-weight: 600; }
 #rooms-list ul { list-style: none; margin: var(--space-3) 0; padding: 0; display: grid; gap: var(--space-2); }

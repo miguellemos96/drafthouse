@@ -77,6 +77,8 @@ export type ItemControls = {
   clear: () => void
   /** Selects a room, which clears any selected item. */
   selectRoom: (id: string | null) => void
+  /** Selects an item, which clears any selected room. */
+  selectItem: (id: string) => void
   /** Call after the home view is rebuilt, so the highlight lands on the new meshes. */
   refresh: () => void
   /** Copies the selected item 20 cm to the right and towards the camera, and selects the copy. */
@@ -412,5 +414,5 @@ export const mountItemControls = ({
     if (selected !== null || selectedRoom !== null) select(null)
   }
 
-  return { selectedId: () => selected, selectedRoomId: () => selectedRoom, selectedWall: () => selectedWall, clear: () => select(null), selectRoom, refresh, duplicateSelected, deleteSelected, deselect }
+  return { selectedId: () => selected, selectedRoomId: () => selectedRoom, selectedWall: () => selectedWall, clear: () => select(null), selectRoom, selectItem: select, refresh, duplicateSelected, deleteSelected, deselect }
 }
