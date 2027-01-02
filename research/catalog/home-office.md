@@ -1,6 +1,6 @@
 # Home office
 
-Researched 2026-12-19; second pass 2026-12-20 (wall-mounted folding desks, desks with a shelf unit); third pass 2026-12-21 (wall shelves, desk lamps, ladder shelves, office cabinets with doors, secretary desks); fourth pass 2026-12-23 (monitors, double desks, printers and stands, PC towers, boards, chair mats); fifth pass 2026-12-25 (office chair proportions, chairs without arms, desks with drawers, laptop stands, folding screens, rail shelving, monitor arms); sixth pass 2026-12-28 (drawer unit and wall shelf ready to file, office chair arms). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, MediaMarkt and PcComponentes (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (wall-mounted folding desks, desks with a shelf unit); third pass 2026-12-21 (wall shelves, desk lamps, ladder shelves, office cabinets with doors, secretary desks); fourth pass 2026-12-23 (monitors, double desks, printers and stands, PC towers, boards, chair mats); fifth pass 2026-12-25 (office chair proportions, chairs without arms, desks with drawers, laptop stands, folding screens, rail shelving, monitor arms); sixth pass 2026-12-28 (drawer unit and wall shelf ready to file, office chair arms); seventh pass 2027-01-02 (corner desk and desk styles ready to file). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, MediaMarkt and PcComponentes (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -10,7 +10,7 @@ From `src/model/templates.ts`:
 - `chair` (45 × 50 × 85): a dining chair, four legs.
 - `shelf` (80 × 30 × 140): open shelving.
 
-Chair and table styles are in #120; shelf and storage styles in #121. Nothing yet for an office chair, a drawer unit, an L-shaped desk or a cube shelf.
+Chair and table styles are in #120; shelf and storage styles in #121. Neither covers desks, although passes two to five say #120 does (see the seventh pass). Nothing yet for an office chair, a drawer unit, an L-shaped desk or a cube shelf.
 
 ## Kinds, sizes and parts
 
@@ -206,7 +206,57 @@ Notes for the plan:
 
 Still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed. Order when slots open: office chair, drawer unit on castors, monitor (with the TV), then wall shelf.
 
+## Seventh pass (2027-01-02)
+
+Still no office chair, drawer unit, monitor or wall shelf; #120 and #121 are still open.
+
+**Correction: no issue covers desks.** #120 lists armchairs, chairs, dining tables and coffee tables; #121 lists beds, wardrobes, shelves and storage, rugs and lamps. Earlier passes left the desk styles to #120. They need their own issue.
+
+**What changed in the app.** The corner sofa settled how the plan treats an L: a measured template gives two footprint rectangles, and clashes, snapping, distances and stacking follow them (`src/model/sofas.ts`, "Measured furniture" in `docs/spec.md`). The corner desk no longer waits for a decision.
+
+### Desk styles, ready to file
+
+| Style | Typical W × D × H | What sets it apart | Parts |
+|---|---|---|---|
+| Panels (today's look) | 100–160 × 50–80 × 72–76 | top on two full-depth side panels | top, two panels |
+| Legs | 120–140 × 60 × 73 | thin top on four slim straight or slightly splayed legs | top, `legs()` |
+| Sit-stand | 140 × 70 × 70–76 sitting, up to 116–126 standing | two columns set well in from the ends, each on a flat foot running front to back | top, two columns, two feet, crossbar |
+| With drawers | 105–142 × 50 × 75 | drawer pedestal about 36 wide on one side | top, pedestal, fronts, one panel |
+
+- **Default:** keep 120 × 60 × 75 on panels, so saved desks look the same. The sit-stand style would suit 140 × 70 × 75, but `Style.start` needs a layout, so a style can only set its own size once the desk is measured (the corner desk below).
+- **Sit-stand proportions:** one 140 desk has 102.5 between its columns, so each sits about 15–19 in from the end. One frame is 46 deep, for tops of 60–70: draw the foot at about 70% of the depth (our estimate).
+- **Resizing:** columns, feet and legs keep their thickness; the distance from the ends stays fixed and shrinks only on a narrow desk.
+- **Blocked by:** nothing. `legs`, `panel` and `modules` cover every part.
+
+### Corner desk, ready to file
+
+| Measurement | Range seen | Suggested default |
+|---|---|---|
+| Width (main side) | 110–160 | 140 |
+| Second side length | 80–150 | 120 |
+| Main side depth | 48–60 | 60 |
+| Second side depth | 48–55 | 50 |
+| Height | 73–76 | 75 |
+
+- **Layouts:** make `desk` a measured template with `straight`, `corner-left` and `corner-right`. The sofa already has these names in all three languages, and `cornerLength` has a label. The second side's depth needs a new one, because the sofa reuses its main depth there.
+- **Old desks:** an item without a layout is drawn from its size, so saved desks don't change.
+- **Footprint:** two rectangles, as the corner sofa. An office chair in the open corner then doesn't clash, which a box-shaped desk would report.
+- **Parts on legs:** two tops and six legs: four under the main side, two under the far end of the second. The sofa's `feet` does the same.
+- **Parts on panels:** two tops, an end panel on each side, and a back panel near the corner.
+- **Tops:** the second top starts where the main one ends, so the two never share a face.
+- **Things on it:** stacking keeps an item within one of the two rectangles, so a monitor can stand on either side but not across the joint.
+- **Left or right:** many are sold to go either way, so both layouts should be one click apart, as on the sofa.
+- **Blocked by:** nothing, but it's easier after the desk styles.
+
+Sizes that don't suit this shape: corner desks with a wide diagonal middle (up to about 100 deep at the corner) would need a cut-off corner piece. Skip them.
+
+Nothing filed: still at the cap of 5 (#147, #148, #149, #150, #153). Order when slots open: office chair, desk styles, drawer unit on castors, corner desk, monitor (with the TV), then wall shelf. Desk styles move up because every home office has a desk and no issue covers it.
+
 ## Sources
+
+- Seventh pass: only the IKEA KJELLARNE page was opened; the rest are sizes from search summaries of the listings.
+- Seventh pass, corner desks: [IKEA KJELLARNE 138 × 130 × 76](https://www.ikea.com/es/gl/p/kjellarne-escritorio-esquina-branco-40613677), [vidaXL 120 × 140 × 75](https://www.pccomponentes.com/vidaxl-escritorio-forma-de-l-madera-contrachapada-blanco-120x140x75-cm), [Leroy Merlin Tribesigns 150 × 110 × 75](https://www.leroymerlin.es/productos/tribesigns-escritorio-esquinero-reversible-en-l-con-4-cajones-y-2-estantes-para-oficina-salon-150x-110-x-75-cm-nogal-y-blanco-94125457.html), [HOMCOM 112.5 × 152 × 74, main side 48.5 deep](https://www.pccomponentes.pt/homcom-mesa-de-escritorio-em-forma-l-1125x152x74-cm-preta), [HOMCOM 150 × 150 × 76, a top 55 deep](https://www.pccomponentes.com/homcom-escritorio-en-forma-de-l-con-marco-de-acero-150x150x76-cm-roble), [HOMCOM 128 × 128, 48 deep](https://www.pccomponentes.com/homcom-escritorio-esquinero-con-enchufes-y-soporte-para-monitor-128x128-cm-negro), [VASAGLE 110 × 80 × 76](https://lacasasibarita.es/?p=64171), [Welltin 118 × 118 × 74.5](https://www.pccomponentes.pt/secretaria-welltin-w5289p461029-em-l-118x118-cm-moderna-e-robusta), [Leroy Merlin Portugal 140 × 140](https://www.leroymerlin.pt/produtos/mesa-de-canto-multifuncional-tbfit-luz-led-60-000-cores-alimentacao-integrada-design-evolutivo-para-gaming-trabalho-96193317.html), [UnicView, diagonal middle](https://www.pccomponentes.com/unicview-mesa-gaming-esquinera-con-led-rgb-140cm)
+- Seventh pass, desks: [Vinsetto sit-stand 140 × 70 × 72–116](https://www.mediamarkt.es/es/product/_mesa-escritorio-regulable-vinsetto-920-071v90bk-metal-melamina-de-madera-7000-cm-x-14000-cm-negro-173658811.html), [Carrefour sit-stand 140 × 70 × 76–126](https://www.carrefour.es/mesa-estudio-elevable-motorizada-para-despacho-y-oficina/8445113817015/p), [SENSE7 frame, 46 deep](https://www.pccomponentes.com/estructura-de-escritorio-elevable-electrica-sense7-nojo-light-negro), [IKEA LAGKAPTEN / SPÄND 120 × 60 × 73](https://www.ikea.com/co/es/p/lagkapten-spaend-escritorio-s09563608), [IKEA LAGKAPTEN / KRILLE 140 × 60 × 73](https://www.ikea.com/co/es/p/lagkapten-krille-escritorio-s29417263)
 
 - Sixth pass sizes come from search summaries of these listings; the pages were not opened.
 - Sixth pass, drawer units: [IKEA GALANT 45 × 60 × 55](https://www.ikea.com/es/es/p/galant-cajonera-con-ruedas-chapa-fresno-c-tinte-negro-60365153/), [IKEA IDÅSEN 42 × 47 × 61](https://www.ikea.com/es/es/p/idasen-cajonera-con-ruedas-gris-oscuro-30360982/), [IKEA ALEX 36 × 58 × 76](https://www.ikea.com/es/es/p/alex-cajonera-con-ruedas-blanco-negro-s59422220/), [IKEA ALEX 36 × 45 × 50](https://www.ikea.com/es/es/p/alex-cajonera-con-ruedas-blanco-negro-s59582666/), [IKEA TROTTEN 40 × 47 × 56](https://www.islas.ikea.es/menorca/es/pd/trotten-cajonera-c-3-cajones-y-ruedas-blanco-art-80485098), [Leroy Merlin Kubo 33 × 45 × 55](https://www.leroymerlin.es/productos/cajonera-montada-marron-claro-de-3-cajones-33x55x45-cm-ancho-x-alto-x-fondo-serie-kubo-85314554.html), [Leroy Merlin Rolly 39 × 52 × 60](https://www.leroymerlin.es/productos/cajonera-oficina-mueble-archivador-para-escritorio-blanco-con-ruedas-y-cerradura-rolly-92093465.html), [Leroy Merlin steel 39 × 45 × 55](https://www.leroymerlin.es/productos/archivador-de-acero-con-ruedas-y-cierre-3-cajones-para-documentos-de-oficina-39x45x55-cm-premontado-blanco-88012395.html), [Worten Portugal 40 × 40 × 61.5](https://www.worten.pt/produtos/bloco-de-gavetas-com-3-gavetas-bloco-de-gavetas-de-escritorio-com-rodas-fechadura-2-chaves-arquivado-40x40x61-5-cm-cinzento-mrkean-6974352373058)
