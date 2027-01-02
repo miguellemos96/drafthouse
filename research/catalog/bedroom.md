@@ -1,6 +1,6 @@
 # Bedroom
 
-Researched 2026-12-19; second pass 2026-12-20 (floor mirrors, wall beds, beds with drawers); third pass 2026-12-21 (clothes rails, ceiling fans, rug sizes); fourth pass 2026-12-23 (Portuguese bed sizes, day beds, open wardrobes, wall-hung bedside tables, chests); fifth pass 2026-12-25 (corner wardrobes, headboards with bedside tables or shelves, folding guest beds, bedding, how today's bed and wardrobe resize); sixth pass 2026-12-27 (drawer, leg and shelf proportions for bedside tables and chests of drawers); seventh pass 2027-01-01 (drawing rules for the floor mirror and the dressing table, end-of-bed bench sizes). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, Sklum and MediaMarkt (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (floor mirrors, wall beds, beds with drawers); third pass 2026-12-21 (clothes rails, ceiling fans, rug sizes); fourth pass 2026-12-23 (Portuguese bed sizes, day beds, open wardrobes, wall-hung bedside tables, chests); fifth pass 2026-12-25 (corner wardrobes, headboards with bedside tables or shelves, folding guest beds, bedding, how today's bed and wardrobe resize); sixth pass 2026-12-27 (drawer, leg and shelf proportions for bedside tables and chests of drawers); seventh pass 2027-01-01 (drawing rules for the floor mirror and the dressing table, end-of-bed bench sizes); eighth pass 2027-01-02 (clothes rail and ceiling fan). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour, Sklum and MediaMarkt (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -296,8 +296,70 @@ It needs no template of its own. It is the dining bench drafted in [dining.md](d
 
 Seventh pass (2027-01-01): still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed. Order: bedside table, chest of drawers, floor mirror, dressing table.
 
+## Eighth pass (2027-01-02)
+
+Clothes rail and ceiling fan, both ready to file. Sizes come from shop listings as search results show them. "Tried" means run through the app's own code, "worked out" means read from it, and "our choice" is not from a shop.
+
+### Clothes rail
+
+| Kind | W × D × H seen | Notes |
+|---|---|---|
+| One bar, metal, castors, shoe shelf | 80 × 44 × 165 (three colours); 68 × 43 × 171; 120 × 43 × 171; 150 × 60 × 170 | shelf 5 off the floor on the 68 one; bar at 133 on the 120 one |
+| Height-adjustable | 80 × 43 × 94–162; 75 × 42 × 92–155 | |
+| Two bars | 96 × 46 × 164 (wood and metal, two shelves); 110 × 43 × 162; 75 × 40 × 157 | |
+| Wood | 62 × 45 × 153 (pine); 64 × 40 × 150 (wood and steel, two shelves) | no castors listed |
+
+How to draw it:
+
+- **Resizing `shelf` is not enough.** Tried at 100 × 45 × 160: two solid sides and five shelves.
+- **Parts:** two end frames (two uprights and a foot bar each), a hanging bar, a low shelf, four castors. The bar is a cylinder with `axis: 'x'`, so it needs no new piece.
+- **Real sizes that stay fixed (our choice):** tubes 2.5 thick, castors 5 high, shelf 2 thick, its top about 10 off the floor.
+- **Keep the hanging bar at the item's full height.** Small items stand at the full height of what holds them (`src/model/stacking.ts`), and a taller end frame gains nothing.
+- **No clothes drawn.** An empty rail reads well enough, and clothes would need new soft shapes.
+- The coat rack with a bench in [hallway-and-storage.md](hallway-and-storage.md) is a different piece: it has hooks and a seat.
+
+**Ready to file: clothes rail**
+
+- **Title:** Draw a clothes rail: metal, two-bar and wooden styles
+- **Sizes:** 62–150 × 40–60 × 150–171, default 80 × 44 × 165; two bars, default 110 × 43 × 162; wooden, default 62 × 45 × 153.
+- **Tests:** parts stay inside the box; tubes, shelf and castors keep their thickness at every size; one or two bars per style; nothing but castors or feet touches the floor.
+- **Blocked by:** nothing. Styles with their own start size need the small `start` change described in the ninth pass of [dining.md](dining.md).
+
+### Ceiling fan
+
+| Measurement | Seen | Use |
+|---|---|---|
+| Blade span | 132 on ten listings; 107 in the third pass | 132 |
+| Total height, short or no rod | 21.6; 23; 30.5 | 23 |
+| Total height, with a rod | 37; 39; 42; 43; 46 | 40 |
+| Rod | 12.5–15 short, 25 long, 60 for high ceilings | 15 |
+| Blades | mostly 3, some 5; 4 is less common | 3 |
+
+Fitting advice: blades at least 230 off the floor (Leroy Merlin, Repsol), best at 240–270, and about 50 from any wall.
+
+What this means for the app:
+
+- **A ceiling lamp can't stand in for it.** Tried at 132 × 132 × 39: the `lamp` template draws a shade 132 across.
+- **Blades need one new thing: a turn.** A part can lean and narrow, but it can't be turned around the upright axis (`Part` in `src/model/toolkit.ts`). Without that only four blades in a cross are possible. Three and five blades need a `turn` in degrees on a part, applied in `placePart` in `src/scene/items.ts`. The office chair's five-star base in [home-office.md](home-office.md) needs the same thing, so it is worth adding once for both.
+- **Hanging already works.** A ceiling item's top goes to the room's height (worked out from `src/model/mounts.ts`), and resizing it keeps it there.
+- **A 250 ceiling is tight.** A 40 high fan ends at 210 and a 23 high one at 227, a little under the 230 advised (worked out). So make the low one the default. Don't add a warning for it: that would be a new rule for the owner to decide.
+- **Its footprint is a square.** Tried: a 236 high wardrobe outside the blades' circle but inside the square's corner shows as a clash. A 200 high one under the fan doesn't. Good enough to start with.
+- **Parts:** canopy, rod (none on the low style), motor body, blades, light dish. Body Ø 25, blades 12 wide and 1 thick: our choice.
+
+**Ready to file: ceiling fan**
+
+- **Title:** Draw a ceiling fan: low and rod styles
+- **Sizes:** 107–132 across × 22–46 high; default 132 × 132 × 23 low, 132 × 132 × 40 with a rod. Ceiling mount.
+- **Tests:** three blades evenly spaced, each inside the footprint's circle; the blades keep their width and thickness when the span changes; the top is at the ceiling; the low style has no rod; a turned part is drawn turned.
+- **Blocked by:** nothing; it brings the `turn` with it, unless the office chair does first.
+
+Eighth pass (2027-01-02): still at the cap of 5 (#147, #148, #149, #150, #153), nothing filed. Order: bedside table, chest of drawers, floor mirror, dressing table, clothes rail, ceiling fan.
+
 ## Sources
 
+- Eighth pass, clothes rails: [Leroy Merlin 80 × 44 × 165](https://www.leroymerlin.es/productos/burro-para-ropa-con-ruedas-165-x-80-x-44-cm-metal-con-estante-perchero-movil-colgador-rodante-blanco-relaxdays-90688348.html), [Conforama 68 × 43 × 171](https://www.conforama.es/para-ropa-metal-homcom-oficina-muebles-de-oficina-mkp1630579), [Carrefour 120 × 43 × 171](https://www.carrefour.es/burro-para-ropa-de-metal-homcom-120x43x171-cm-blanco/8435794971120/p), [Conforama 150 × 60 × 170](https://www.conforama.es/perchero-colgador-rueda-homcom-03-0006), [Carrefour adjustable](https://www.carrefour.es/perchero-burro-ajustable-de-metal-con-ruedas-para-ropa/8402101991843/p), [Leroy Merlin adjustable 75](https://www.leroymerlin.es/productos/ferreteria-y-seguridad/colgadores-percheros-ganchos-y-soportes/burros-de-ropa-y-percheros-con-ruedas/perchero-burro-basic-metalico-con-ruedas-nyana-home-92x75x42-cm-extensible-a-155-cm-89506766.html), [Conforama two bars 96](https://www.conforama.es/burro-de-ropa-doble-con-2-estantes-y-2-barras), [Leroy Merlin two bars 110](https://www.leroymerlin.es/productos/relaxdays-burro-de-ropa-metal-y-tela-2-barras-para-perchas-con-balda-colgador-ropa-doble-162x110x43cm-aprox-negro-90744674.html), [Conforama two bars 75](https://www.conforama.es/max-home-burro-ropa-doble-altura-con-zapatero-y-ruedas-mkpv231275), [Leroy Merlin pine](https://www.leroymerlin.es/productos/burro-de-ropa-con-zapatero-colgador-de-ropa-autonomo-guardarropa-153x62x45-cm-aprox-madera-natural-relaxdays-85213523.html), [Conforama wood and steel](https://www.conforama.es/max-home-burro-ropa-madera-y-acero-2-estantes)
+- Eighth pass, ceiling fans: Leroy Merlin [Parrot Uncle](https://www.leroymerlin.es/productos/ventilador-de-techo-con-luz-led-silencioso-dc-con-mando-parrot-uncle-blanco-132-cm-invierno-verano-6-velocidades-97579318.html), [Parrot Uncle with two rods](https://www.leroymerlin.es/productos/ventilador-de-techo-con-luz-led-132-cm-dc-silencioso-mando-parrot-uncle-blanco-mate-invierno-verano-regulable-78059914.html), [Samal](https://www.leroymerlin.es/productos/ventilador-de-techo-con-luz-led-samal-blanco-132-cm-motor-ac-17082443.html), [Kamsin, 5 blades](https://www.leroymerlin.es/fp/82003831/ventilador-de-techo-con-luz-led-inspire-kamsin-132-cm-marron-dc), and others in the same search
+- Eighth pass, fan heights: [Leroy Merlin fitting guide](https://www.leroymerlin.es/ideas-y-consejos/paso-a-paso/como-instalar-un-ventilador-de-techo.html), [Repsol](https://www.repsol.es/particulares/asesoramiento-consumo/mejores-ventiladores-de-techo/), [Xataka Home](https://www.xatakahome.com/hogar/ventilador-no-refresca-como-esperabas-puede-que-problema-no-sea-potencia-sino-altura-a-que-esta-colocado), [Consumer.es](https://www.consumer.es/bricolaje/instalar-un-ventilador-en-el-techo.html)
 - Seventh pass, floor mirrors: [Leroy Merlin 161 × 52](https://www.leroymerlin.es/productos/espejo-de-pie-de-cuerpo-entero-161-x-52-cm-moldura-de-aluminio-ancha-plateada-de-suelo-de-pared-apoyado-75649433.html), [Leroy Merlin 162 × 53](https://www.leroymerlin.es/productos/espejo-de-pie-rectangular-162-x-53-cm-marco-de-metal-espejo-hd-grande-dorado-98421171.html), [Leroy Merlin arched wood 160 × 50](https://www.leroymerlin.es/productos/espejo-de-pie-160-50cm-arqueado-en-madera-maciza-espejo-de-cuerpo-entero-hd-anti-deformacion-para-dormitorio-y-salon-98290440.html), [El Corte Inglés Nantes 60 × 170](https://www.elcorteingles.es/hogar/A39137607-espejo-de-pie-de-madera-de-samba-nantes-el-corte-ingles), [PcComponentes with LED 160 × 40](https://www.pccomponentes.com/homcom-espejo-de-cuerpo-entero-con-luz-led-160x40-cm-con-soporte-blanco); the others are in the second-pass list below
 - Seventh pass, dressing tables: [IKEA MALM](https://www.ikea.com/es/es/p/malm-tocador-blanco-10203610/) (opened), [IKEA BRIMNES](https://www.ikea.com/es/es/p/brimnes-tocador-blanco-70290459/) (opened), [Carrefour 80 × 40 × 122](https://www.carrefour.es/tocador-mrdt08-w/8596406037082/p), [Carrefour HOMCOM dressing tables](https://www.carrefour.es/hogar-homcom-tocadores/F-1027Z1xltZo903/c), [ManoMano 78 × 40 × 100](https://www.manomano.es/p/rattantree-tocador-con-espejo-led-ajustable-78-x-40-x-100-cm-mesa-de-maquillaje-con-silla-2-cajones-de-almacenamiento-incluye-taburete-estilo-moderno-blanco-217514285), [Leroy Merlin Portugal 110 × 40 × 145](https://www.leroymerlin.pt/produtos/penteadeira-branca-110-40-145-cm-com-espelho-led-10-luzes-usb-banco-e-suporte-para-secador-76763767.html)
 - Seventh pass, benches: [Natyal Elda](https://natyal.com/en/products/elda-storage-bench), [ManoMano 120 × 46 × 42](https://www.manomano.es/p/banco-de-almacenamiento-arcon-semicircular-capitone-para-el-pie-de-la-cama-con-tapiceria-de-terciopelo-patas-de-madera-de-caucho-para-salon-dormitorio-recibidor-120-x-46-x-42-cm-gris-218522640), [El Corte Inglés Lumpur](https://www.elcorteingles.es/hogar/A51770899-banco-de-pie-de-cama-lumpur-el-corte-ingles), [Liverpool Bolzano 120](https://www.liverpool.com.mx/tienda/pdp/baul-bolzano-120/999683640568)
