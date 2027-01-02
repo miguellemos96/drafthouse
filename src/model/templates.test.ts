@@ -257,8 +257,8 @@ describe('templates', () => {
     expectInsideSizeBox(parts, size)
   })
 
-  it('builds a sofa from a base, a back and two arms', () => {
-    expect(templates.sofa.parts(templates.sofa.defaultSize)).toHaveLength(4)
+  it('builds a sofa from a base, three seat cushions, a board with three back cushions, and two arms', () => {
+    expect(templates.sofa.parts(templates.sofa.defaultSize)).toHaveLength(1 + 3 + 1 + 3 + 2)
   })
 
   it('builds a chair from a seat, a back and four legs', () => {

@@ -61,13 +61,21 @@ describe('the KIVIK sofa with a chaise longue on the left', () => {
   })
 
   it('has every seat top at 45, and a back 35 deep that reaches 83', () => {
-    const seats = parts.filter((p) => bounds(p).y0 === 0 && bounds(p).y1 !== 62)
-    expect(seats.length).toBeGreaterThanOrEqual(2)
+    // The chaise's cushion and three on the main seat, each on a base from the floor.
+    const seats = parts.filter((p) => p.crown?.face === 'top')
+    expect(seats).toHaveLength(4)
     for (const seat of seats) expect(bounds(seat).y1).toBeCloseTo(45)
+    const bases = parts.filter((p) => bounds(p).y0 === 0 && bounds(p).y1 !== 62)
+    expect(bases).toHaveLength(2)
+    for (const base of bases) expect(bounds(base).y1).toBeCloseTo(45 - 14)
+    // A back cushion for each seat, and one unbroken board behind them: 35 deep together.
     const backs = parts.filter((p) => bounds(p).y1 === 83)
-    expect(backs).toHaveLength(1)
-    expect(backs[0].size.depth).toBeCloseTo(35)
-    expect(bounds(backs[0]).z0).toBeCloseTo(-81.5)
+    expect(backs).toHaveLength(4)
+    for (const back of backs) expect(bounds(back).z1).toBeCloseTo(-81.5 + 35)
+    const boards = parts.filter((p) => !p.crown && bounds(p).y0 > 0)
+    expect(boards).toHaveLength(1)
+    expect(bounds(boards[0]).z0).toBeCloseTo(-81.5)
+    for (const back of backs) expect(bounds(back).z0).toBeCloseTo(bounds(boards[0]).z1)
   })
 
   it('has a chaise from x −140 to −50 running to z 81.5, with a 24 cm arm on the −X side', () => {
@@ -76,7 +84,9 @@ describe('the KIVIK sofa with a chaise longue on the left', () => {
     expect(Math.max(...chaiseParts.map((p) => bounds(p).x1))).toBeCloseTo(-50)
     for (const p of chaiseParts) expect(bounds(p).z1).toBeCloseTo(81.5)
     expect(withBounds(chaiseParts, { x0: -140, x1: -116, y0: 0, z0: -81.5, z1: 81.5 })).toHaveLength(1)
-    expect(withBounds(chaiseParts, { x0: -116, x1: -50, y0: 0, y1: 45 })).toHaveLength(1)
+    // Its base and its one long cushion, from the floor to 45.
+    expect(withBounds(chaiseParts, { x0: -116, x1: -50, y0: 0, y1: 31 })).toHaveLength(1)
+    expect(withBounds(chaiseParts, { x0: -116, x1: -50, y0: 31, y1: 45 })).toHaveLength(1)
   })
 
   it('has the main seat’s right arm from x 116 to 140', () => {

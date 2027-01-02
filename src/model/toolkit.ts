@@ -7,6 +7,9 @@
 import type { Size } from './item.ts'
 import type { Surface } from './surfaces.ts'
 
+/** How far a cushion's face bulges out in its middle, in cm, and which face: its top, its front, or a side (left is -X). */
+export type Crown = { height: number; face: 'top' | 'front' | 'left' | 'right' }
+
 export interface Part {
   /**
    * A cylinder stands upright; its width and depth are its diameters along X and Z.
@@ -25,6 +28,10 @@ export interface Part {
   radius?: number
   /** Steps across each rounded edge of a box: 1 is a flat chamfer, more is a softer round. Goes with `radius`. */
   segments?: number
+  /** A cushion's bulge. It is inside the part's size: the block under it is thinner by its height. Goes with `radius`. */
+  crown?: Crown
+  /** The radius of the cord sewn around a cushion's crowned face, in cm. Goes with `crown`. */
+  piping?: number
   /** A rounded slab's corner radius in plan, in cm. Never more than half its shorter plan side. */
   cornerRadius?: number
   /** A rounded slab's edge bevel, in cm. Never more than a quarter of its thickness, nor its corner radius. */
@@ -61,6 +68,20 @@ export type Edge = keyof typeof EDGES
 
 /** How round a cushion's edges are, in cm. */
 export const CUSHION_RADIUS = EDGES.cushion.radius.default
+
+/** How thick a seat and a back cushion are, how round their edges are and how far they bulge, in cm: real sizes, at any item size. */
+export const SEAT_CUSHION = {
+  thickness: { min: 10, max: 18, default: 14 },
+  radius: { min: 3, max: 6, default: 4 },
+  crown: { min: 1, max: 3, default: 2 },
+} as const
+export const BACK_CUSHION = {
+  thickness: { min: 12, max: 22, default: 16 },
+  radius: { min: 4, max: 8, default: 6 },
+  crown: { min: 2, max: 5, default: 3 },
+} as const
+/** The radius of a piping cord, in cm. */
+export const PIPING_RADIUS = { min: 0.4, max: 0.6, default: 0.5 }
 
 export const clamp = (value: number, { min, max }: { min: number; max: number }) => Math.min(max, Math.max(min, value))
 
@@ -127,9 +148,31 @@ export const padded = (
   edge: Edge, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, shade?: number, radius?: number,
 ): Part[] => made('fabric', span(x0, x1, y0, y1, z0, z1, shade).map((part) => edged(edge, part, radius)))
 
-/** A seat or back cushion: a padded block from x0 to x1, y0 to y1 and z0 to z1. */
-export const cushion = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, shade?: number): Part[] =>
-  padded('cushion', x0, x1, y0, y1, z0, z1, shade)
+/**
+ * How far a crowned face stands out at a point, where `u` and `v` run from -1 to 1 across the whole face: nothing
+ * on its edges and `crown` in its middle.
+ */
+export const crownOffset = (u: number, v: number, crown: number): number => crown * (1 - u * u) * (1 - v * v)
+
+export type CushionOptions = { radius?: number; crown?: Crown; piping?: boolean | number }
+
+/**
+ * A cushion: a padded block from x0 to x1, y0 to y1 and z0 to z1, flat unless given a crown. The crown is a real size,
+ * at most a quarter of the cushion's thickness, and fits inside the block, so its middle reaches the block's side.
+ */
+export function cushion(
+  x0: number, x1: number, y0: number, y1: number, z0: number, z1: number, shade?: number, { radius, crown, piping }: CushionOptions = {},
+): Part[] {
+  return padded('cushion', x0, x1, y0, y1, z0, z1, shade, radius).map((part) => {
+    if (!crown) return part
+    const { face } = crown
+    const thickness = face === 'top' ? part.size.height : face === 'front' ? part.size.depth : part.size.width
+    const height = Math.min(clamp(crown.height, (face === 'top' ? SEAT_CUSHION : BACK_CUSHION).crown), thickness / 4)
+    const crowned: Part = { ...part, radius: Math.min(part.radius!, (thickness - height) / 2), crown: { height, face } }
+    if (piping) crowned.piping = clamp(piping === true ? PIPING_RADIUS.default : piping, PIPING_RADIUS)
+    return crowned
+  })
+}
 
 /** An upright cylinder centred on `x` and `z`, standing on `y0`, with diameters along X and Z. */
 export function cylinder(x: number, y0: number, z: number, diameterX: number, height: number, diameterZ: number, shade?: number): Part {
