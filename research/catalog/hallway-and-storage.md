@@ -1,6 +1,6 @@
 # Hallway and storage
 
-Researched 2026-12-20 (two passes); third pass 2026-12-23 (benches, hall sets, laundry baskets); fourth pass 2026-12-23 (radiator covers, corner and floating shelves, ironing boards); fifth pass 2026-12-26 (drawing rules for the shoe cabinet and cube shelving); sixth pass 2027-01-01 (drawing rules for the hall console and the coat rack with bench). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin (Spain and Portugal), El Corte Inglés, Carrefour, MediaMarkt and Sklum (see Sources). Typical market ranges, not a standard.
+Researched 2026-12-20 (two passes); third pass 2026-12-23 (benches, hall sets, laundry baskets); fourth pass 2026-12-23 (radiator covers, corner and floating shelves, ironing boards); fifth pass 2026-12-26 (drawing rules for the shoe cabinet and cube shelving); sixth pass 2027-01-01 (drawing rules for the hall console and the coat rack with bench); seventh pass 2027-01-02 (drawing rules for cube shelving and the tall utility cabinet). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin (Spain and Portugal), El Corte Inglés, Carrefour, MediaMarkt and Sklum (see Sources). Typical market ranges, not a standard.
 
 ## What the app has
 
@@ -148,7 +148,7 @@ The kinds are covered; this pass works out how the first pieces in the queue spl
 | `legs` | tapered, inset, splayed | does console legs; front-only legs need two of the four |
 | `wardrobe` | one door per 50 of width | a 60 or 73 wide utility cabinet gets one door and a 109 wide one gets two; shops sell them with two and three |
 
-So a tall utility cabinet or shoe cupboard needs its own style with a door target of about 35, for #121 or its own issue. This corrects the third pass, which treated the tall shoe cupboard as a small `wardrobe`.
+So a tall utility cabinet or shoe cupboard needs its own style with a door target of about 40 (this said 35 until the seventh pass), for #121 or its own issue. This corrects the third pass, which treated the tall shoe cupboard as a small `wardrobe`.
 
 **Ready to file: shoe cabinet**
 
@@ -201,7 +201,7 @@ The app has no new hallway piece since the fifth pass. The Sklum and IKEA NIPÅS
 |---|---|---|
 | a style's `start` must name a layout, which only measured templates have | `Style` in `src/model/templates.ts` | a style with its own default size on a plain template, such as the wall-hung console or the door shoe cabinet |
 | the mount belongs to the template, not the style | `defaultMount`, read by `newItem` | a wall-hung style of a standing piece |
-| a new item starts at elevation 0, wall items included | `newItem` in `src/model/newItem.ts` | the wall-hung console, as for the kitchen wall unit ([kitchen.md](kitchen.md)) |
+| a new item from the Add item form starts at elevation 0, wall items included (dragged from the catalog it starts at 120, see the seventh pass) | `newItem` in `src/model/newItem.ts` | the wall-hung console, as for the kitchen wall unit ([kitchen.md](kitchen.md)) |
 
 The wall-hung TV unit (#150) asks for a wall mount by default, so it meets the second limit, and the third for its gap underneath. Whichever issue comes first should let a style's `start` hold an optional layout, mount and elevation; the later ones then reuse it.
 
@@ -220,6 +220,69 @@ The wall-hung TV unit (#150) asks for a wall mount by default, so it meets the s
 - Tests: seat stays at 46 at any height in the range; eight hooks at 80 wide; the hook rail follows the top shelf; posts keep their thickness.
 - A `part` can only be tinted from the item's one colour (`shade`), so the metal frame is a darker shade of it, not black.
 
+## Seventh pass (2027-01-02): drawing rules for cube shelving and the tall utility cabinet
+
+The app has no new hallway piece since the sixth pass. One page was opened (an IKEA KALLAX TV unit). Leroy Merlin refused the fetch, ManoMano is not on the allowed list and the islas.ikea.es page timed out, so the other sizes come from search summaries. Rules marked "worked out" are ours.
+
+**Cube shelving: one rule per style**
+
+| Style | Sizes seen, with cells across | Board | Rule (worked out) |
+|---|---|---|---|
+| Thick frame, 39 deep | 42 (1), 76.5 (2), 111.5 (3), 146.5 (4), 182 (5) | frame 4, dividers 2 | `modules(size − 8, 35, …, 2)`: cells of 33–34 at all five sizes |
+| Thin boards, 28–32 deep | 36 (1), 60–62 and 70.4 (2), 89, 91, 94.5 and 104.9 (3), 118 and 139.3 (4), 173.7 (5) | 1.2 on the one page that says; draw 1.5 | `modules(size − 3, 32.5, …, 1.5)`: right count at all of these |
+
+- Thin-board units come in two steps: about 30 per cell (the 60, 90 and 118 ones) and about 35 (Spaceo Kub). A target of 32.5 counts both correctly; a target of 35 draws the 118 one with three cells instead of four.
+- The same rule runs across and up. Both styles can share the 77 × 39 × 147 default: two by four cells in each.
+- Base: one TV version stands on a separate steel base, 146 × 39 × 18 (page opened). Other units are drawn flat on the floor.
+- No page says whether there is a back. Draw it open, so the wall shows through the cells.
+
+**How to build the grid**
+
+- Full-height uprights and full-width shelves, crossing: `columns + rows` boards or so, not one per cell. Set the shelves back about 0.5 from the uprights' front and back, so crossing faces never share a plane and flicker.
+- `sidePanels` is darker than the boards by default; pass it no shade, because these units are one colour.
+- Cap the cells each way at 30, as `MAX_SHELVES` does for the shelf (#186).
+- An item can't stand inside a cell: stacking only uses an item's top (`src/model/stacking.ts`). Filled cells therefore have to be drawn by the style, for example closed fronts in the bottom row.
+
+**Tall utility cabinet: doors by width**
+
+| Width seen | Doors | × D × H |
+|---|---|---|
+| 35, 40 | 1 | 35–42 × 175–180 |
+| 65, 68.5, 73, 75, 79, 80, 81 | 2 | 36–52 × 175–180 |
+| 89, 99 (resin; the 99 is a low one) | 2 | 54 × 182 and 89 |
+| 109, 120 | 3 | 37–40 × 180 |
+| 41, 60 and 80, door count not seen | – | 40 × 206 |
+
+- **Door target 40, not 35.** Worked out: one door per 40 of width matches every width with a known count. The fifth pass said about 35, which puts three doors on the 89 and 99 wide ones. The `wardrobe`'s 50 puts one door on 65–73 and two on 109–120.
+- **Top cupboard:** one cabinet (75 × 35.6 × 180) has a small cupboard above the main doors. No page gives its height; worked out as 40.
+- **Inside:** shelves on one side and a tall broom space on the other. With closed doors none of it shows, so don't draw it.
+- **Base:** one 65 wide cabinet stands on legs; the other pages don't say. Draw a plinth about 6 high, set back 2 (a drawing choice).
+
+**One template for two rooms**
+
+The tall bathroom cabinet ([bathroom.md](bathroom.md)) is the same piece, narrower: fronts split by width, sometimes one above the other. At a target of 40 its 35 wide default gets one door, as drafted there. One `tall-cabinet` template covers both, with the styles full doors, top cupboard, two doors stacked and open niche. File it once, and keep one default size, since a style can't set its own yet.
+
+**What changed in the app: the catalog drawer (#105)**
+
+- A wall item dragged from the catalog lands at 120 up, or centred on the pointer when dropped on a wall's face (`src/model/placeNew.ts`). The sixth pass said every new item starts at elevation 0; that is now only true of the Add item form. The wall-hung console no longer needs a start height to be usable, though 65 is still a better start than 120.
+- A floor item dropped on a wall's face stands with its back against it. That suits hallway pieces, which are all shallow and go against a wall.
+- Every new template needs a category in `src/model/catalog.ts`; all the pieces here go under `storage`, apart from the hall console (`tables`) and mirrors (`decor`).
+
+**Ready to file: cube shelving**
+
+- Title: "Draw cube shelving: thick frame and thin board styles".
+- Template: its own, because its default size differs from the shelf's. It doesn't overlap the shelf styles in #121.
+- Styles: thick frame (4 frame, 2 dividers) and thin boards (1.5 all round). Optional third: thick frame with closed fronts in the bottom row.
+- Sizes: 36–182 × 28–39 × 36–182, default 77 × 39 × 147.
+- Tests: cell counts at every size in the table above; boards keep their thickness at any size; cells within one unit are equal; no two boards share a front plane where they cross; at most 30 cells each way at 1000.
+
+**Ready to file: tall cabinet (utility and bathroom)**
+
+- Title: "Draw a tall cabinet: full doors, top cupboard, stacked doors and open niche styles".
+- Sizes: 30–120 × 25–55 × 110–206, default 73 × 37 × 180.
+- Parts: carcass, plinth, fronts, and the niche's sides, back and shelf. Fixed: front thickness, gaps, plinth, top cupboard and niche height.
+- Tests: one door at 35 and 40 wide, two at 65, 73, 89 and 99, three at 109 and 120; fronts, gaps, plinth and niche add up to the height; every part stays inside the size at 30 × 25 × 110.
+
 ## Gaps and what was filed
 
 Nothing filed this round: catalog issues are at the cap of 5 (#147, #148, #149, #150, #153).
@@ -228,9 +291,9 @@ Nothing filed this round: catalog issues are at the cap of 5 (#147, #148, #149, 
 |---|---|---|
 | Shoe cabinet (tilt-out and door styles) | in almost every Spanish and Portuguese hallway; the shallow depth is its defining trait | file first when a slot opens |
 | Hall console (on legs and wall-hung) | the other standard entrance piece; shares legs and drawers with the side table and sideboard work | file second |
-| Cube shelving | very common in hallways, living rooms and kids' rooms; today's `shelf` has no dividers or back | file third, or as a shelf style |
+| Cube shelving | very common in hallways, living rooms and kids' rooms; today's `shelf` has no dividers or back | file third, as its own template |
 | Coat rack with bench | common in small flats; an open frame unlike any current template | after the above |
-| Tall utility cabinet | where the broom and cleaning things go; close to a narrow wardrobe | as a wardrobe style, or its own issue |
+| Tall utility cabinet | where the broom and cleaning things go; close to a narrow wardrobe | file fourth, as one template with the tall bathroom cabinet |
 | Bookcase with back and plinth | today's `shelf` is close; a back and plinth make it read right | as a shelf style |
 | Metal storage shelving | the standard storage-room and garage piece; corner posts instead of side panels | as a shelf style, after cube shelving |
 | Wall coat rack with shelf, wall shoe module | small mounted pieces, very common in narrow hallways | with the coat rack issue |
@@ -248,8 +311,12 @@ Fifth pass (2026-12-26): nothing filed, same five issues still open. The shoe ca
 
 Sixth pass (2027-01-01): nothing filed, same five issues still open. Order unchanged; the hall console and the coat rack with bench are now ready to file too.
 
+Seventh pass (2027-01-02): nothing filed, same five issues still open. Cube shelving and the tall cabinet are now ready to file. Order when slots open: shoe cabinet, hall console, cube shelving, tall cabinet, coat rack with bench. The tall cabinet moves ahead of the coat rack because it serves the hallway, utility room and bathroom.
+
 ## Sources
 
+- Seventh pass, cube shelving: [IKEA KALLAX TV unit on a base 147 × 39 × 78](https://www.ikea.com/mx/es/p/kallax-mueble-tv-con-estructura-inferior-blanco-s69569438) (opened), [KALLAX 146.5 × 39 × 111.5](https://www.islas.ikea.es/lagomera/es/pd/kallax-estanteria-con-accesorios-spr-49278256), [Spaceo Kub 36 × 31.7 × 104.9](https://www.leroymerlin.pt/produtos/estante-de-parede-3-cubos-branco-36-x-31-7-x-104-9-cm-spaceo-kub-82010807.html), [Spaceo Kub 70.4 × 31.7 × 173.7](https://www.leroymerlin.pt/produtos/estante-de-parede-10-cubos-branco-70-4-x-31-7-x-173-7-cm-spaceo-kub-82010833.html), [Leroy Merlin 62 × 60 × 30](https://www.leroymerlin.es/productos/estanteria-cubo-con-4-huecos-de-laminado-blanco-y-roble-claro-de-62x60x30cm-casaseleccion-86415095.html), [ManoMano 89 × 89 × 28](https://www.manomano.es/p/estanteria-9-cubos-abril-libreria-cuadrada-5-cajones-tela-sala-de-estar-roble-sonoma-y-beige-89x89x28-cm-95508125), [ManoMano 94.5 × 94.5 × 31.5](https://www.manomano.es/p/newlux-estanteria-modular-titan-c9-metalica-9-cubos-945x945x315cm-88855207), [Liverpool 91 × 91 × 29.5, boards 1.2](https://www.liverpool.com.mx/tienda/pdp/librero-armable-madik/999680388676); the 118 × 30 × 60 one is from a Mercado Libre listing seen in a search summary
+- Seventh pass, utility cabinets: [1 door 35 × 35 × 175](https://www.leroymerlin.es/productos/armario-escobero-de-tablero-de-particulas-aglomeradas-con-1-puertas-y-2-baldas-en-blanco-35x175x35cm-87027570.html), [1 door 40 × 42 × 180](https://www.leroymerlin.pt/produtos/armario-vassoureiro-1-porta-de-bater-3-prateleiras-castanho-40x42x180-cm-finsa-91290007.html), [2 doors 65 × 39 × 180, on legs](https://www.leroymerlin.es/productos/armario-alto-multiusos-spaceo-wendy-180x65x39-cm-gris-negro-89134217.html), [2 doors 68.5 × 37 × 175](https://www.leroymerlin.es/productos/armario-despensero-alto-175x68-5x37-cm-para-uso-interior-blanco-2-puertas-87027571.html), [2 doors 81 × 52 × 180](https://www.leroymerlin.pt/produtos/armario-2-portas-180x81x52-cm-carvalho-84664125.html), [2 doors, resin, 89 × 54 × 182](https://www.leroymerlin.es/productos/armario-escobero-de-resina-excellence-89x182x54-cm-color-beige-2-puertas-15164492.html), [2 doors, low, resin, 99 × 54 × 89](https://www.leroymerlin.es/productos/armario-bajo-de-resina-pro-xl-89x99x54-cm-color-negro-2-puertas-82065398.html), [3 doors 120 × 40 × 180](https://www.leroymerlin.pt/produtos/armario-vassoureiro-3-portas-de-bater-4-prateleiras-castanho-120x40x180-cm-finsa-91290010.html), [60 × 40 × 206](https://www.leroymerlin.es/productos/armario-escobero-para-lavanderia-206x60x40-blanco-artik-95568212.html), [80 × 40 × 206](https://www.leroymerlin.es/productos/armario-multiusos-206x80x40-blanco-artik-95568213.html), [with a top cupboard, 75 × 35.6 × 180](https://www.elcorteingles.es/bricor/A29452081-armario-multiusos-melamina-2p-con-escobero/)
 - Sixth pass, consoles: [Sklum 120 × 40 × 80](https://www.sklum.com/es/comprar-recibidores-y-consolas/226070-consola-recibidor-120x40-cm-en-madera-de-mango-ardel.html), [Sklum 120 × 30 × 82](https://www.sklum.com/es/comprar-recibidores-y-consolas/203135-consola-rectangular-120x30-cm-en-madera-tinsley.html), [Sklum wall-hung 90 × 20 × 10](https://www.sklum.com/es/comprar-recibidores-y-consolas/223781-consola-recibidor-flotante-en-madera-carmen.html) and [90 × 40 × 15](https://www.sklum.com/es/comprar-recibidores-y-consolas/227085-consola-recibidor-de-pared-90x40-cm-en-madera-de-mango-y-piedra-natural-bytum.html) (all four opened), [ManoMano 100 × 30 × 75](https://www.manomano.es/p/consola-moderna-para-recibidor-y-salon-con-2-cajones-metalicos-100-x-30-x-75-cm-blanco-224173137), [ManoMano wall-hung 80 × 15 × 12.5](https://www.manomano.es/p/estanteria-de-pared-para-el-recibidor-juliette-con-2-cajones-efecto-listones-de-madera-color-roble-226019781), [El Corte Inglés 105 × 36 × 80](https://www.elcorteingles.es/hogar/A51430739-consola-de-madera-de-roble-helen-room-el-corte-ingles/), [Hola: console and drawer heights](https://www.hola.com/decoracion/20260601904670/consola-mueble-perfecto-recibidor-pequeno-lm/)
 - Sixth pass, coat racks: [IKEA NIPÅSEN 79 × 35 × 190](https://www.ikea.com/mx/es/p/nipasen-perchero-y-banco-con-zapatero-negro-50586145) (opened), [Compradiccion 80 × 32 × 180](https://www.compradiccion.com/decoracion-y-muebles/perchero-perfecto-para-recibidor-esta-cupon-descuento-que-deja-a-precio-irresistible), [ManoMano 80.5 × 30 × 170](https://www.manomano.es/p/perchero-3-en-1-con-banco-y-zapatero-estilo-industrial-mueble-de-recibidor-vintage-en-madera-y-acero-80-5-x-30-x-170-cm-negro-224172529), [Walmart Canada 72 × 33.7 × 183](https://www.walmart.ca/en/ip/VASAGLE-Coat-Rack-Hall-Tree-with-Shoe-Bench-for-Entryway-Entryway-Bench-with-Coat-Rack-4-in-1-Rustic-Brown-and-Black/2LX1JQWABL7C), [Best Buy 100 × 41.5 × 182](https://www.bestbuy.com/product/songmics-home-3-in-1-entryway-coat-rack-and-storage-bench-pipe-style-hall-tree-with-9-hooks-multifunctional-sturdy-steel-frame-rustic-brown-and-black/JJ847WF4PG)
 - Fifth pass, shoe cabinets: [IKEA BISSA 3](https://www.ikea.com/mx/es/p/bissa-zapatero-con-3-compartimentos-blanco-10530259) and [STÄLL 3](https://www.ikea.com/mx/es/p/staell-zapatero-con-3-compartimentos-blanco-50530262) (both opened), [IKEA BISSA 2](https://www.islas.ikea.es/elhierro/es/pd/bissa-zapatero-2-blanco-art-70530256), [Leroy Merlin 75 × 22 × 76](https://www.leroymerlin.es/productos/zapatero-con-2-compartimentos-para-16-pares-en-melamina-color-blanco-75x76x22-cm-84032335.html), [Leroy Merlin PT 73.5 × 23.5 × 81](https://www.leroymerlin.pt/produtos/sapateira-branca-e-carvalho-serrado-com-2-portas-basculantes-capacidade-16-20-pares-movel-para-calcado-moderno-73-5x23-5x81-cm-98269587.html), [Leroy Merlin PT 80 × 24 × 110](https://www.leroymerlin.pt/produtos/sapateira-estreita-com-2-portas-basculantes-80-x-24-x-110-cm-fsr87-sch-sobuy-pt-89810850.html), [Leroy Merlin PT 60 × 24 × 110](https://www.leroymerlin.pt/produtos/sapateira-com-2-portas-basculantes-sapateira-estreita-organizador-de-sapatos-branco-60-x-24-x-110-cm-fsr87-k-w-sobuy-pt-87693121.html)

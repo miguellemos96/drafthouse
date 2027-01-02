@@ -222,6 +222,8 @@ The toilet's fitting height can be set from 41 to 46 on an accessible frame. Wit
 
 ### Tall cabinet, ready to file
 
+- **Share it:** file it as one template with the hallway's utility cabinet, drafted in [hallway-and-storage.md](hallway-and-storage.md) (seventh pass).
+
 - **Title:** Draw a tall bathroom cabinet: one-door, two-door and open-niche styles
 - **Sizes:** 30–40 × 25–40 × 110–195; default 35 × 30 × 180, on the floor.
 - **Parts:** carcass; fronts about 1.6 thick; in the niche style, sides, back and a shelf around the opening.
