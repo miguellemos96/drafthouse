@@ -460,3 +460,66 @@ Not filed: the cap of 3 is full (#155, #295, #311). File it after the contact sh
 **Lamps that glow** stay after this one, and still need the owner's answer on whether lamps are always on.
 
 Source: our own renders, and three.js 0.187 as installed. A web search for the limits of this blend found nothing useful.
+
+## Revisit 2027-01-02: lamps in L-shaped rooms, window light on pale rugs
+
+The lighting code still hasn't changed since #302. This round tried the two things the last one left open (headless, software WebGL, high quality, spot lights off). The prototype isn't in the repo.
+
+### Lamp pools: build them as rays, don't cut them
+
+Cutting a lamp's pool to its room lights the floor behind an inner corner. Floor colour in an L-shaped room (strength 0.3, mid-brown wood), at a spot the corner hides from the lamp and at one it doesn't:
+
+| Lamp | Spot | No pool | Cut to the room | Stops at the first wall |
+|---|---|---|---|---|
+| Floor lamp, 150 cm | hidden | `#9c8062` | `#a28465`, leaks | `#9c8062` |
+| | in sight | `#a68c71` | `#aa8f73` | `#aa8f73` |
+| Pendant | hidden | `#9c8062` | `#b08f6a`, leaks | `#9c8062` |
+| | in sight | `#a68c71` | `#bb9b7a` | `#bb9b7a` |
+
+**Replaces "cut to the room" from 2026-12-26.** The new way needs no clipping code:
+
+1. Take 48 directions around the lamp, plus two for each room corner within the pool's radius `R`, one a hair to each side of it (± 0.0001 rad).
+2. In each direction, find the distance to the first wall, at most `R`.
+3. Put the 8 rings' points at `min(ring radius, that distance)`, and take the brightness from the point's real distance.
+4. Drop the triangles with no area.
+
+```ts
+// the distance from the lamp to the first edge of the outline in direction d, at most R
+const reach = (lamp: Point, d: Point, outline: readonly Point[], R: number) =>
+  Math.min(R, ...outline.flatMap((p, i) => hitDistance(lamp, d, p, outline[(i + 1) % outline.length])))
+```
+
+- Cost: 486 triangles for the floor lamp and 590 for the pendant, still one draw call for all lamps.
+- The shadow's edge from the corner is sharp and looks natural. Any bands between rings weren't noticeable at strength 0.3.
+- The same function should suit a table lamp, with the tabletop's outline in place of the room's, oval tops included. Not tried.
+
+### Window light: each surface needs its own strength
+
+Last round's rule, `min(0.2, 1 / (0.96 × c) - 1)`, is now rendered, and a rug can't share the floor's number. Colours inside the patch:
+
+| Floor, rug | | No patch | Floor's strength for both | The weaker for both | **Each its own** |
+|---|---|---|---|---|---|
+| Dark wood, white rug | floor | `#473126` | `#553b2c` | `#4a3327`, hardly visible | `#553b2c` |
+| | rug | `#efe5e3` | `#ffffff`, pure white | `#f9eeeb` | `#f9eeeb` |
+| Light oak, off-white rug | floor | `#caaf91` | `#f1d1aa` | `#ddc09d` | `#f1d1aa` |
+| | rug | `#eaddd6` | `#fffffc`, nearly pure white | `#fff2e8` | `#fff2e8` |
+| White floor, dark rug | floor | `#e4dad8` | `#ede2e0` | `#ede2e0` | `#ede2e0` |
+| | rug | `#4b3428` | `#4e3629` | `#4e3629` | `#5a3e2f` |
+
+**Give each surface its own strength:**
+
+- The floor's patch lies at 0.25 cm, so a rug (1 cm) hides the part under it.
+- Each rug gets its own piece at 1.25 cm, with the strength from the rug's colour: the rug's outline cut by each triangle of the patch. The triangles are convex, so the same small clipping function does it, for oval rugs too. Only rectangular rugs were rendered.
+- All of it stays in one mesh.
+
+### Issue text: one line changes
+
+Not filed: the cap of 3 is full (#155, #295, #311). Use last round's text for the window patch, still after the contact shadow issue, with this line in place of "the patch brightens the floor…":
+
+```markdown
+- the patch brightens a surface by at most 20 %, and less on pale ones (`min(0.2, 1 / (0.96 × brightest channel) - 1)`), worked out apart for the floor and for each rug, so nothing in it turns pure white; unit tests for white, off-white, oak and dark wood, and for a white rug on a dark floor
+```
+
+**Lamps that glow** come after it, now with a way to draw the pool in any room. They still need the owner's answer on whether lamps are always on.
+
+Source: our own renders.
