@@ -69,7 +69,9 @@ describe('toHome', () => {
 
   it('puts the sofa back (at −Z in item space) behind it after a 180° turn', () => {
     const item = sofa({ rotation: 180 })
-    const back = partsOf(item)[1]
+    // The board behind the back cushions: the one part that stands against the sofa's rear and spans the seat.
+    const [back, ...others] = partsOf(item).filter((p) => p.size.width === 160 && p.size.depth < 20)
+    expect(others).toEqual([])
     expect(back.center.z).toBeLessThan(0)
     expect(partCentre(item, back).z).toBeGreaterThan(50)
     expect(partCentre(item, back).x).toBeCloseTo(100)

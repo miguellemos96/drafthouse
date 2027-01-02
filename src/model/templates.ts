@@ -98,7 +98,7 @@ export function resolveMeasured(
   return { layout, measurements, problems: measured.problems(layout, measurements) }
 }
 
-// Base, back and two arms, all padded: a straight sofa with the default measurements for its size.
+// A base with seat and back cushions and two arms: a straight sofa with the default measurements for its size.
 // Used by the sofa and the armchair.
 const upholstered = (size: Size, style?: string): Part[] => sofaParts('straight', sofaDefaults(size, 'straight'), style)
 

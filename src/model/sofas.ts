@@ -5,7 +5,7 @@
 
 import type { FloorRect, Size } from './item.ts'
 import type { Dimension, MeasuredTemplate, Measurements, Style } from './templates.ts'
-import { CUSHION_RADIUS, cushion, LEG_SHADE, legs, made, modules, padded, roll, span, type Part } from './toolkit.ts'
+import { BACK_CUSHION, cushion, LEG_SHADE, legs, made, modules, padded, roll, SEAT_CUSHION, span, type Crown, type CushionOptions, type Part } from './toolkit.ts'
 
 export const SOFA_LAYOUTS = ['straight', 'chaise-left', 'chaise-right', 'corner-left', 'corner-right'] as const
 
@@ -38,7 +38,7 @@ export function sofaMeasurementNames(layout: string): string[] {
 
 /**
  * Each measurement's default, worked out from the item's size. These are the proportions sofas were drawn
- * with before measurements, so a straight sofa without measurements looks the same.
+ * with before measurements, so a straight sofa without measurements keeps them.
  */
 export function sofaDefaults({ width, depth, height }: Size, layout: string): Measurements {
   const all: Measurements = {
@@ -83,20 +83,21 @@ export function sofaSize(layout: string, m: Measurements): Size {
   return { width: m.width, depth, height: m.height }
 }
 
+const MIRRORED: Record<Crown['face'], Crown['face']> = { top: 'top', front: 'front', left: 'right', right: 'left' }
+
 const mirrorX = (part: Part): Part => ({
   ...part,
   center: { ...part.center, x: part.center.x === 0 ? 0 : -part.center.x },
   ...(part.splay && { splay: { x: -part.splay.x, z: part.splay.z } }),
+  ...(part.crown && { crown: { ...part.crown, face: MIRRORED[part.crown.face] } }),
 })
-
-// Arms and backs are as round as the seats they meet.
-const armOf = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) => padded('arm', x0, x1, y0, y1, z0, z1, undefined, CUSHION_RADIUS)
-const backOf = (x0: number, x1: number, y0: number, y1: number, z0: number, z1: number) => padded('back', x0, x1, y0, y1, z0, z1, undefined, CUSHION_RADIUS)
 
 /** A block of a sofa seen from above. */
 type Block = { x0: number; x1: number; z0: number; z1: number }
 /** A run of cushions, split along `along` into cushions of a real width, or one cushion when it's missing. */
 type Run = Block & { along?: 'x' | 'z' }
+/** A run of back cushions, and the way they face: the front, or the right for the second side's. */
+type BackRun = Run & { face: 'front' | 'right' }
 
 /**
  * Where a sofa's pieces stand on the floor, built with the chaise or the second side on the left (-X).
@@ -106,7 +107,7 @@ interface SofaPlan {
   main: Block
   side?: Block
   seats: Run[]
-  backs: Run[]
+  backs: BackRun[]
   /** The arms, with the way each one runs. */
   arms: (Block & { along: 'x' | 'z' })[]
   /** The boards behind the back cushions, or the whole upholstered back when there are none. */
@@ -115,7 +116,15 @@ interface SofaPlan {
   ground: { main: Block; side?: Block }
 }
 
-function sofaPlan(layout: string, m: Measurements, boardThickness?: number): SofaPlan {
+/** A seat this narrow beside a corner sofa's corner joins the corner's cushion, in cm. */
+const SLIVER = 35
+
+/**
+ * The plan of a layout. `loose` is the board behind loose back cushions, if the sofa has them: the seats then run
+ * under those cushions up to the board, so there is no hollow behind them. With `wholeSide`, the second side of a
+ * corner sofa has one long back cushion as deep as the back, with no board, and its seats run under it.
+ */
+function sofaPlan(layout: string, m: Measurements, loose?: { board: number; wholeSide?: true }): SofaPlan {
   const kind = kindOf(layout)
   const { width: w, depth: d, armWidth: arm } = m
   const back = d - m.seatDepth
@@ -127,7 +136,11 @@ function sofaPlan(layout: string, m: Measurements, boardThickness?: number): Sof
   const lip = rear + d
   const seatBack = rear + back
   const inner = right - arm
-  const board = boardThickness === undefined ? Math.min(back, w) : Math.min(boardThickness, back * 0.4, w * 0.1)
+  // A deep back gets a thicker board, not a thicker cushion.
+  const boardFor = (thickness: number) =>
+    loose ? Math.max(Math.min(loose.board, thickness * 0.4, w * 0.1), thickness - BACK_CUSHION.thickness.max) : Math.min(thickness, w)
+  const board = boardFor(back)
+  const seatRear = loose ? rear + board : seatBack
   const rightArm = { x0: inner, x1: right, z0: rear, z1: lip, along: 'z' } as const
   const wide = { x0: left, x1: right, z0: rear, z1: lip }
 
@@ -136,24 +149,32 @@ function sofaPlan(layout: string, m: Measurements, boardThickness?: number): Sof
     const side = left + Math.min(d, w)
     const sideBack = left + Math.min(back, d, w)
     const sideEnd = Math.max(lip, front - arm)
-    const corner = Math.min(side, inner)
+    const corner = inner - side <= SLIVER ? inner : side
+    const sideBoard = loose?.wholeSide ? 0 : boardFor(sideBack - left)
+    const sideRear = loose ? left + sideBoard : sideBack
     return {
       main: { x0: left, x1: inner, z0: rear, z1: lip },
       side: { x0: left, x1: side, z0: lip, z1: sideEnd },
       seats: [
-        { x0: sideBack, x1: corner, z0: seatBack, z1: lip },
-        { x0: corner, x1: inner, z0: seatBack, z1: lip, along: 'x' },
-        { x0: sideBack, x1: side, z0: lip, z1: sideEnd, along: 'z' },
+        { x0: sideRear, x1: corner, z0: seatRear, z1: lip },
+        { x0: corner, x1: inner, z0: seatRear, z1: lip, along: 'x' },
+        { x0: sideRear, x1: side, z0: lip, z1: sideEnd, along: 'z' },
       ],
+      // Split where the seats are, so the seams line up. The main back's first cushion fills the corner.
       backs: [
-        { x0: left + board, x1: sideBack, z0: rear + board, z1: seatBack },
-        { x0: sideBack, x1: inner, z0: rear + board, z1: seatBack, along: 'x' },
-        { x0: left + board, x1: sideBack, z0: seatBack, z1: sideEnd, along: 'z' },
+        { x0: left + sideBoard, x1: corner, z0: rear + board, z1: seatBack, face: 'front' },
+        { x0: corner, x1: inner, z0: rear + board, z1: seatBack, along: 'x', face: 'front' },
+        ...(loose?.wholeSide
+          ? [{ x0: left, x1: sideBack, z0: seatBack, z1: sideEnd, face: 'right' } as const]
+          : [
+              { x0: left + sideBoard, x1: sideBack, z0: seatBack, z1: lip, face: 'right' } as const,
+              { x0: left + sideBoard, x1: sideBack, z0: lip, z1: sideEnd, along: 'z', face: 'right' } as const,
+            ]),
       ],
       arms: [{ x0: left, x1: side, z0: sideEnd, z1: front, along: 'x' }, rightArm],
       boards: [
         { x0: left, x1: inner, z0: rear, z1: rear + board },
-        { x0: left, x1: left + board, z0: rear + board, z1: sideEnd },
+        { x0: left, x1: left + sideBoard, z0: rear + board, z1: sideEnd },
       ],
       ground: { main: wide, side: { x0: left, x1: side, z0: lip, z1: front } },
     }
@@ -164,8 +185,8 @@ function sofaPlan(layout: string, m: Measurements, boardThickness?: number): Sof
   if (kind === 'straight') {
     return {
       main,
-      seats: [{ ...main, z0: seatBack, along: 'x' }],
-      backs: [{ ...main, z0: rear + board, z1: seatBack, along: 'x' }],
+      seats: [{ ...main, z0: seatRear, along: 'x' }],
+      backs: [{ ...main, z0: rear + board, z1: seatBack, along: 'x', face: 'front' }],
       arms: [{ x0: left, x1: left + arm, z0: rear, z1: lip, along: 'z' }, rightArm],
       boards,
       ground: { main: wide },
@@ -177,12 +198,12 @@ function sofaPlan(layout: string, m: Measurements, boardThickness?: number): Sof
     main,
     side: { x0: left + arm, x1: chaise, z0: lip, z1: front },
     seats: [
-      { x0: left + arm, x1: chaise, z0: seatBack, z1: front },
-      { x0: chaise, x1: inner, z0: seatBack, z1: lip, along: 'x' },
+      { x0: left + arm, x1: chaise, z0: seatRear, z1: front },
+      { x0: chaise, x1: inner, z0: seatRear, z1: lip, along: 'x' },
     ],
     backs: [
-      { x0: left + arm, x1: chaise, z0: rear + board, z1: seatBack },
-      { x0: chaise, x1: inner, z0: rear + board, z1: seatBack, along: 'x' },
+      { x0: left + arm, x1: chaise, z0: rear + board, z1: seatBack, face: 'front' },
+      { x0: chaise, x1: inner, z0: rear + board, z1: seatBack, along: 'x', face: 'front' },
     ],
     arms: [{ x0: left, x1: left + arm, z0: rear, z1: front, along: 'z' }, rightArm],
     boards,
@@ -195,36 +216,47 @@ const CUSHION_GAP = 0.8
 /** The upholstered base is a little darker, so the cushions on it read as separate. */
 const BASE_SHADE = -0.12
 
+/** A back thinner than this, or that stands up less above the seat, has no room for cushions: it is one padded back. In cm. */
+const MIN_LOOSE_BACK = 18
+
 /** What sets a style apart. All lengths are real sizes in cm: a wider sofa gets more cushions, not wider ones. */
 interface SofaLook {
-  /** What the sofa stands on, and how far that lifts it off the floor. */
-  stand: 'bun' | 'legs' | 'plinth'
+  /** What the sofa stands on, and how far that lifts it off the floor. Missing: its base stands on the floor. */
+  stand?: 'bun' | 'legs' | 'plinth'
   lift: number
+  /** The shade of the base and the boards. Missing: the sofa's own colour. */
+  baseShade?: number
   /** The width a cushion aims for. */
   module: number
-  cushion: { thickness: number; radius: number }
+  cushion: { thickness: number; radius: number; piping?: true }
   arm: { rolled?: true; radius: number }
   /**
    * Loose back cushions in front of a board that ends `drop` below their top. The board is thicker than the arms'
-   * rounding, so no light shows where they meet. Missing: one upholstered back.
+   * rounding, so no light shows where they meet. Missing: one upholstered back. See `sofaPlan` for `wholeSide`.
    */
-  looseBack?: { board: number; drop: number; radius: number }
+  looseBack?: { board: number; drop: number; radius: number; wholeSide?: true }
+}
+
+/** The default style, and the armchair's. */
+const MODERN: SofaLook = {
+  lift: 0, module: 65, cushion: { thickness: SEAT_CUSHION.thickness.default, radius: SEAT_CUSHION.radius.default }, arm: { radius: 5 },
+  looseBack: { board: 6, drop: 3, radius: BACK_CUSHION.radius.default, wholeSide: true },
 }
 
 const LOOKS: Record<string, SofaLook> = {
-  classic: { stand: 'bun', lift: 7, module: 65, cushion: { thickness: 15, radius: 6 }, arm: { rolled: true, radius: 3 } },
+  classic: { stand: 'bun', lift: 7, baseShade: BASE_SHADE, module: 65, cushion: { thickness: 15, radius: 6, piping: true }, arm: { rolled: true, radius: 3 } },
   scandi: {
-    stand: 'legs', lift: 16, module: 65, cushion: { thickness: 12, radius: 4 }, arm: { radius: 2 },
+    stand: 'legs', lift: 16, baseShade: BASE_SHADE, module: 65, cushion: { thickness: 12, radius: 4 }, arm: { radius: 2 },
     looseBack: { board: 5, drop: 6, radius: 4 },
   },
   chaise: {
-    stand: 'plinth', lift: 5, module: 80, cushion: { thickness: 18, radius: 8 }, arm: { radius: 6 },
+    stand: 'plinth', lift: 5, baseShade: BASE_SHADE, module: 80, cushion: { thickness: 18, radius: 8 }, arm: { radius: 6 },
     looseBack: { board: 8, drop: 10, radius: 8 },
   },
 }
 
 /** The cushions of a run, from y0 to y1. */
-const cushions = ({ x0, x1, z0, z1, along }: Run, y0: number, y1: number, module: number, radius: number): Part[] => {
+const cushions = ({ x0, x1, z0, z1, along }: Run, y0: number, y1: number, module: number, shape: CushionOptions): Part[] => {
   const from = along === 'z' ? z0 : x0
   const to = along === 'z' ? z1 : x1
   if (to <= from) return []
@@ -232,8 +264,8 @@ const cushions = ({ x0, x1, z0, z1, along }: Run, y0: number, y1: number, module
   return pieces.flatMap(({ center, length }) => {
     const a = (from + to) / 2 + center - length / 2
     return along === 'z'
-      ? padded('cushion', x0, x1, y0, y1, a, a + length, undefined, radius)
-      : padded('cushion', a, a + length, y0, y1, z0, z1, undefined, radius)
+      ? cushion(x0, x1, y0, y1, a, a + length, undefined, shape)
+      : cushion(a, a + length, y0, y1, z0, z1, undefined, shape)
   })
 }
 
@@ -280,22 +312,24 @@ function styledArm(block: SofaPlan['arms'][number], y0: number, y1: number, { ro
 
 /** A sofa in one of LOOKS, with the chaise or the second side on the left. Seat tops are at the seat height. */
 function styledParts(layout: string, m: Measurements, look: SofaLook): Part[] {
-  const plan = sofaPlan(layout, m, look.looseBack?.board)
   const { height: h, seatHeight: seat } = m
+  const loose = Math.min(m.depth - m.seatDepth, h - seat) < MIN_LOOSE_BACK ? undefined : look.looseBack
+  const plan = sofaPlan(layout, m, loose)
   const armHeight = Math.min(m.armHeight, h)
   // On a tiny sofa the stand and the cushions shrink, so the rest still has room.
   const lift = Math.min(look.lift, seat * 0.4, armHeight * 0.4)
   const base = seat - Math.min(look.cushion.thickness, (seat - lift) * 0.6)
-  const boardTop = h - Math.min(look.looseBack?.drop ?? 0, (h - seat) * 0.3)
-  const block = ({ x0, x1, z0, z1 }: Block, y0: number, y1: number) => padded('back', x0, x1, y0, y1, z0, z1, BASE_SHADE, 2)
+  const boardTop = h - Math.min(loose?.drop ?? 0, (h - seat) * 0.3)
+  const seatShape: CushionOptions = { radius: look.cushion.radius, crown: { height: SEAT_CUSHION.crown.default, face: 'top' }, piping: look.cushion.piping }
+  const block = ({ x0, x1, z0, z1 }: Block, y0: number, y1: number) => padded('back', x0, x1, y0, y1, z0, z1, look.baseShade, 2)
   return [
-    ...(look.stand === 'plinth' ? plinth(plan.ground, lift) : feet(look.stand, plan.ground, lift)),
+    ...(look.stand === 'plinth' ? plinth(plan.ground, lift) : look.stand ? feet(look.stand, plan.ground, lift) : []),
     ...[plan.main, ...(plan.side ? [plan.side] : [])].flatMap((b) => block(b, lift, base)),
-    ...plan.seats.flatMap((run) => cushions(run, base, seat, look.module, look.cushion.radius)),
-    ...(look.looseBack
+    ...plan.seats.flatMap((run) => cushions(run, base, seat, look.module, seatShape)),
+    ...(loose
       ? [
           ...plan.boards.flatMap((b) => block(b, base, boardTop)),
-          ...plan.backs.flatMap((run) => cushions(run, seat, h, look.module, look.looseBack!.radius)),
+          ...plan.backs.flatMap((run) => cushions(run, seat, h, look.module, { radius: loose.radius, crown: { height: BACK_CUSHION.crown.default, face: run.face } })),
         ]
       : plan.boards.flatMap(({ x0, x1, z0, z1 }) => padded('back', x0, x1, base, h, z0, z1, undefined, 5))),
     ...plan.arms.flatMap((arm) => styledArm(arm, lift, armHeight, look.arm)),
@@ -307,60 +341,8 @@ function styledParts(layout: string, m: Measurements, look: SofaLook): Part[] {
  * the box from `sofaSize`, and the footprint is the same in every style.
  */
 export function sofaParts(layout: string, m: Measurements, style?: string): Part[] {
-  const look = style !== undefined && Object.hasOwn(LOOKS, style) ? LOOKS[style] : undefined
-  if (!look) return modernParts(layout, m)
+  const look = style !== undefined && Object.hasOwn(LOOKS, style) ? LOOKS[style] : MODERN
   const parts = styledParts(layout, m, look)
-  return layout.endsWith('right') ? parts.map(mirrorX) : parts
-}
-
-/**
- * The modern style, the look sofas had before styles. Seats run under the back, as before measurements:
- * each seat is a block up to the seat height, and the back stands on it at the rear, up to the height.
- */
-function modernParts(layout: string, m: Measurements): Part[] {
-  const kind = kindOf(layout)
-  const { width: w, depth: d, height: h, seatHeight: seat, armWidth: arm } = m
-  const back = d - m.seatDepth
-  const armHeight = Math.min(m.armHeight, h)
-  const length = sofaSize(layout, m).depth
-  const left = -w / 2
-  const right = w / 2
-  const rear = -length / 2
-  const front = length / 2
-  const rightArm = armOf(right - arm, right, 0, armHeight, rear, rear + d)
-
-  // Built with the chaise or the second side on the left (-X); a right layout is the mirror image.
-  let parts: Part[]
-  if (kind === 'straight') {
-    parts = [
-      ...cushion(left + arm, right - arm, 0, seat, rear, rear + d),
-      ...backOf(left + arm, right - arm, seat, h, rear, rear + back),
-      ...armOf(left, left + arm, 0, armHeight, rear, rear + d),
-      ...rightArm,
-    ]
-  } else if (kind === 'chaise') {
-    const chaise = left + m.chaiseWidth
-    parts = [
-      ...cushion(chaise, right - arm, 0, seat, rear, rear + d),
-      ...cushion(left + arm, chaise, 0, seat, rear, front),
-      ...backOf(left + arm, right - arm, seat, h, rear, rear + back),
-      ...armOf(left, left + arm, 0, armHeight, rear, front),
-      ...rightArm,
-    ]
-  } else {
-    // The second side is as deep as the first, but never wider than the sofa.
-    const side = left + Math.min(d, w)
-    const sideBack = left + Math.min(back, d, w)
-    const sideEnd = Math.max(rear + d, front - arm)
-    parts = [
-      ...cushion(left, right - arm, 0, seat, rear, rear + d),
-      ...cushion(left, side, 0, seat, rear + d, sideEnd),
-      ...backOf(left, right - arm, seat, h, rear, rear + back),
-      ...backOf(left, sideBack, seat, h, rear + back, sideEnd),
-      ...armOf(left, side, 0, armHeight, sideEnd, front),
-      ...rightArm,
-    ]
-  }
   return layout.endsWith('right') ? parts.map(mirrorX) : parts
 }
 

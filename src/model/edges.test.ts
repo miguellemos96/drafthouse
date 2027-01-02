@@ -87,11 +87,12 @@ describe('templates with rounded edges', () => {
     expect(edges('desk')).toEqual([shelf, carcass, carcass])
   })
 
-  it('rounds a sofa: 3 segments on seats, 2 on backs and arms, in every layout', () => {
+  it('rounds a sofa: 3 segments on cushions, 2 on the base, the board behind the back and the arms, in every layout', () => {
     const segments = (layout: string) => sofaParts(layout, sofaDefaults({ width: 280, depth: 95, height: 83 }, layout)).map((p) => p.segments)
-    expect(segments('straight')).toEqual([3, 2, 2, 2])
-    expect(segments('chaise-left')).toEqual([3, 3, 2, 2, 2])
-    expect(segments('corner-right')).toEqual([3, 3, 2, 2, 2, 2])
+    // Bases, seat cushions, board, back cushions, arms.
+    expect(segments('straight')).toEqual([2, 3, 3, 3, 3, 2, 3, 3, 3, 3, 2, 2])
+    expect(segments('chaise-left')).toEqual([2, 2, 3, 3, 3, 3, 2, 3, 3, 3, 3, 2, 2])
+    expect(segments('corner-right')).toEqual([2, 2, 3, 3, 3, 3, 3, 2, 3, 3, 3, 3, 3, 2, 2])
   })
 
   it("rounds a bed's mattress and headboard, and chamfers its base", () => {

@@ -5,6 +5,7 @@ import type { Item } from '../model/item.ts'
 import { itemPlacement, partsOf, shadeColour } from '../model/placement.ts'
 import { boxUv, cylinderSideUv, faceAxis, grainAxis, sharpPoint, SURFACE_ROUGHNESS } from '../model/surfaces.ts'
 import type { Part } from '../model/templates.ts'
+import { CushionGeometry } from './cushion-geometry.ts'
 import { surfaceTexture } from './surface-textures.ts'
 
 const CYLINDER_SEGMENTS = 24
@@ -57,6 +58,7 @@ const roundedSlabGeometry = ({ size, cornerRadius = 0, bevel = 0 }: Part) => {
 export const partGeometry = (part: Part) => {
   const { shape, size, axis, radius, segments } = part
   if (shape === 'roundedRect') return roundedSlabGeometry(part)
+  if (shape === 'box' && part.crown) return new CushionGeometry(part)
   if (shape === 'box' && radius) return new RoundedBoxGeometry(size.width, size.height, size.depth, segments, radius)
   if (shape === 'box') return new THREE.BoxGeometry(size.width, size.height, size.depth)
   // A unit-diameter cylinder scaled to the part's diameters, so an oval leg keeps its width and depth.
@@ -80,9 +82,10 @@ const FABRIC_BUMP = 0.6
 /**
  * Writes a part's texture coordinates in cm, projected from each face, with u along its grain (see surfaces.ts).
  * A rounded box's triangles each belong to one face, the one their normals mostly point to, so the texture is
- * never smeared across an edge. An upright cylinder's side has it wrapped around.
+ * never smeared across an edge. An upright cylinder's side has it wrapped around. A crowned cushion already has its own.
  */
 export const writeSurfaceUvs = (geometry: THREE.BufferGeometry, part: Part) => {
+  if (geometry instanceof CushionGeometry) return
   const positions = geometry.getAttribute('position')
   const normals = geometry.getAttribute('normal')
   const grain = grainAxis(part.size)

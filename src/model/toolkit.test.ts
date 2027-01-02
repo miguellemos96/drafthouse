@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { box, CUSHION_RADIUS, cushion, cylinder, disc, frame, LEG_SHADE, legs, panel, roundedBox, roundedSlab, sidePanels, span, type Part } from './toolkit.ts'
+import { BACK_CUSHION, box, crownOffset, CUSHION_RADIUS, cushion, cylinder, disc, frame, LEG_SHADE, legs, panel, roundedBox, roundedSlab, SEAT_CUSHION, sidePanels, span, type Part } from './toolkit.ts'
 import { RUG_RADIUS, rugParts, TABLETOP_BEVEL, TABLETOP_RADIUS, tableParts, templates } from './templates.ts'
 import { sofaDefaults, sofaParts } from './sofas.ts'
 import type { Size } from './item.ts'
@@ -67,6 +67,75 @@ describe('cushion', () => {
 
   it('is nothing when it would be empty', () => {
     expect(cushion(0, 10, 5, 5, 0, 10)).toEqual([])
+  })
+})
+
+describe('crownOffset', () => {
+  it('is nothing on the edges and the crown in the middle', () => {
+    for (const at of [-1, -0.4, 0, 0.7, 1]) {
+      for (const edge of [-1, 1]) {
+        expect(crownOffset(edge, at, 2)).toBeCloseTo(0)
+        expect(crownOffset(at, edge, 2)).toBeCloseTo(0)
+      }
+    }
+    expect(crownOffset(0, 0, 2)).toBe(2)
+  })
+
+  it('is the same on both sides of the middle, and falls toward the edges', () => {
+    for (const [u, v] of [[0.3, 0.6], [0.5, 0], [0.9, 0.2]]) {
+      for (const [a, b] of [[-u, v], [u, -v], [-u, -v], [v, u]]) expect(crownOffset(a, b, 3)).toBeCloseTo(crownOffset(u, v, 3))
+      expect(crownOffset(u, v, 3)).toBeLessThan(3)
+      expect(crownOffset(u, v, 3)).toBeGreaterThan(0)
+    }
+    expect(crownOffset(0.5, 0.5, 2)).toBeCloseTo(2 * 0.75 * 0.75)
+  })
+})
+
+describe('crowned cushions', () => {
+  const top = (height: number) => ({ height, face: 'top' as const })
+  const front = (height: number) => ({ height, face: 'front' as const })
+
+  it('fill the same block as a flat one, crown included', () => {
+    const [flat] = cushion(-30, 30, 28, 42, -40, 40)
+    const [crowned] = cushion(-30, 30, 28, 42, -40, 40, undefined, { radius: 4, crown: top(2) })
+    expect(crowned).toEqual({ ...flat, radius: 4, crown: top(2) })
+    expect('crown' in flat).toBe(false)
+  })
+
+  it('have a crown of 1 to 3 cm on a seat and 2 to 5 cm on a back', () => {
+    const seat = (crown: number) => cushion(0, 60, 0, 40, 0, 60, undefined, { crown: top(crown) })[0].crown!.height
+    const back = (crown: number) => cushion(0, 60, 0, 40, 0, 60, undefined, { crown: front(crown) })[0].crown!.height
+    expect([0.2, 2, 9].map(seat)).toEqual([1, 2, 3])
+    expect([0.2, 3, 9].map(back)).toEqual([2, 3, 5])
+  })
+
+  it('cap the crown at a quarter of the thickness, and the radius at half of what is left', () => {
+    const [seat] = cushion(0, 60, 0, 6, 0, 60, undefined, { radius: 6, crown: top(3) })
+    expect(seat.crown!.height).toBe(1.5)
+    expect(seat.radius).toBe(2.25)
+    // A back's thickness is its depth, and a side's its width.
+    expect(cushion(0, 60, 0, 40, 0, 8, undefined, { crown: front(5) })[0].crown!.height).toBe(2)
+    expect(cushion(0, 8, 0, 40, 0, 60, undefined, { crown: { height: 5, face: 'right' } })[0].crown!.height).toBe(2)
+  })
+
+  it('have piping only when asked, of 0.4 to 0.6 cm', () => {
+    const piping = (value?: boolean | number) => cushion(0, 60, 0, 14, 0, 60, undefined, { crown: top(2), piping: value })[0].piping
+    expect([undefined, false, true, 0.1, 0.45, 3].map(piping)).toEqual([undefined, undefined, 0.5, 0.4, 0.45, 0.6])
+  })
+
+  it('keep a back\'s default radius of 6 when it is at its default thickness', () => {
+    const { thickness, radius, crown } = BACK_CUSHION
+    const [back] = cushion(0, 60, 0, 40, 0, thickness.default, undefined, { radius: radius.default, crown: front(crown.default) })
+    expect(back.radius).toBe(6)
+  })
+
+  it('bulge as much on a one-seat sofa as on a three-seat one', () => {
+    const sofa = (width: number) => templates.sofa.parts({ width, depth: 95, height: 83 })
+    const crowns = (width: number, face: string) => sofa(width).filter((p) => p.crown?.face === face).map((p) => p.crown!.height)
+    expect(crowns(100, 'top')).toEqual([SEAT_CUSHION.crown.default])
+    expect(crowns(235, 'top')).toEqual(Array(3).fill(SEAT_CUSHION.crown.default))
+    expect(crowns(100, 'front')).toEqual([BACK_CUSHION.crown.default])
+    expect(crowns(235, 'front')).toEqual(Array(3).fill(BACK_CUSHION.crown.default))
   })
 })
 
@@ -142,12 +211,28 @@ describe('templates drawn with the toolkit keep the real size of arms, legs and 
       { width: 300, depth: 95, height: 85 },
       { width: 210, depth: 120, height: 90 },
     ]) {
-      const [seat, back, leftArm, rightArm] = templates.sofa.parts(size)
+      const parts = templates.sofa.parts(size)
+      const [leftArm, rightArm] = parts.slice(-2)
       expect(leftArm.size.width).toBe(20)
       expect(rightArm.size.width).toBe(20)
-      expect(bounds(seat).y1).toBe(42)
-      expect(back.size.depth).toBe(20)
-      for (const part of [seat, back, leftArm, rightArm]) expect(part.radius).toBe(CUSHION_RADIUS)
+      for (const arm of [leftArm, rightArm]) expect(arm.radius).toBe(CUSHION_RADIUS)
+      const seats = parts.filter((p) => p.crown?.face === 'top')
+      const backs = parts.filter((p) => p.crown?.face === 'front')
+      const [base, board, ...others] = parts.slice(0, -2).filter((p) => !p.crown)
+      expect(others).toEqual([])
+      expect(backs).toHaveLength(seats.length)
+      for (const seat of seats) {
+        expect(bounds(seat).y1).toBe(42)
+        expect(seat.size.height).toBe(14)
+        expect(seat.radius).toBe(4)
+      }
+      for (const back of backs) {
+        expect(board.size.depth + back.size.depth).toBe(20)
+        // A 20 cm back leaves 14 for the cushion: 11 under its crown, so its edge is 5.5 instead of 6.
+        expect(back.size.depth).toBe(14)
+        expect(back.radius).toBe(5.5)
+      }
+      for (const part of [base, board]) expect(part.radius).toBe(2)
     }
   })
 
@@ -158,7 +243,10 @@ describe('templates drawn with the toolkit keep the real size of arms, legs and 
 
   it('measured sofa layouts are drawn with cushions', () => {
     const kivik = { ...sofaDefaults({ width: 280, depth: 95, height: 83 }, 'chaise-left'), chaiseDepth: 163 }
-    for (const part of sofaParts('chaise-left', kivik)) expect(part.radius).toBe(CUSHION_RADIUS)
+    const radii = { top: 4, front: 5.5 } as Record<string, number>
+    const parts = sofaParts('chaise-left', kivik)
+    for (const part of parts.slice(0, -2)) expect(part.radius).toBe(part.crown ? radii[part.crown.face] : 2)
+    for (const arm of parts.slice(-2)) expect(arm.radius).toBe(CUSHION_RADIUS)
   })
 
   it('a chair and a table keep their legs the same thickness when they get bigger', () => {
