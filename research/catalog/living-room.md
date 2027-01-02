@@ -1,6 +1,6 @@
 # Living room
 
-Researched 2026-12-19; second pass 2026-12-20 (TVs, recliners, display cabinets, wall shelves); third pass 2026-12-21 (decor, heating, storage); fourth pass 2026-12-23 (radiators, air conditioning, blinds, dividers, piano); fifth pass 2026-12-23 (chaise, corner and modular sofas, wall units, pictures); sixth pass 2026-12-25 (TV sizes by inch, electric and vertical radiators, curtain poles, wingbacks); seventh pass 2026-12-26 (lamp styles, open sofa beds, display cabinets, stove clearances); eighth pass 2026-12-28 (TV feet, soundbars, radiator clearances, curtain poles); ninth pass 2027-01-01 (issue drafts for the TV, heating and cooling, and a potted plant); tenth pass 2027-01-02 (curtains and roller blinds). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour and Sklum in Spain (see Sources). They are typical market ranges, not a standard.
+Researched 2026-12-19; second pass 2026-12-20 (TVs, recliners, display cabinets, wall shelves); third pass 2026-12-21 (decor, heating, storage); fourth pass 2026-12-23 (radiators, air conditioning, blinds, dividers, piano); fifth pass 2026-12-23 (chaise, corner and modular sofas, wall units, pictures); sixth pass 2026-12-25 (TV sizes by inch, electric and vertical radiators, curtain poles, wingbacks); seventh pass 2026-12-26 (lamp styles, open sofa beds, display cabinets, stove clearances); eighth pass 2026-12-28 (TV feet, soundbars, radiator clearances, curtain poles); ninth pass 2027-01-01 (issue drafts for the TV, heating and cooling, and a potted plant); tenth pass 2027-01-02 (curtains and roller blinds); eleventh pass 2027-01-02 (pictures, round mirrors, where dropped wall items land). Sizes are width × depth × height in cm, from product pages of IKEA, Leroy Merlin, El Corte Inglés, Carrefour and Sklum in Spain (see Sources). They are typical market ranges, not a standard.
 
 ## What the app has
 
@@ -333,7 +333,7 @@ Fills in the sizes the seventh pass couldn't find, and tries a curtain in the ap
 What this changes:
 
 - **No attachment to the window is needed to start.** A wall item over the window already works, and the clashes it reports are useful ones. Following a moved window can come later. This replaces the idea of designing the attachment first.
-- **A floor-length curtain needs no starting height:** it starts at 0, where new items already go. A roller blind does need one, so it waits for the radiator issue.
+- **Starting heights:** corrected in the eleventh pass. A floor-length curtain needs one (0); a roller blind can be dropped in place without one.
 - **Drawn back must free the middle.** One item's footprint is its whole width, so an open curtain would still clash with the radiator. Only measured templates have a footprint in several rectangles. Make the curtain one, with `drawn` and `open` as layouts.
 
 **Ready to file: curtains**
@@ -344,15 +344,91 @@ What this changes:
 - **Folds:** the count follows the width; folds never stretch. Cap the count, as `shelfCount` does.
 - **Layouts:** drawn (folds across the whole width); open (a bunch at each end, 0.38 of its half of the pole).
 - **Tests:** parts stay inside the size; fold width is about the same at 100 and at 400; the open footprint is two rectangles; an open curtain doesn't clash with a radiator between its bunches, a drawn one does.
+- **Starting height:** 0, also from the catalog drawer, which would put it at 25 in a 250 room (eleventh pass).
 - **Blocked by:** nothing.
 
-**Ready to file after the starting height: roller blind**
+**Ready to file: roller blind**
 
 - **Title:** Draw a roller blind
 - **Sizes:** 45–200 × 6 × 100–250. Default 140 × 6 × 150, bottom at 75, so its top is 15 above the window.
 - **Parts:** tube Ø 3.8 with the fabric round it, a flat fabric panel 0.3 thick, a bottom bar, a side chain. Day-and-night is a second style: bands in two shades.
 - **Tests:** tube and bar keep their thickness; a new one starts at 75.
-- **Blocked by:** a starting height per template (the radiator issue).
+- **Blocked by:** nothing, since the eleventh pass. A start at 75 needs the starting height per template (the radiator issue); until then it is dropped in place.
+
+Nothing filed: still at the cap of 5 (#147, #148, #149, #150, #153).
+
+### Eleventh pass (2027-01-02): pictures, round mirrors, and where a dropped wall item lands
+
+Drafts the picture and the wall mirror, and corrects what earlier passes said about starting heights now that the catalog drawer (#105) is in. Sizes come from search summaries; no page was opened. "Tried" means run through the app's model code in a throwaway script, with plain boxes in a 500 × 400 room; nothing was rendered. "Our choice" is not from a shop.
+
+**What the catalog drawer changed.** A card goes through `placeNew`, not only `newItem`:
+
+| Where it is dropped | Bottom of the item |
+|---|---|
+| On a wall's face | centred on the pointer, kept between the floor and the ceiling |
+| Anywhere else, or the card is clicked | 120, lowered if the item would pass the ceiling |
+| Added with the Add item form | 0, as before |
+
+Tried in a room 250 high:
+
+| Piece | Should hang at | Dropped off a wall, or clicked | Dropped on the wall, pointer at 40 / 155 / 230 |
+|---|---|---|---|
+| Radiator, 56 high | 12 | 120 | 12 / 127 / 194 |
+| Air conditioner, 30 high | 205 | 120 | 25 / 140 / 215 |
+| Curtain, 225 high | 0 | **25** | 0 / 25 / 25 |
+| Roller blind, 150 high | 75 | 100 | 0 / 80 / 100 |
+| Picture, 72 high | about 114 | 120 | 4 / 119 / 178 |
+| Wall shelf, 4 high | 120 | 120 | 38 / 153 / 228 |
+
+What this means:
+
+- **The starting height is a convenience now, not a blocker.** Any wall piece can be dropped where it belongs. The roller blind no longer has to wait for the radiator issue.
+- **Floor-length curtains do need one.** The tenth pass said they start at 0. That only holds for the Add item form: from the drawer they end up 25 off the floor. The curtain issue should ask for a start at 0.
+- **The rule to ask for:** a template's own starting height replaces the 120 in `placeNew` and the 0 in `newItem`. A drop on a wall's face still follows the pointer. An air conditioner needs its height measured from the ceiling.
+- Pictures and wall shelves are fine with 120.
+
+**Pictures, sizes seen**
+
+| Kind | W × D × H | Notes |
+|---|---|---|
+| Frame for 40 × 50 | 42 × 2 × 52 | |
+| Frame for 50 × 70 | 52 × 2–3 × 72 | mount opening 39 × 49 |
+| Frame for 61 × 91 | 61.5 × 2 × 91.5 | |
+| Canvas, no frame | 80 × 3 × 120; 100 × 3 × 70; 90 × 3 × 90; 60 × 3 × 150 | every one 3 thick |
+
+- Other common print sizes: 21 × 30 and 30 × 40. The frame adds 1 to 2 in all, so its rim shows about 1 wide.
+- Most hang upright or lying. That is just width and height swapped; no style needed.
+- **Height:** decorating guides put the middle at 145–150, and the bottom 15–25 above a sofa (one says 30–50).
+- Tried: a 52 × 72 picture with its middle at 150, over an 83 high sofa, clears it by 31 and doesn't clash.
+
+**Pictures, how to draw them** (tried at 21 × 30 to 100 × 70 and at the 1 and 1000 limits: every part stays inside the box)
+
+- **Framed:** four bars 1.5 wide, the full depth; a pale mount (`shade: 0.9`) half as deep; a darker print (`shade: -0.4`) a little in front of it, with a 6 wide border. 6 parts. All are real sizes, capped on small items.
+- **Canvas:** one block with the `carcass` edge, which `wall-panel` already draws.
+- No image on it: the print is a plain area. That follows the no-assets rule.
+- `shade` is enough here, so it has no blocker. Fixed colours would later allow a white mount in a black frame: today a black frame gets a grey mount.
+
+**Round wall mirrors, sizes seen:** Ø 51, 60, 70 and 81, 2.8 deep, frame 0.8 wide on one.
+
+- **How to draw it:** two `disc`s, the frame and a slightly smaller pane that stands just in front. 2 parts. In a box that isn't square, use the shorter side so that it stays round.
+- It needs the `mirror` surface from [bedroom.md](bedroom.md). Without it, it reads as a plate.
+
+**Ready to file: picture**
+
+- **Title:** Draw a framed picture and a canvas
+- **Template:** `picture`, on the wall, category `decor`. Styles: framed, canvas.
+- **Sizes:** 22–120 × 2–3 × 22–150. Default 52 × 3 × 72.
+- **Tests:** parts stay inside the size; the frame's width doesn't follow the size; the mount shows on all four sides at every size in the range; the canvas is one part.
+- **Blocked by:** nothing.
+
+**Ready to file after the floor mirror: round wall mirror**
+
+- **Title:** Draw a wall mirror: round and rectangular styles
+- **Sizes:** round Ø 50–80 × 3, default 60 × 3 × 60; rectangular 60–120 × 3 × 60–100, default 80 × 3 × 70 (sizes from [bathroom.md](bathroom.md)).
+- **Tests:** a round one stays round in a box that isn't square; the frame keeps its width.
+- **Blocked by:** the floor mirror in [bedroom.md](bedroom.md), for the `mirror` surface.
+
+The wall shelf is already drafted in [home-office.md](home-office.md). Tried: a vase dropped over an 80 × 20 wall shelf stands on it, without a clash.
 
 Nothing filed: still at the cap of 5 (#147, #148, #149, #150, #153).
 
@@ -382,15 +458,15 @@ Nothing filed: still at the cap of 5 (#147, #148, #149, #150, #153).
 | Console table | behind sofas and in halls; also fits hallway-and-storage.md | not filed (cap reached) |
 | Cube shelving | very common open storage; a grid style of `shelf` | not filed (cap reached); best as a style once #121 lands |
 | Wood stove | common in Spanish and Portuguese houses outside cities; flue and clearance matter for planning | not filed (cap reached) |
-| Wall mirror | common decor; same wall mount as the wall shelf | not filed (cap reached) |
+| Wall mirror | common decor; same wall mount as the wall shelf | not filed (cap reached); drafted 2027-01-02; after the floor mirror |
 | Radiator | in most heated homes; blocks the wall under a window | not filed (cap reached, 2026-12-23); file after the TV, before curtains |
 | Air conditioner, indoor unit | very common in Spain and Portugal; needs free wall above furniture | not filed (cap reached); same issue as the radiator or right after |
-| Roller blind | as common as curtains; also a wall item | not filed (cap reached); drafted 2027-01-02; after the radiator, which brings the starting height |
+| Roller blind | as common as curtains; also a wall item | not filed (cap reached); drafted 2027-01-02; with or right after the curtains |
 | Pellet stove, electric fireplace | heating pieces; pellet as a wood stove style | not filed (cap reached); with the wood stove |
 | Folding screen, rocking chair, piano, cat tree | less common; the piano has the largest footprint | not filed (cap reached); low priority |
 | Corner and chaise starting sizes | the L layouts exist but start smaller than what shops sell | chaise done with #119; the corner layout still starts at 210 × 200: not filed (cap reached), small change |
 | Sofa without an arm at one end | open-ended corner sofas, modular sofas, click-clacks | not filed (cap reached); after #119 |
-| Picture frame | on most walls; a plain wall panel stands in for now | not filed (cap reached); with the wall mirror |
+| Picture frame | on most walls; a plain wall panel stands in for now | not filed (cap reached); drafted 2027-01-02, no blocker; after the curtains |
 | Wall unit, soundbar | built from other pieces or a plain box | no issue needed |
 | Starting elevation per template | radiators, air conditioners, shelves and mirrors each hang at their own height | not filed (cap reached, 2026-12-25); part of the radiator issue |
 | Wingback armchair | common; an armchair style with its own starting size | not filed (cap reached); after #120 |
@@ -400,10 +476,13 @@ Nothing filed: still at the cap of 5 (#147, #148, #149, #150, #153).
 | Sofa bed, open depth | the floor it needs when open | not filed (cap reached); after #119 |
 | Chaise longue, serving trolley | the first is an armless sofa; the second is less common | not filed; low priority |
 
-Order to file when slots open: TV, radiator (with the air conditioner), curtains with blinds, glass and fixed colours for furniture parts, display cabinet, potted plant, then the sofa options above.
+Order to file when slots open: TV, radiator (with the air conditioner), curtains with blinds, picture, glass and fixed colours for furniture parts, display cabinet, potted plant, then the sofa options above.
 
 ## Sources
 
+- Eleventh pass, pictures: [IKEA RÖDALM 50 × 70](https://www.islas.ikea.es/fuerteventura/es/pd/rodalm-marco-blanco-art-90548929), [IKEA KNOPPÄNG 40 × 50](https://www.islas.ikea.es/elhierro/es/pd/knoppang-marco-40x50cm-blanco-art-40427294), [IKEA KNOPPÄNG 50 × 70](https://www.ikea.com/mx/en/p/knoppaeng-frame-white-80427305), [IKEA LOMVIKEN 61 × 91](https://www.islas.ikea.es/grancanaria/es/pd/lomviken-marco-negro-art-30286770), [Leroy Merlin canvas 80 × 120](https://www.leroymerlin.es/productos/canva-decorativa-flores-tulipan-1767-80x120-cm-75618199.html), [Leroy Merlin canvas 70 × 100](https://www.leroymerlin.es/productos/canva-decorativa-palmeras-70x100-cm-multicolor-92288111.html), [Leroy Merlin canvas 90 × 90](https://www.leroymerlin.es/productos/canva-decorativa-casas-blancas-90x90-cm-88911051.html), [Leroy Merlin 60 × 150](https://www.leroymerlin.es/productos/cuadro-decorativo-andromeda-60x150-cm-95933068.html)
+- Eleventh pass, hanging heights: [idealista](https://www.idealista.com/news/etiquetas/colgar-cuadros), [Extra](https://www.extra.ec/noticia/buena-vida/altura-colgar-cuadro-guia-transformar-espacio-fallar-161218.html), [Hola](https://www.hola.com/decoracion/20260510895345/si-las-paredes-hablaran-el-arte-de-colgar-cuadros/)
+- Eleventh pass, round mirrors: [Leroy Merlin Ø 51](https://www.leroymerlin.es/productos/espejo-enmarcado-de-pared-redondo-circle-metal-negro-mate-inspire-de-51-cm-de-diametro-87762965.html), [Leroy Merlin Ø 60](https://www.leroymerlin.es/productos/espejo-de-pared-redondo-con-marco-de-aluminio-negro-de-60-cm-lolahome-94167633.html), [Leroy Merlin Ø 70](https://www.leroymerlin.es/productos/espejo-redondo-de-pared-70-cm-con-marco-fino-de-aluminio-negro-trasera-mdf-y-colgador-montado-75649466.html), [Leroy Merlin Ø 81](https://www.leroymerlin.es/productos/espejo-enmarcado-de-pared-redondo-focale-metal-negro-mate-inspire-de-81-cm-de-diametro-84466759.html)
 - Tenth pass, curtain brackets: [Leroy Merlin fixed 9.2](https://www.leroymerlin.es/productos/1-soporte-a-pared-para-barra-diametro-28-mm-design-inspire-aluminio-cromo-mate-niquelado-fijo-9-2-cm-82549732.html), [Leroy Merlin extendable 11.5–16](https://www.leroymerlin.es/productos/1-soporte-a-pared-para-barra-diametro-28-mm-design-inspire-aluminio-cromo-mate-niquelado-extensible-11-5-16-cm-82549634.html), [Leroy Merlin double 13.5–27](https://www.leroymerlin.es/productos/decoracion/barras-de-cortina-rieles-y-portavisillos/soporte-de-barra/soporte-doble-extensible-135-270-d28-cromo-mate-inspire-82550641.html), [Leroy Merlin double for two 2 cm poles](https://www.leroymerlin.es/productos/soporte-doble-para-barra-20-mm-blanco-17900043.html)
 - Tenth pass, drawn-back width: [Pentagrama wave curtain sheet](https://institucional.persianaspentagrama.com/wp-content/uploads/2023/08/ficha-cortina-zig-zag.pdf)
 - Tenth pass, blind tubes: [Leroy Merlin Blindecor, 3.8 tube](https://www.leroymerlin.es/productos/blindecor-estor-enrollable-translucido-liso-blanco-roto-135-x-165-cm-ancho-x-alto-corte-a-medida-tubo-de-38-mm-90784150.html), [Leroy Merlin Shantung 135 × 190](https://www.leroymerlin.es/productos/estor-enrollable-shantung-blanco-de-135x190cm-93390288.html)
